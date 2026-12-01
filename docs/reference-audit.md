@@ -1,0 +1,61 @@
+# 参考库审计记录
+
+核实日期：2026-12-01。本文记录事实与来源，不表示本仓已经迁移、发布或验收任何组件。
+
+## 来源快照
+
+| 项目 | 核实结果 |
+| --- | --- |
+| 用户给出的来源 | `broker_app/a_packages/` 的部分组件实现与样式 |
+| 实际本地位置 | `/Users/dbb/Apex/broker/a_packages/`；调研时 `broker_app/a_packages/` 子目录不存在 |
+| 源码快照 | `3c256f1dc2d470e3b9d7fe788f2d295528708e25`；本轮检查工作区无改动 |
+| 主参考包 | a_theme、a_elements |
+| route 候选来源 | a_router；用户尚未要求整包沿用 |
+| 包元数据声明的仓库 | `https://github.com/omni-broker/a_packages`，仅作为参考来源声明，不是本库交付目标 |
+| 新库目标 | `https://github.com/sh-sxxw/packages` |
+
+可在上述参考快照中定位本文所列相对路径。后续参考库变化不自动改变本库基线；采用变更时更新快照及受影响契约。
+
+## 实际能力与处理方式
+
+| 来源事实 | 定位（相对参考仓库） | 本库处理 |
+| --- | --- | --- |
+| 默认是 Chain-Web 黑/亮 UI Kit；standard 配方与宿主自定义共存 | `a_theme/docs/defaults.md`、`a_theme/lib/src/defaults.dart` | 作为视觉建议基线，不把历史 Broker 业务主题当默认 |
+| 标准字体、间距、圆角、层级和动效有公开 token | `a_theme/lib/src/typography.dart`、`spacing.dart`、`foundations.dart` | 按 theme 规范核对标准与兼容项 |
+| 主题实例由宿主持有，模式、存储和恢复规则已拆分 | `a_theme/lib/src/controller.dart`、`settings.dart`、`appearance.dart` | 参考所有权和竞态行为，不继承旧存储键或自动迁移数据 |
+| a_elements 同时含通用及领域组件 | `a_elements/lib/src/export.dart` | 以真实导出盘点，按 elements 清单选择 |
+| 空态带 walletConnected、钱包图标和默认 No data | `a_elements/lib/src/feedback/empty.dart` | 新基础空态由宿主提供内容/图标，移除钱包默认语义 |
+| OrderBook 默认 quote 为 USDC，并依赖精度/交易显示规则 | `a_elements/lib/src/data_display/order_book/order_book_view.dart` | 交易组件后续处理 |
+| MagicCubeLoader 使用特定品牌素材 | `a_elements/docs/integration.md` | 不作为通用默认品牌动画 |
+| Toast/Push 是 example 使用独立 a_toast 的展示 | `a_elements/docs/api.md`、`a_elements/example/` | 不描述成 a_elements 已有导出；Toast 只列补充候选 |
+| AppBar/TabBar/菜单属于导航外观 | `a_elements/lib/src/navigation/` | 不因此把业务路由放进 elements |
+| a_router 基于 go_router，独立于 theme/elements | `a_router/pubspec.yaml`、`a_router/lib/src/router.dart` | 只参考行为，不据此选择引擎、单例或生成器 |
+
+## 差异与迁移边界
+
+1. `a_theme/docs/defaults.md` 称亮色 Content-Disabled 继承暗色，但 `a_theme/lib/src/colors.dart` 的实际值为暗 `#6f6f78` / 亮 `#6f7b89`。本版建议以快照源码值作为 token 基线，后续调整应显式记录，不复制陈旧说明。
+2. UI Kit 断点为 768/1024/1280，按 `<=` 上限分类；设计编辑 controller 为 600/840，按 `<` 分类。用途不同，不能合并为同一套跨端断点。编辑器不纳首期。
+3. `AInput/ATextField`、`ASlider/APercentSlider`、标准/紧凑 Checkbox 是不同历史接口；不自动合并或兼容所有旧 API。两个 Slider 的值域分别为 0–100 与 0–1，新通用契约需独立明确。
+4. RadioGroup、独立单日 DatePicker、Divider、统一 Progress API、计数/圆点 Badge 不能从现有导出认定为已有同名控件。参见 [elements 的候选标记](elements.md)。
+5. 参考 DateRangeModel 允许日期归一化，部分有效性/范围由宿主负责；新库若增加严格验证，是新增契约，不是已有实现证明。
+6. 部分按钮视觉档位较小且使用 shrinkWrap；视觉值不证明移动触控热区合格，需分别验收。
+7. 参考包使用 Cloudsmith 私有 hosted 地址及其他依赖。本库不继承该源、包版本、凭据、业务依赖或工具链下限。
+8. a_router 的 Shell、单一活跃实例、Web 入口、代码生成和 manifest 不能自动成为三端需求；各端状态和返回通知存在差异，见 [route](route.md)。
+
+## 来源与许可事实
+
+本轮实际读取 a_theme、a_elements、a_router 各自的 `LICENSE`，三者均写有 `Proprietary. All rights reserved.`，不是开源许可声明。本次只整理需求与结构，没有复制参考组件源码、字体或品牌资产，也没有给新仓库指定 MIT/Apache 等许可证。
+
+本库的许可、允许复用的具体内容和资源来源仍在 [待定决策 D08](compatibility.md) 中。未来采用实际代码或资源时，逐项保留来源、许可和必要通知；不因可读取本地文件或使用相同平台而推断可任意再分发。
+
+参考库不内置 Satoshi 字体；新库字体由宿主提供或回退平台默认。品牌图标、字体和第三方效果库分别记录，不把示例依赖带入生产依赖。
+
+## 本库已确认的 Swift 实现方式
+
+用户已选择 Swift 组件统一采用 UIKit 实现，SwiftUI 提供封装适配，以减少重复维护。参考库的 Flutter 组件只提供设计和行为依据，不决定 Swift 的渲染框架；本版已用此选择取代早期双原生实现建议。
+
+Swift 的控件、主题解析和导航执行由 UIKit 层维护，SwiftUI 层负责接入同一实现。来源事实与参考快照不因此改变。统一实现是维护策略，本轮没有性能测试结果或组件实现；详细依赖与桥接边界见 [架构](architecture.md)。
+
+## 查阅边界
+
+本文仅核实参考规范、导出和关键源码存在及其行为描述。旧测试报告、历史 JSON 和示例截图不证明新库通过任何构建或业务验收。后续检查按 [验收规范](acceptance.md) 执行。
