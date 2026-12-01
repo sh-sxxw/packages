@@ -6,3 +6,5 @@ oh_modules/
 .idea/
 local.properties
 oh-package-lock.json5
+# Hvigor generates this file in each module root.
+**/BuildProfile.ets

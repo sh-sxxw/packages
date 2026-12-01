@@ -14,6 +14,8 @@ class ThemeCatalog extends StatefulWidget {
 class _ThemeCatalogState extends State<ThemeCatalog> {
   final theme = SxxwThemeController(
     initial: SxxwThemeSettings(mode: ThemeMode.dark),
+    // The example host owns this OFL font; the SDK keeps platform defaults.
+    fontFamily: 'CatalogNotoSansSC',
   );
   @override
   void dispose() {

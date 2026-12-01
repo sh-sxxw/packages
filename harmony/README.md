@@ -10,11 +10,28 @@
 
 在消费模块的 `oh-package.json5` 中加入本地依赖 `"@sxxw/theme": "file:<theme模块相对路径>"`，通过 `@sxxw/theme` 导入。工作区 catalog 展示了完整接入，不需要注册全局实例。
 
-1. 宿主创建并持有 `SxxwThemeController`，将它交给 `SxxwThemeScope` 的 `controller` 参数；在 `content` builder 中显式接收当前 `SxxwTheme`。
+1. 宿主创建并持有 `SxxwThemeController`，将它交给 `SxxwThemeScope` 的 `controller` 参数；`content` 接收 `SxxwThemeContent`，通过其中的 `theme` 读取当前主题。
 2. 通过 `setMode` 在 system/light/dark 间切换。Scope 使用所属 UIAbility 的当前配置、环境事件和主题生命周期刷新系统模式；宿主自定义非 UIAbility 环境时应通过 `setSystemAppearance` 提供当前外观。
 3. `SxxwThemeOverrides` 和 `SxxwThemeConfig` 采用只读字段及私有复制 Map；`withColor`、`withComponentColor`、`withSemanticColor`、`withScalar` 返回新配置。未指定外观的颜色覆盖作用于明暗两种模式；指定外观则仅影响该模式。
 4. 单项 `without...` 恢复继承；`resetColors` 保留标量，`resetScalars` 保留颜色，controller 的 `reset` 恢复构造时的初始配置。
 5. 一个 Scope 生命周期内保持 controller 身份稳定。Scope 释放自己的环境监听和订阅，不销毁注入实例；宿主在其他消费者结束后调用 `dispose`，可重复释放。
+
+`content` 应通过词法闭包调用宿主 builder，并直接转发上下文：
+
+```ts
+@Builder
+private catalog($$: SxxwThemeContent) {
+  Text($$.theme.appearance)
+}
+
+// 在宿主 build() 的原生根容器内：
+SxxwThemeScope({
+  controller: this.controller,
+  content: ($$: SxxwThemeContent) => { this.catalog($$); }
+})
+```
+
+ArkUI 的 `@BuilderParam` 直接接收 `this.catalog` 时，调用中的 `this` 指向接收方 Scope；闭包保留宿主的输入状态和嵌套 controller。Scope 使用单个对象字面量创建响应式上下文，消费 builder 应直接读取 `$$.theme`。转发时不要先提取 theme 再包装为新对象，这会在普通箭头函数中截断响应式引用，令 UI 停留在初始主题。每一层嵌套作用域都遵循此写法，切换时无须重建输入控件。
 
 颜色通过 `SxxwColor.toRGBA()` 转为 ArkUI `ResourceColor` 可消费的 rgba 字符串，alpha 不提前量化为 8bit。共享 `#RRGGBBAA` 先解析为通道，不能直接交给使用 AARRGGBB 的平台字符串解析。覆盖 brandDefault 后重新解析两个透明品牌派生色及引用它的角色；显式派生色/角色覆盖优先。Dim/Ink 等其他基线颜色不自动派生。
 
@@ -45,8 +62,12 @@ dispose 后停止通知、拒绝修改并忽略迟到恢复；释放前已经接
 - `node scripts/build-native.mjs catalog`：构建依赖 HAR 的原生 catalog HAP。
 - `node scripts/build-native.mjs local-test`：通过 Hvigor 执行 HAR 的 Local Test。设备 UI 用例位于 catalog 的 `src/ohosTest/ets/test`，需按实际 DevEco Instrument Test 配置安装并启动示例后运行；5.0.3.403 起的 DevEco 会生成默认测试能力及 runner，因此没有提交旧版模板的 testability/testrunner 目录。
 
-可通过 DEVECO_STUDIO_HOME、DEVECO_SDK_HOME、HVIGORW_BIN 和 OHPM_BIN 指定本机工具；不要将本机 SDK 路径或签名凭据提交到仓库。当前工程声明 compatible/target API 12，以 WithTheme 最低能力为基线，未根据不存在的 SDK 宣称更高目标适配。
+可通过 `DEVECO_STUDIO_HOME`、`DEVECO_SDK_HOME`、`HVIGORW_BIN` 和 `OHPM_BIN` 指定本机工具；独立 CLI 可通过 `HARMONY_COMMAND_LINE_TOOLS_HOME` 指向包含 `bin/hvigorw`、`bin/ohpm` 和 `sdk/` 的目录。构建脚本也会按版本倒序检查 `~/.harmony/command-line-tools-*`，并在 `JAVA_HOME` 未设置时检查 `~/.harmony/jdks/`；独立 CLI 使用其配套 Node。不要将本机 SDK 路径或签名凭据提交到仓库。当前工程声明 compatible/target API 12，以 WithTheme 最低能力为基线；使用较新 SDK 编译不改变该声明。
 
-2026-12-01 交付环境未定位到可用 DevEco、HarmonyOS SDK、Hvigor 编译器、OHPM 或 HDC。原生构建入口应给出 blocked；HAR/HAP 编译、ArkTS 静态检查、Hypium Local Test、实际明暗切换、系统字号、输入焦点、读屏和设备布局均须在工具可用后验证，不能把 Node 逻辑通过当作这些结果。Scope 及原生映射源码已提供，当前尚无原生运行证据。
+2026-12-01 原生验收已通过：在 `~/.harmony/` 发现独立 CLI 26.0.0.865，使用 Hvigor 6.26.9、OHPM 26.0.0.630 和 SDK API 26 构建 HAR/HAP，并在专用 ARM64 phone 模拟器运行。模拟器为 26.0.0.402，设备报告 OpenHarmony 7.0.0.105 / API 26。工程 compatible/target 仍为 `5.0.0(12)`，没有提高最低版本；本次设备结果覆盖 API 26，尚不等于 API 12 设备验收。
 
-官方 API 依据：[主题换肤与 WithTheme](https://developer.huawei.com/consumer/cn/doc/HarmonyOS-Guides/theme-skinning/)、[HAR](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides-V14/har-package-V14/)、[本地测试命令](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides-V5/ide-local-test-V5/)、[Instrument Test 目录与生成方式](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides-V5/ide-instrument-test-V5/)。具体 SDK 声明与工具版本需在本机可构建环境复核。
+通过 HDC/uitest 实际输入“中文主题保留123”并切换 light、dark、system：文字与焦点保留，TextInput 的原生节点身份保持不变。通过系统“显示和亮度”切换深色再回浅色，system 模式正确跟随，输入继续保留；独立复测不主动收键盘，两个系统外观返回应用后焦点也保持。明暗预览在交互记录后另行主动隐藏键盘取得，不能将收键盘后的 focused=false 当作切换丢失焦点。PNG 像素核对页面背景为 light `#F4F5F8` / dark `#08080B`，标题主色为 `#16181E` / `#ECECF3`，按钮白字与品牌蓝也一致。中文由实际截图和独立 OCR 核对。
+
+纯逻辑测试 16 项通过；Hypium Local Test 与 Instrument Test 本轮未运行，设备交互结果来自真实 uitest、布局树和截图，不以 Node 测试替代。系统字号、读屏、实体机及 API 12 运行时不在本轮设备验收范围。完整状态见 [验证记录](../docs/theme-validation.md)。
+
+官方 API 依据：[主题换肤与 WithTheme](https://developer.huawei.com/consumer/cn/doc/HarmonyOS-Guides/theme-skinning/)、[Builder 参数与引用传递](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides-v5/arkts-builder-V5/)、[BuilderParam 与宿主上下文](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides-v5/arkts-builderparam-V5/)、[HAR](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides-V14/har-package-V14/)、[本地测试命令](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides-V5/ide-local-test-V5/)、[Instrument Test 目录与生成方式](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides-V5/ide-instrument-test-V5/)。

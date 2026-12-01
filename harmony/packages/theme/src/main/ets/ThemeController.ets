@@ -86,7 +86,7 @@ export class SxxwThemeController {
     } catch (error) {
       if (this.disposed || request !== this.restoreSequence || revision !== this.revision) { return false; }
       this.reportStorageError(error as Error);
-      throw error;
+      throw error as Error;
     }
   }
 

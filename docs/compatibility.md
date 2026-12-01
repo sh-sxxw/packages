@@ -9,10 +9,10 @@
 | Swift 实现策略与调用入口 | 已确认 UIKit 统一实现，SwiftUI 封装适配 | UIKit 产品可直接调用；SwiftUI 产品依赖对应 UIKit 实现，补充声明式状态、环境和宿主适配 |
 | Apple 系统 | theme SDK 声明 iOS/iPadOS 13；catalog 应用为 iOS 15 | 本轮在 iOS 26.2 模拟器验证；三模块显式以 iOS 13 target 编译通过，但 iOS 13/15 最低版本设备未运行，不声明原生 macOS/watchOS 支持 |
 | Apple 工具链 | tools 5.9、Swift 5 language mode | 实际 Xcode 27.1 / Swift 6.4；未在 Swift 5.9 编译器运行。catalog 15 为当前应用目标工具链限制，不抬 SDK 下限 |
-| Flutter 目标系统 | catalog 提供 Android/iOS/Web 工程 | 包/示例测试、Web 构建与界面、iOS 模拟器编译通过；Android 构建与原生设备交互未验收，不因此声明所有桌面平台通过 |
+| Flutter 目标系统 | catalog 提供 Android/iOS/Web 工程 | 包/示例测试、Web 构建与界面、iOS 26.2 模拟器原生构建/中文/主题切换/输入保留通过；Android、实机及真人拼音组合未验收，不因此声明所有桌面平台通过 |
 | Flutter 工具链 | Flutter >=3.41、Dart >=3.11 <4 | 实际 Flutter 3.47.7 / Dart 3.13.5；最低版本未单独验证，不引入 workspace 要求 |
-| 鸿蒙设备 | API 12 Stage/ArkUI theme HAR 与 catalog HAP 源码 | 目标设备运行未验证；不能由源码或 Node 逻辑测试声明设备支持 |
-| 鸿蒙工具链 | compatible/target 5.0.0(12) 工程声明 | 本机缺 DevEco/SDK/Hvigor/OHPM/HDC，HAR/HAP 与 Hypium 原生检查未运行 |
+| 鸿蒙设备 | API 12 Stage/ArkUI theme HAR 与 catalog HAP | 实际 API 26 模拟器原生中文、三种模式及输入保留通过；API 12 最低版本与实机运行未验证 |
+| 鸿蒙工具链 | compatible/target 5.0.0(12) 工程声明不变 | 实际使用已有独立 CLI 26.0.0.865 / SDK API 26；HAR/HAP 原生编译、安装及运行通过，Hypium 状态单独见验证记录 |
 
 本阶段不为选择技能或复用示例抬高最低系统。实现时将上述待定项转成明确矩阵，对每个依赖和 API 核对可用性；新增更高版本能力必须门控或给出符合目标范围的适配方案。
 
@@ -20,7 +20,7 @@
 
 - SwiftUI 通过 UIViewRepresentable/UIViewControllerRepresentable 封装 UIKit，SwiftUI 页面按需通过 UIHostingController 接入 UIKit 容器。尺寸协商、环境桥接等具体 API 仍需按目标版本核对；本库不建立独立 NavigationStack 后端，也不因该 API 的版本门槛推定系统下限。[Apple UIViewRepresentable](https://developer.apple.com/documentation/swiftui/uiviewrepresentable)、[Apple UIViewControllerRepresentable](https://developer.apple.com/documentation/swiftui/uiviewcontrollerrepresentable)
 - SwiftUI 封装具有与其 UIKit 底层相同的平台约束；只提供封装不会使 UIKit 控件在缺少 UIKit 的系统上可用。Core 的平台无关数据可用性与 UI 产品支持范围分别记录，不预先创建其他 UI 后端。
-- 鸿蒙 theme 选择 API 12 的 WithTheme/CustomTheme 接入，不使用 API 20 darkColors 等新能力。该声明仍需在实际 SDK 下编译验证。[华为主题换肤](https://developer.huawei.com/consumer/cn/doc/HarmonyOS-Guides/theme-skinning/)
+- 鸿蒙 theme 选择 API 12 的 WithTheme/CustomTheme 与 builder 按引用参数接入，不使用 API 20 darkColors 或 makeBinding 等新能力。已由当前 SDK 编译，最低版本运行仍待验证。[华为主题换肤](https://developer.huawei.com/consumer/cn/doc/HarmonyOS-Guides/theme-skinning/)
 - Flutter `ThemeExtension`、导航引擎及所有第三方依赖按实际选择核对版本；参考包下限不是新库下限。
 - 当前参考 a_theme 声明 Dart `>=3.11.0 <4.0.0`、Flutter `>=3.41.0`；a_router 声明 Dart `>=3.10.0 <4.0.0`、Flutter `>=3.38.0`、go_router `^17.0.1`。这些只是 [参考快照](reference-audit.md) 的事实，不是本库配置。
 

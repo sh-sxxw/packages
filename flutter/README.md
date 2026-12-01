@@ -15,3 +15,5 @@ flutter run
 ```
 
 包 API、作用域和存储契约见[包说明](packages/sxxw_theme/README.md)，示例内容与操作见[画廊说明](examples/catalog/README.md)。跨端生成数据由仓库 token 工具维护，不手改 `lib/src/generated/token_data.dart`。
+
+画廊在宿主层注入随 App 打包的 OFL 中文字体，SDK 的平台字体默认策略保持不变。iOS 原生引擎集成测试和独立 XCUITest 的运行方法见[原生验收](examples/catalog/README.md#ios-原生验收)，覆盖中文画面、主题切换以及系统键盘输入保留。

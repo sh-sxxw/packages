@@ -46,9 +46,13 @@ SDK 声明 iOS 13、tools 5.9、Swift 5 mode；当前测试环境为 Xcode 27.1/
 
 [Flutter catalog](../flutter/examples/catalog/README.md) 使用原生 Material 控件，展示基准色、组件角色、基础档位、换肤和输入保留，没有 a_elements 或私有源依赖。
 
+catalog 的 iOS 原生集成测试在真实 App 窗口检查三模式、中文输入值/选区/焦点和字体像素；独立 XCUITest 再通过系统键盘输入中文并切换真实系统外观。示例显式注入自带 OFL 字体，包本身没有资源或默认字体变更。具体覆盖与系统键盘环境限制见 [验证记录](theme-validation.md)。
+
 ## HarmonyOS
 
 [theme HAR](../harmony/README.md) 提供 ArkTS token、精确 RGBA、不可变配置、`SxxwTheme`、`SxxwThemeController`、可选存储和 ArkUI scope。作用域使用当前 UIContext 与系统模式接入 WithTheme；布局为 vp，文本为 fp，不把浮点 alpha 提前压为 uint32。
+
+`SxxwThemeScope.content` 接收 `SxxwThemeContent` 上下文，通过 `$$.theme` 消费当前值。Scope 用对象字面量建立 ArkUI 按引用参数，宿主箭头原样转发 `this.catalog($$)`，既保留父级 `this`，也保留响应代理；在普通箭头中重组对象或保存 theme 快照会使内容冻结。完整用法见 HarmonyOS 接入说明；此机制符合 API12，无需使用更高版本的绑定 API。
 
 API 12 是当前工程声明的兼容基线，与本机是否具备 SDK 是两件事。catalog HAP 使用平台组件并注入实例；HAR 构建、HAP 安装、Hypium/设备检查与纯逻辑 Node 测试分别记录。没有 SDK 时，TS/Node 逻辑测试不能证明 ArkTS 或 ArkUI 已编译，详见 [实际限制](theme-validation.md)。
 

@@ -1,0 +1,24 @@
+name: FlutterNativeInputQA
+options:
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    GENERATE_INFOPLIST_FILE: YES
+    CODE_SIGNING_ALLOWED: NO
+targets:
+  FlutterNativeInputQA:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.sxxw.FlutterNativeInputQA
+schemes:
+  FlutterNativeInputQA:
+    build:
+      targets:
+        FlutterNativeInputQA: all
+    test:
+      targets: [FlutterNativeInputQA]

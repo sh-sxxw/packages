@@ -6,4 +6,4 @@ export { SxxwTypographyRole, SxxwTypography, SxxwMotionCurveRole, SxxwMotionCurv
 export { SxxwThemeStorage, encodeSxxwTheme, decodeSxxwTheme } from './src/main/ets/ThemePersistence';
 export { SxxwThemeController, SxxwThemeListener, SxxwStorageErrorListener } from './src/main/ets/ThemeController';
 export { SxxwNativeColors, SxxwNativeTheme } from './src/main/ets/NativeTheme';
-export { SxxwThemeScope } from './src/main/ets/ThemeScope';
+export { SxxwThemeContent, SxxwThemeScope } from './src/main/ets/ThemeScope';

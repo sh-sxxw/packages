@@ -14,7 +14,15 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
 dev_dependencies:
+  integration_test:
+    sdk: flutter
   flutter_test:
     sdk: flutter
 flutter:
   uses-material-design: true
+  fonts:
+    - family: CatalogNotoSansSC
+      fonts:
+        - asset: assets/fonts/NotoSansSC-wght.ttf
+  assets:
+    - assets/fonts/OFL.txt

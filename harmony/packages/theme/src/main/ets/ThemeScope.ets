@@ -5,6 +5,11 @@ import { SxxwThemeController } from './ThemeController';
 import { SxxwNativeTheme } from './NativeTheme';
 import { SxxwTheme } from './Theme';
 
+/** One object argument preserves ArkUI BuilderParam's reactive reference semantics. */
+export interface SxxwThemeContent {
+  theme: SxxwTheme;
+}
+
 /**
  * The host owns the controller. Reuse its identity for this component's lifetime.
  * Pass the resolved theme to children explicitly; no AppStorage/global singleton is used.
@@ -12,7 +17,7 @@ import { SxxwTheme } from './Theme';
 @Component
 export struct SxxwThemeScope {
   controller: SxxwThemeController | undefined = undefined;
-  @BuilderParam content: (theme: SxxwTheme) => void = this.emptyContent;
+  @BuilderParam content: ($$: SxxwThemeContent) => void = this.emptyContent;
   @State private resolved: SxxwTheme = new SxxwTheme();
   private unsubscribe: (() => void) | undefined = undefined;
   private applicationContext: common.ApplicationContext | undefined = undefined;
@@ -20,7 +25,7 @@ export struct SxxwThemeScope {
   private active: boolean = false;
 
   @Builder
-  private emptyContent(_theme: SxxwTheme) { Column() {} }
+  private emptyContent(_values: SxxwThemeContent) { Column() {} }
 
   aboutToAppear(): void {
     const controller: SxxwThemeController = this.requireController();
@@ -108,7 +113,9 @@ export struct SxxwThemeScope {
 
   build() {
     WithTheme({ theme: new SxxwNativeTheme(this.resolved), colorMode: this.colorMode() }) {
-      Column() { this.content(this.resolved) }
+      // The literal lets ArkUI create a reactive builder parameter proxy. Passing
+      // the theme class directly would freeze content at its initial value.
+      Column() { this.content({ theme: this.resolved }) }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
     }
