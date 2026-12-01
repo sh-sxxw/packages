@@ -21,21 +21,28 @@
 
 | 检查 | 状态 | 证据与范围 |
 | --- | --- | --- |
-| 三个 SDK product 与 Core/UIKit 测试 | 通过 | iOS 26.2 Simulator，26 tests / 0 failures（13 Core、13 UIKit）；最终版本无临时诊断测试 |
+| 三个 SDK product 与 Core/UIKit 测试 | 通过 | iOS 26.2 Simulator，27 tests / 0 failures（13 Core、14 UIKit）；包含静态自定义字体及文字缩放边界回归 |
+| catalog 字体与恢复测试 | 通过 | 2 tests / 0 failures；完整中文映射、实际 `wght` 400/500、650→700、Dynamic Type、旧偏好恢复与 reset |
 | 原生 catalog UI 测试 | 通过 | 2 tests / 0 failures；覆盖 UIKit/SwiftUI 封装的切换与输入保留，并留截图附件 |
 | iOS 13 声明可用性 | 编译检查通过，运行未验证 | 三模块显式以 `arm64-apple-ios13.0-simulator`、Swift language 5 emit-module；未运行 iOS 13/15 设备或 Swift 5.9 编译器 |
-| 外观截图 | 部分通过 | 检查亮色、暗色及 SwiftUI 包装；修复 scene window 暗色状态栏和 SwiftUI 安全区外观。中文视觉未通过，原因见下 |
+| 外观截图 | 通过：本次示例所查范围 | UIKit 亮/暗与 SwiftUI 封装、导航/返回、输入提示、分段和按钮均显示正常中文；系统缺字时使用示例宿主的字体回退，未宣称系统字体环境已经恢复 |
 
-中文方框同样出现在该模拟器的系统 Settings。诊断显示 `PingFangSC-Regular` 指向 runtime 占位字体，glyphCount=7；系统中文 fallback 缺实际字形。没有改成英文、下载字体或修改系统文件掩盖问题。布局、外观及输入检查不代表中文视觉验收通过；需在字体完整的模拟器或真机补验。
+此前中文方框同样出现在该模拟器的系统 Settings。这里更正最初诊断：`PingFangUI.ttc` 使用新 HVF 格式，约 61 MB，不能依据一次 CoreText 返回的 7 glyph 判定原文件是占位字体。实际证据是该环境的系统字体匹配返回 LastResort 或无法映射中文，截图显示方框。
 
-独立复核发现通用 `scalar("typography.…")` 没有继承字体基础覆盖，而字体便捷 API 已继承。新增三项回归先复现 16 个断言失败，再将字号、字重和行高统一到同一解析路径；最终 26 项通过。失败证据为 `/tmp/sxxw-theme-sdk-scalar-red.log`。
+本次按 [Apple 工程师说明](https://developer.apple.com/forums/thread/758189)，在专用模拟器通过公开 `CTFontDescriptorMatchFontDescriptorsWithProgressHandler` 请求 Regular/Medium；两次请求只有 didMatch/didFinish，没有触发下载。增加中文语言并重启后，真实示例截图仍复现方框。没有修改 runtime 字体文件或把文案改成英文。
+
+Swift example 已配置带 OFL 许可的完整中文字体 fallback，仅当系统无法映射示例中文时注入。SDK 默认系统字体不变；显式自定义可变字体的 `wght` 映射由 UIKit 统一处理，按现有最近百档规则设置、保留其他轴后仅进行一次 Dynamic Type 缩放。修复前两种文字角色都停在字体默认 Thin 100，实际 trait=-0.6；修复后真实 App 与回归测试都得到正文 400、标题 500，650→700 同样通过。没有把字体可构造或 PostScript 名称当作正确字重证据。
+
+修复后的实际运行图已逐项查看；相同 Apple Vision 工具从修复前图片的 0 个中文字符识别到空输入页的 69 个，包含“标准主题”“清晰，一以贯之。”“恢复默认”和完整输入提示。最终 UIKit 亮色及 SwiftUI 暗色图也各识别出 55 个中文，包含原生“返回”和“SwiftUI 封装”。OCR 使用实际 PNG 像素、关闭语言纠正，不读取辅助功能树；证据为 `/tmp/sxxw-theme-font-ocr-before.json`、`sxxw-theme-font-ocr-first-after.json`、`sxxw-theme-font-ocr-uikit-light-final.json` 和 `sxxw-theme-font-ocr-swiftui-final.json`，均在 `/tmp/`。
+
+此前独立复核发现通用 `scalar("typography.…")` 没有继承字体基础覆盖，而字体便捷 API 已继承。新增三项回归先复现 16 个断言失败，再将字号、字重和行高统一到同一解析路径；该次 scalar 修复时 26 项通过。失败证据为 `/tmp/sxxw-theme-sdk-scalar-red.log`。
 
 本次本机证据（临时路径，非仓库依赖）：
 
-- `/tmp/sxxw-theme-sdk-scalar-final-test.log`；结果包 `Test-SXXWTheme-Package-2026.12.01_17-41-47-+0800.xcresult`。
-- `/tmp/sxxw-theme-catalog-scalar-final-test.log`；结果包 `Test-ThemeCatalog-2026.12.01_17-42-05-+0800.xcresult`。
+- `/tmp/sxxw-theme-sdk-variable-font-final-test.log`；结果包 `Test-SXXWTheme-Package-2026.12.01_18-13-29-+0800.xcresult`。
+- `/tmp/sxxw-theme-chinese-font-final-test.log`；结果包 `Test-ThemeCatalog-2026.12.01_18-14-47-+0800.xcresult`。
 - 结果包位于 `/tmp/sxxw-theme-sdk-build/Logs/Test/`；iOS 13 编译日志为 `/tmp/sxxw-theme-sdk-ios13-typecheck.log`。
-- 最终截图位于 `/tmp/sxxw-theme-screenshots-scalar-final/`；系统对照图为 `/tmp/sxxw-theme-system-font-diagnostic.png`，字体诊断为 `/tmp/sxxw-theme-font-diagnostic-test.log`。临时探针未入库。
+- 最终中文截图位于 `/tmp/sxxw-theme-chinese-final-screenshots/`；原系统对照图及诊断为 `/tmp/sxxw-theme-system-font-diagnostic.png`、`sxxw-theme-font-diagnostic-test.log`。公开下载尝试在 `/tmp/sxxw-font-asset-probe/`，字重修复前证据为 `/tmp/sxxw-theme-chinese-font-weight-baseline.log`。临时探针未入库。
 
 ## Flutter 检查
 
@@ -74,4 +81,4 @@ xcodebuild -scheme SXXWTheme-Package -destination 'platform=iOS Simulator,id=<de
 
 Swift catalog 另执行其 Xcode scheme 的 UI 测试；Flutter 包及 catalog 分别运行 analyze/test，catalog 另运行 Web release 构建。完整命令见 [Swift](../swift/README.md)、[Flutter](../flutter/packages/sxxw_theme/README.md) 和 [HarmonyOS](../harmony/README.md)。参考审计需要外部源码，运行包本身没有该依赖。
 
-生成检查、编译、行为测试、截图与设备验收分别记录。剩余工作是上述明确未覆盖的最低版本、中文字体完整环境、Flutter 原生平台及鸿蒙原生编译和运行，不宣称三端设备验收全部完成。
+生成检查、编译、行为测试、截图与设备验收分别记录。示例中文显示已按本轮证据验收；最低版本运行、其他语言/字体环境、Flutter 原生平台及鸿蒙原生编译和运行仍按上述未覆盖范围处理，不宣称三端设备验收全部完成。

@@ -50,6 +50,12 @@
 
 参考库不内置 Satoshi 字体；新库字体由宿主提供或回退平台默认。品牌图标、字体和第三方效果库分别记录，不把示例依赖带入生产依赖。
 
+### Swift example 的中文回退资源
+
+Swift ThemeCatalog 为系统字体无法映射中文的环境提供独立字体资源，来自 [Google Fonts 的 Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc)，不是参考库字体。完整可变字体为 17,772,300 字节，SHA256 为 `a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da`；`wght` 轴覆盖 100…900。来源元数据记录 Noto CJK commit `523d033d6cb47f4a80c58a35753646f5c3608a78`。
+
+资源保留原始字体、版权声明和 SIL Open Font License 1.1；资源位置与注入方式见 [Swift example](../swift/Examples/ThemeCatalog/README.md)。该许可适用于字体资源，不据此改变本库其他代码的许可状态。字体仅属于示例应用，不加入 SPM SDK 资源或生产依赖，运行时不下载字体。
+
 ## 本库已确认的 Swift 实现方式
 
 用户已选择 Swift 组件统一采用 UIKit 实现，SwiftUI 提供封装适配，以减少重复维护。参考库的 Flutter 组件只提供设计和行为依据，不决定 Swift 的渲染框架；本版已用此选择取代早期双原生实现建议。

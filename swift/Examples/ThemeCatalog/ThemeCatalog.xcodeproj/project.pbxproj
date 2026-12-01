@@ -7,15 +7,25 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1254EC9136F87FE21637DC65 /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = 8C054B0454BA52756B1DC4B3 /* Fonts */; };
 		3FE0242DCD623BB11CF10E7B /* ThemeSampleController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBC2B387FBAB7223A2CAC935 /* ThemeSampleController.swift */; };
 		4ED7386D039871830FA07CB1 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A4B02868DF2726AC9F1947D /* AppDelegate.swift */; };
+		87F11B79B66D5D2C638977AF /* CatalogTypographyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F91D02A92D647BCDFBB49623 /* CatalogTypographyTests.swift */; };
 		92B2B409D0A84822555DD906 /* ThemeCatalogUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19C67088BF2E15DA4C748D7B /* ThemeCatalogUITests.swift */; };
 		E71B45A10EF1F7C3629A98AC /* SXXWThemeSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = 7592D20E36314CA3ABCBC028 /* SXXWThemeSwiftUI */; };
 		FAFE335993B71688E466602D /* SXXWThemeUIKit in Frameworks */ = {isa = PBXBuildFile; productRef = 705EDABA722BC7F98C982884 /* SXXWThemeUIKit */; };
+		FEDF2D81469FA01DF6DE01BE /* CatalogTypography.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB090E3573AC8536400B6F9D /* CatalogTypography.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		363F3BA07DFFF96B001D238D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A42B1CD254B0C42AF39AB61B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4862F67455D57EEAF172384B;
+			remoteInfo = ThemeCatalog;
+		};
+		574A9F375B32557F8A515C03 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = A42B1CD254B0C42AF39AB61B /* Project object */;
 			proxyType = 1;
@@ -27,10 +37,14 @@
 /* Begin PBXFileReference section */
 		19C67088BF2E15DA4C748D7B /* ThemeCatalogUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeCatalogUITests.swift; sourceTree = "<group>"; };
 		2A4B02868DF2726AC9F1947D /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		521A2ACE22CE0596F3BA51DC /* ThemeCatalogTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ThemeCatalogTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8C054B0454BA52756B1DC4B3 /* Fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Fonts; path = Resources/Fonts; sourceTree = SOURCE_ROOT; };
 		9610DB3937CC141231A765CC /* ThemeCatalog.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ThemeCatalog.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		98C1262458C390AD85980DBB /* ThemeCatalogUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ThemeCatalogUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B5048A08E6E7DFB27A606FDD /* packages */ = {isa = PBXFileReference; lastKnownFileType = folder; name = packages; path = ../../..; sourceTree = SOURCE_ROOT; };
 		DBC2B387FBAB7223A2CAC935 /* ThemeSampleController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeSampleController.swift; sourceTree = "<group>"; };
+		F91D02A92D647BCDFBB49623 /* CatalogTypographyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogTypographyTests.swift; sourceTree = "<group>"; };
+		FB090E3573AC8536400B6F9D /* CatalogTypography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogTypography.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -54,10 +68,19 @@
 			path = UITests;
 			sourceTree = "<group>";
 		};
+		6408B978325928B097522697 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				F91D02A92D647BCDFBB49623 /* CatalogTypographyTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
 		7A228D0C4042B18DE6504579 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				9610DB3937CC141231A765CC /* ThemeCatalog.app */,
+				521A2ACE22CE0596F3BA51DC /* ThemeCatalogTests.xctest */,
 				98C1262458C390AD85980DBB /* ThemeCatalogUITests.xctest */,
 			);
 			name = Products;
@@ -66,8 +89,10 @@
 		95BDD098FE0509078C49FE01 = {
 			isa = PBXGroup;
 			children = (
+				8C054B0454BA52756B1DC4B3 /* Fonts */,
 				F8C2CB839C418BE6ADC991C5 /* Packages */,
 				E5ECC12A15EC5D9859CBC56A /* Sources */,
+				6408B978325928B097522697 /* Tests */,
 				148171D6752EBB33C4FF3655 /* UITests */,
 				7A228D0C4042B18DE6504579 /* Products */,
 			);
@@ -77,6 +102,7 @@
 			isa = PBXGroup;
 			children = (
 				2A4B02868DF2726AC9F1947D /* AppDelegate.swift */,
+				FB090E3573AC8536400B6F9D /* CatalogTypography.swift */,
 				DBC2B387FBAB7223A2CAC935 /* ThemeSampleController.swift */,
 			);
 			path = Sources;
@@ -98,6 +124,7 @@
 			buildConfigurationList = C8ACCEC7292D723C487609F4 /* Build configuration list for PBXNativeTarget "ThemeCatalog" */;
 			buildPhases = (
 				B42EBB19D0CB90E5DC1399F2 /* Sources */,
+				48E50CBE4FFC00904D6C1134 /* Resources */,
 				FE0A9609092D4B704355D2FF /* Frameworks */,
 			);
 			buildRules = (
@@ -112,6 +139,24 @@
 			productName = ThemeCatalog;
 			productReference = 9610DB3937CC141231A765CC /* ThemeCatalog.app */;
 			productType = "com.apple.product-type.application";
+		};
+		5BC7B7AAAE066CD414310AE4 /* ThemeCatalogTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 09016DDAEC6A493FAD6BE83E /* Build configuration list for PBXNativeTarget "ThemeCatalogTests" */;
+			buildPhases = (
+				D28875CA6BAB2E7E2543E23E /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D9DF6890FC67BA1970407F4E /* PBXTargetDependency */,
+			);
+			name = ThemeCatalogTests;
+			packageProductDependencies = (
+			);
+			productName = ThemeCatalogTests;
+			productReference = 521A2ACE22CE0596F3BA51DC /* ThemeCatalogTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		CA5FEC1AE7A22A54F7F28DA9 /* ThemeCatalogUITests */ = {
 			isa = PBXNativeTarget;
@@ -143,6 +188,9 @@
 					4862F67455D57EEAF172384B = {
 						DevelopmentTeam = "";
 					};
+					5BC7B7AAAE066CD414310AE4 = {
+						DevelopmentTeam = "";
+					};
 					CA5FEC1AE7A22A54F7F28DA9 = {
 						DevelopmentTeam = "";
 						TestTargetID = 4862F67455D57EEAF172384B;
@@ -168,9 +216,21 @@
 			targets = (
 				4862F67455D57EEAF172384B /* ThemeCatalog */,
 				CA5FEC1AE7A22A54F7F28DA9 /* ThemeCatalogUITests */,
+				5BC7B7AAAE066CD414310AE4 /* ThemeCatalogTests */,
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		48E50CBE4FFC00904D6C1134 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1254EC9136F87FE21637DC65 /* Fonts in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		29B9BC4F68E8F8F46C3EE34C /* Sources */ = {
@@ -186,7 +246,16 @@
 			buildActionMask = 2147483647;
 			files = (
 				4ED7386D039871830FA07CB1 /* AppDelegate.swift in Sources */,
+				FEDF2D81469FA01DF6DE01BE /* CatalogTypography.swift in Sources */,
 				3FE0242DCD623BB11CF10E7B /* ThemeSampleController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D28875CA6BAB2E7E2543E23E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				87F11B79B66D5D2C638977AF /* CatalogTypographyTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -197,6 +266,11 @@
 			isa = PBXTargetDependency;
 			target = 4862F67455D57EEAF172384B /* ThemeCatalog */;
 			targetProxy = 363F3BA07DFFF96B001D238D /* PBXContainerItemProxy */;
+		};
+		D9DF6890FC67BA1970407F4E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4862F67455D57EEAF172384B /* ThemeCatalog */;
+			targetProxy = 574A9F375B32557F8A515C03 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -334,6 +408,40 @@
 			};
 			name = Debug;
 		};
+		C91420D29DF272390976868A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.sxxw.packages.ThemeCatalogTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ThemeCatalog.app/ThemeCatalog";
+			};
+			name = Release;
+		};
+		D5B4A85DCC20AE003DC27BD4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.sxxw.packages.ThemeCatalogTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ThemeCatalog.app/ThemeCatalog";
+			};
+			name = Debug;
+		};
 		DB279F8578DE11BF3106B9E5 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -397,6 +505,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		09016DDAEC6A493FAD6BE83E /* Build configuration list for PBXNativeTarget "ThemeCatalogTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D5B4A85DCC20AE003DC27BD4 /* Debug */,
+				C91420D29DF272390976868A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		10F9CB4B10B5BC403DB67BDB /* Build configuration list for PBXNativeTarget "ThemeCatalogUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

@@ -60,3 +60,5 @@ python3 tools/tokens/generate.py --check
 | HarmonyOS | [catalog](harmony/examples/catalog/README.md) | 依赖 theme HAR 的 ArkUI HAP，模式、品牌覆盖、token 与原生控件展示 |
 
 示例及其工程、测试随仓库提供，只消费当前 theme。实际构建与设备覆盖见 [验证记录](docs/theme-validation.md)。
+
+Swift example 在系统无法映射中文时使用自带的 Noto Sans SC 回退字体，附带 OFL 许可；SDK 默认仍使用系统字体，示例字体不进入 SPM 产品资源。

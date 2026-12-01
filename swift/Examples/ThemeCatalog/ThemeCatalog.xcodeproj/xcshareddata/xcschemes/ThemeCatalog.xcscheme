@@ -44,6 +44,17 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "5BC7B7AAAE066CD414310AE4"
+               BuildableName = "ThemeCatalogTests.xctest"
+               BlueprintName = "ThemeCatalogTests"
+               ReferencedContainer = "container:ThemeCatalog.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "CA5FEC1AE7A22A54F7F28DA9"
                BuildableName = "ThemeCatalogUITests.xctest"
                BlueprintName = "ThemeCatalogUITests"

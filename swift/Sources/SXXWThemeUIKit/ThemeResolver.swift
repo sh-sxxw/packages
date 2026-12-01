@@ -1,6 +1,7 @@
 #if canImport(UIKit)
 import UIKit
 import Combine
+import CoreText
 @_exported import SXXWThemeCore
 
 public enum SXXWTextRole: String, CaseIterable {
@@ -121,9 +122,22 @@ public struct SXXWResolvedTheme {
         let weight = weights[max(0, min(8, Int((weightValue / 100).rounded()) - 1))]
         let base: UIFont
         if let family = configuration.fontFamily, let custom = UIFont(name: family, size: size) {
-            let descriptor = custom.fontDescriptor.addingAttributes([
+            var descriptor = custom.fontDescriptor.addingAttributes([
                 .traits: [UIFontDescriptor.TraitKey.weight: weight.rawValue],
             ])
+            if let axes = CTFontCopyVariationAxes(custom) as? [[String: Any]],
+               let axis = axes.first(where: {
+                   ($0[kCTFontVariationAxisIdentifierKey as String] as? NSNumber)?.uint32Value == 0x77676874
+               }),
+               let minimum = axis[kCTFontVariationAxisMinimumValueKey as String] as? NSNumber,
+               let maximum = axis[kCTFontVariationAxisMaximumValueKey as String] as? NSNumber {
+                var variations = (CTFontCopyVariation(custom) as? [NSNumber: NSNumber]) ?? [:]
+                let roundedWeight = (weightValue / 100).rounded() * 100
+                variations[NSNumber(value: 0x77676874)] = NSNumber(value: min(maximum.doubleValue, max(minimum.doubleValue, roundedWeight)))
+                descriptor = descriptor.addingAttributes([
+                    UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): variations,
+                ])
+            }
             base = UIFont(descriptor: descriptor, size: size)
         } else {
             base = UIFont.systemFont(ofSize: size, weight: weight)

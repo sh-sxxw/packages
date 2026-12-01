@@ -36,6 +36,8 @@
 
 SDK 声明 iOS 13、tools 5.9、Swift 5 mode；当前测试环境为 Xcode 27.1/Swift 6.4，不能据此声称已在最低版本运行。catalog 应用目标独立采用 iOS 15，以符合本机 Xcode 对应用目标的要求。准确 API、接入、存储、字体缩放与原生示例见 [Swift README](../swift/README.md)。
 
+显式自定义可变字体的 `wght` 轴由同一 UIKit 解析层处理：按现有最近百档字重规则设置，限定在字体支持范围，保留其他已指定轴，再进行一次 Dynamic Type 缩放。默认系统字体和静态字体沿用原路径。Swift example 只在系统无法映射中文时注入自带的 OFL 中文字体，导航、按钮和输入同样消费 `resolved.font`，不在示例或 SwiftUI 重写字号/字重解析。
+
 ## Flutter
 
 [sxxw_theme](../flutter/packages/sxxw_theme/README.md) 提供 `SxxwColors`、`SxxwComponentColors`、`SxxwSemanticColors`、`SxxwFoundations` ThemeExtension，以及 `SxxwTheme`、`SxxwThemeSettings`、`SxxwThemeController`、`SxxwThemeStorage` 和作用域。

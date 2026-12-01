@@ -21,6 +21,7 @@ final class ThemeSampleController: SXXWThemeViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "标准主题"
+        navigationItem.backBarButtonItem = UIBarButtonItem(title: "返回", style: .plain, target: nil, action: nil)
         if offersSwiftUI {
             let item = UIBarButtonItem(title: "SwiftUI", style: .plain, target: self, action: #selector(showSwiftUI))
             item.accessibilityIdentifier = "catalog.openSwiftUI"
@@ -65,6 +66,7 @@ final class ThemeSampleController: SXXWThemeViewController {
         let toggleRow = UIStackView(arrangedSubviews: [toggle, UIView()])
         toggleRow.axis = .horizontal
         reset.setTitle("恢复默认", for: .normal)
+        reset.accessibilityIdentifier = "theme.reset"
         reset.addTarget(self, action: #selector(resetTheme), for: .touchUpInside)
         reset.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         [heading, summary, modes, modeLabel, input, slider, toggleRow, reset].forEach(stack.addArrangedSubview)
@@ -99,15 +101,20 @@ final class ThemeSampleController: SXXWThemeViewController {
         modeLabel.text = "当前：\(resolved.appearance == .dark ? "暗色" : "亮色")"
         modes.selectedSegmentIndex = SXXWThemeMode.allCases.firstIndex(of: theme.controller.configuration.mode)!
         modes.selectedSegmentTintColor = resolved.color(.brandDefault)
-        modes.setTitleTextAttributes([.foregroundColor: resolved.color(.contentPrimary)], for: .normal)
-        modes.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .selected)
+        let controlFont = resolved.font(.labelLarge)
+        modes.setTitleTextAttributes([.font: controlFont, .foregroundColor: resolved.color(.contentPrimary)], for: .normal)
+        modes.setTitleTextAttributes([.font: controlFont, .foregroundColor: UIColor.white], for: .selected)
         input.font = resolved.font(.bodyLarge)
+        input.attributedPlaceholder = NSAttributedString(string: "在这里输入，切换主题后仍会保留", attributes: [
+            .font: resolved.font(.bodyLarge), .foregroundColor: resolved.color(.contentSecondary),
+        ])
         input.textColor = resolved.color(.contentPrimary)
         input.backgroundColor = resolved.color(.backgroundInput)
         input.tintColor = resolved.color(.brandDefault)
         slider.tintColor = resolved.color(.brandDefault)
         toggle.onTintColor = resolved.color(.brandDefault)
         reset.tintColor = resolved.color(.brandDefault)
+        reset.titleLabel?.font = controlFont
         for (token, chip, label) in swatches {
             chip.backgroundColor = resolved.color(token)
             chip.layer.borderColor = resolved.color(.borderPrimary).cgColor
@@ -119,7 +126,17 @@ final class ThemeSampleController: SXXWThemeViewController {
         let appearance = UINavigationBarAppearance()
         appearance.configureWithOpaqueBackground()
         appearance.backgroundColor = resolved.color(.backgroundWidget)
-        appearance.titleTextAttributes = [.foregroundColor: resolved.color(.contentPrimary)]
+        appearance.titleTextAttributes = [.font: resolved.font(.titleMedium), .foregroundColor: resolved.color(.contentPrimary)]
+        appearance.largeTitleTextAttributes = [.font: resolved.font(.headlineMedium), .foregroundColor: resolved.color(.contentPrimary)]
+        for buttonAppearance in [appearance.buttonAppearance, appearance.doneButtonAppearance, appearance.backButtonAppearance] {
+            for state in [buttonAppearance.normal, buttonAppearance.highlighted, buttonAppearance.disabled, buttonAppearance.focused] {
+                state.titleTextAttributes = [.font: resolved.font(.bodyLarge)]
+            }
+        }
+        for item in [navigationItem.rightBarButtonItem, navigationItem.backBarButtonItem].compactMap({ $0 }) {
+            item.setTitleTextAttributes([.font: resolved.font(.bodyLarge)], for: .normal)
+            item.setTitleTextAttributes([.font: resolved.font(.bodyLarge)], for: .highlighted)
+        }
         bar?.standardAppearance = appearance
         bar?.compactAppearance = appearance
         bar?.scrollEdgeAppearance = appearance

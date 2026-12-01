@@ -26,4 +26,14 @@ xcodebuild -project swift/Examples/ThemeCatalog/ThemeCatalog.xcodeproj \
   -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
 ```
 
-如需修改工程生成配置，在本目录使用 `xcodegen generate --spec project.yml`。SDK API、存储与 scene 外观接入见 [Swift README](../../README.md)；实际测试和中文字体环境限制见 [验证记录](../../../docs/theme-validation.md)。
+如需修改工程生成配置，在本目录使用 `xcodegen generate --spec project.yml`。SDK API、存储与 scene 外观接入见 [Swift README](../../README.md)；实际测试、字体诊断与显示结果见 [验证记录](../../../docs/theme-validation.md)。
+
+## 中文显示与字体
+
+示例启动时通过 CoreText 检查系统回退字体能否映射界面中文。系统支持时继续使用系统字体；缺字时由示例宿主通过 `SXXWThemeConfiguration.fontFamily` 注入内置 Noto Sans SC。导航标题、原生返回、分段按钮、正文、输入提示和恢复按钮都消费同一 UIKit `resolved.font`，SwiftUI 页面复用该实现。
+
+资源来自 [Google Fonts 的 Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc)，完整可变字体约 17.8 MB，随 App 附带 [OFL 1.1 许可](Resources/Fonts/OFL.txt)。字体只加入示例 App；SPM SDK 产品继续默认使用系统字体，不携带此资源，运行时不联网下载。
+
+字体原始 PostScript 名包含 `Thin`，实际字重由 UIKit 解析其 `wght` 轴：正文 400、标题 500，显式 650 按共同规则取最近百档 700；最终值限制在字体支持范围。字体字重和 Dynamic Type 仍由 SDK 处理，示例不另行解析。读取旧偏好时保留模式和覆盖，并重申当前宿主字体策略；reset 同样保留正常中文显示。
+
+`CatalogTypographyTests` 验证中文字形、实际字体轴、文字缩放和旧偏好恢复；UI 测试继续检查切换、输入保留和 SwiftUI 封装。字形检查与实际运行截图分别验收，辅助功能文案存在不能证明画面已经显示汉字。

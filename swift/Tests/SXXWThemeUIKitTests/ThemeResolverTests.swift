@@ -64,6 +64,19 @@ final class ThemeResolverTests: XCTestCase {
     }
 
     @MainActor
+    func testStaticCustomFontKeepsFamilyAndDynamicTypeScaling() throws {
+        let custom = try XCTUnwrap(UIFont(name: "HelveticaNeue", size: 16))
+        let theme = SXXWUIKitTheme(configuration: .init(fontFamily: "HelveticaNeue"))
+        let largeTraits = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
+        let resolved = theme.resolve(for: largeTraits)
+        XCTAssertEqual(resolved.font(.bodyLarge, scaled: false).familyName, custom.familyName)
+        XCTAssertEqual(resolved.font(.bodyLarge, scaled: false).pointSize, 16)
+        XCTAssertEqual(resolved.font(.bodyLarge).familyName, custom.familyName)
+        XCTAssertEqual(resolved.font(.bodyLarge).pointSize,
+                       UIFontMetrics(forTextStyle: .body).scaledFont(for: custom, compatibleWith: largeTraits).pointSize)
+    }
+
+    @MainActor
     func testFontScaleOverridePropagatesUnlessRoleIsExplicit() throws {
         let overrides = try SXXWThemeOverrides.empty.withScalar("font.size.s14", 18)
         let theme = SXXWUIKitTheme(configuration: .init(light: overrides))

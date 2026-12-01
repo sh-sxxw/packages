@@ -17,7 +17,11 @@ targets:
   ThemeCatalog:
     type: application
     platform: iOS
-    sources: [Sources]
+    sources:
+      - Sources
+      - path: Resources/Fonts
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: SXXWTheme
         product: SXXWThemeUIKit
@@ -27,6 +31,7 @@ targets:
       path: Info.plist
       properties:
         CFBundleDisplayName: Theme Catalog
+        UIAppFonts: [Fonts/NotoSansSC-wght.ttf]
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
@@ -50,10 +55,19 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
+  ThemeCatalogTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: ThemeCatalog
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   ThemeCatalog:
     build:
       targets:
         ThemeCatalog: all
     test:
-      targets: [ThemeCatalogUITests]
+      targets: [ThemeCatalogTests, ThemeCatalogUITests]

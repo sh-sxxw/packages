@@ -45,6 +45,8 @@ try theme.controller.setMode(.dark)
 
 `resolve(for:)` 返回当前设置的不可变快照；system 按传入 trait 选择黑/亮，不读进程全局亮度。`dynamicColor(_:)` 是创建时配置的动态色，按查询 trait 取值；配置变更后需通过观察重新创建/应用。`font(_:)` 用 UIFontMetrics 按当前 trait 放大一次；`scaled: false` 只用于读取原始设计尺寸。SwiftUI 转换字体时不要再次缩放。
 
+显式 `fontFamily` 使用自定义可变字体时，UIKit 解析器检测公开的 `wght` 轴，将同一文字角色字重映射到该轴并保留其他轴；静态字体与系统默认字体仍使用原有 traits 路径。字体文件由宿主注册和提供，SDK 不携带字体资源。
+
 ## 不可变覆盖与局部作用域
 
 ```swift

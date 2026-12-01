@@ -18,7 +18,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         let storage = CatalogPreferenceStorage(key: "sxxw.theme.catalog.\(session.persistentIdentifier)")
-        let theme = SXXWUIKitTheme(storage: storage)
+        let theme = SXXWUIKitTheme(configuration: CatalogTypography.configuration(), storage: storage)
         self.theme = theme
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UINavigationController(rootViewController: ThemeSampleController(theme: theme))
@@ -30,7 +30,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         self.window = window
         window.makeKeyAndVisible()
-        Task { try? await theme.controller.restore() }
+        CatalogTypography.logSelection(for: theme, traits: window.traitCollection)
+        Task {
+            try? await theme.controller.restore()
+            CatalogTypography.logSelection(for: theme, traits: window.traitCollection)
+        }
         for context in connectionOptions.urlContexts { applyURL(context.url) }
     }
 
@@ -43,12 +47,4 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
               let mode = SXXWThemeMode(rawValue: value) else { return }
         try? theme?.controller.setMode(mode)
     }
-}
-
-@MainActor
-private final class CatalogPreferenceStorage: SXXWThemeStorage {
-    let key: String
-    init(key: String) { self.key = key }
-    func load() async throws -> Data? { UserDefaults.standard.data(forKey: key) }
-    func save(_ data: Data) async throws { UserDefaults.standard.set(data, forKey: key) }
 }
