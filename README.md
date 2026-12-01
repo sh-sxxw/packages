@@ -1,8 +1,8 @@
 # packages
 
-Swift、Flutter、HarmonyOS 统一组件库的需求与架构文档。目标仓库：[sh-sxxw/packages](https://github.com/sh-sxxw/packages)。
+Swift、Flutter、HarmonyOS 统一组件库。目标仓库：[sh-sxxw/packages](https://github.com/sh-sxxw/packages)。
 
-**当前阶段：仅文档。** 尚未实现组件、创建包清单或运行示例；文中的 `Package.swift`、平台目录、产品和测试目录均为拟议结构，不代表已有可安装包。
+**当前仅实现 theme。** 三端消费同一份设计 token，Swift 由 UIKit 实现并提供 SwiftUI 封装。elements、route 尚未实现；架构中的这些产品和目录仍是后续方案。实现和验证范围见 [theme 接入](docs/theme-implementation.md) 与 [本次验证](docs/theme-validation.md)。
 
 ## 已确认范围
 
@@ -18,6 +18,8 @@ Swift、Flutter、HarmonyOS 统一组件库的需求与架构文档。目标仓�
 | [需求](docs/requirements.md) | 已确认范围、建议基线、首期候选及待定决策 |
 | [架构与目录](docs/architecture.md) | 模块依赖、UIKit 实现与 SwiftUI 封装、三端包结构与拟议目录 |
 | [theme](docs/theme.md) | 设计 token、作用域、覆盖、偏好与更新契约 |
+| [theme 实现与接入](docs/theme-implementation.md) | 当前 API、生成规则、覆盖与跨端边界 |
+| [theme 验证记录](docs/theme-validation.md) | 实际执行结果、工具链和未验证范围 |
 | [elements](docs/elements.md) | 通用控件清单、行为、状态、取消和无障碍 |
 | [route](docs/route.md) | 导航操作、结果、原生适配与生命周期 |
 | [兼容性](docs/compatibility.md) | 支持矩阵、版本与分发决策的待定项 |
@@ -31,4 +33,30 @@ Swift、Flutter、HarmonyOS 统一组件库的需求与架构文档。目标仓�
 
 SwiftUI 封装产品依赖对应 UIKit 产品；控件、主题解析与导航执行复用 UIKit 层。SwiftUI 接入仍需单独验证状态回写、布局、环境传递和生命周期；采用统一实现是维护策略，不代表已有性能提升结果。
 
-包名前缀 `SXXW` / `sxxw_`、最低工具链、目标系统和分发方式仍待定，详见 [兼容性与决策表](docs/compatibility.md)。本仓尚未指定项目许可证；参考代码与资源的权利状态见 [来源记录](docs/reference-audit.md)。
+当前 theme 已采用 `SXXWTheme*` / `sxxw_theme` / `@sxxw/theme` 名称和声明版本；实际测试覆盖与其余产品的待定范围见 [兼容性与决策表](docs/compatibility.md)。分发方式与项目许可证尚未确定，参考代码与资源的权利状态见 [来源记录](docs/reference-audit.md)。
+
+## theme 包与设计数据
+
+- [Swift SDK](swift/README.md)：仓根 SPM，当前只有 ThemeCore、ThemeUIKit、ThemeSwiftUI 三个 product。
+- [Flutter SDK](flutter/packages/sxxw_theme/README.md)：`sxxw_theme`，ThemeExtension、Material 主题、作用域和可选存储。
+- [HarmonyOS SDK](harmony/README.md)：theme HAR、ArkUI 作用域和示例 HAP；构建支持状态按验证记录列出。
+- [统一 token](design/tokens/theme.json)：66 个基础颜色、112 个组件颜色角色、27 个通用语义颜色、133 个标量；组件颜色角色只是主题数据，不代表对应控件已实现。
+
+修改统一 token 后，运行：
+
+```sh
+python3 tools/tokens/generate.py
+python3 tools/tokens/generate.py --check
+```
+
+三端生成数据禁止分别手工修改。参考对齐与生成说明见 [token 工具](tools/tokens/README.md)。
+
+## theme examples
+
+| 平台 | 示例与启动说明 | 展示范围 |
+| --- | --- | --- |
+| Swift | [ThemeCatalog](swift/Examples/ThemeCatalog/README.md) | UIKit 直接接入、SwiftUI 封装、同源主题切换、颜色与排版、输入保留 |
+| Flutter | [catalog](flutter/examples/catalog/README.md) | Android/iOS/Web 工程，原生控件、66 基础色、设计基础和 112 组件角色 |
+| HarmonyOS | [catalog](harmony/examples/catalog/README.md) | 依赖 theme HAR 的 ArkUI HAP，模式、品牌覆盖、token 与原生控件展示 |
+
+示例及其工程、测试随仓库提供，只消费当前 theme。实际构建与设备覆盖见 [验证记录](docs/theme-validation.md)。

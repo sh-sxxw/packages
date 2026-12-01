@@ -1,0 +1,8 @@
+{
+  "name": "@sxxw/theme",
+  "version": "0.1.0",
+  "description": "Scoped SXXW design tokens, immutable theme configuration and ArkUI WithTheme adapter.",
+  "main": "Index.ets",
+  "license": "UNLICENSED",
+  "dependencies": {}
+}

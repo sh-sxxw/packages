@@ -1,0 +1,11 @@
+{
+  "app": {
+    "bundleName": "site.sxxw.themecatalog",
+    "vendor": "sxxw",
+    "versionCode": 1,
+    "versionName": "0.1.0",
+    "icon": "$media:theme_icon",
+    "label": "$string:app_name",
+    "configuration": "$profile:configuration"
+  }
+}

@@ -1,2 +1,17 @@
 .DS_Store
 .planning/
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+coverage/
+.hvigor/
+oh_modules/
+.idea/
+__pycache__/
+*.pyc

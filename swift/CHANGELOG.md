@@ -1,0 +1,9 @@
+# Changelog
+
+## Unreleased
+
+- 新增三个独立 theme 产品：平台无关的配置与控制器、UIKit 解析与作用域 host、SwiftUI 同实例封装。
+- 接入统一生成的颜色、组件角色、通用语义与标量；提供不可变覆盖、精确浮点 alpha、品牌引用派生、字体角色覆盖和局部解析。
+- 提供 system/light/dark、可选异步持久化、恢复竞态保护、FIFO 保存、错误重试和观察释放。
+- 新增系统控件 catalog、Core/UIKit 行为测试及原生/SwiftUI 封装 UI 测试；不包含 elements 或 route。
+- 统一文字角色的 scalar 与原生字体解析，字号、字重、行高基础覆盖在两类 API 中保持一致，显式角色覆盖优先。

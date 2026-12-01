@@ -1,6 +1,6 @@
 # packages 技能接入 SPEC
 
-核实日期：2026-12-01。当前为文档阶段，不因本文件创建组件、工程、设备会话或发布任务。
+核实日期：2026-12-01。当前按用户新指令实现 theme；elements、route 暂不实现。读取本文件本身不启动设备或发布任务。
 
 ## 使用方式
 
@@ -22,7 +22,7 @@ Swift 已确认采用 UIKit 单一实现、SwiftUI 封装适配。涉及 Swift �
 | Flutter 约束、溢出等布局故障 | [flutter-fix-layout-issues](/Users/dbb/.codex/skills/flutter-fix-layout-issues/SKILL.md) | 发生对应问题时使用，不作为通用架构技能 |
 | ArkUI API、主题、导航、HAR 与 DevEco 查询 | [harmony-next](/Users/dbb/.codex/skills/harmony-next/SKILL.md) | 主用鸿蒙技能；离线资料须与目标 SDK 声明及官方文档核对 |
 | ArkTS 语法、类型限制和编译诊断 | [arkts-syntax-assistant](/Users/dbb/.codex/skills/arkts-syntax-assistant/SKILL.md) | 补充语言约束；示例 assembleApp 不能充当 HAR 验证 |
-| 鸿蒙运行中示例的视觉交互验收 | [harmonyos-device-automation](/Users/dbb/.codex/skills/harmonyos-device-automation/SKILL.md) | 实现后且设备、HDC、视觉模型可用时使用；本阶段不启动设备 |
+| 鸿蒙运行中示例的视觉交互验收 | [harmonyos-device-automation](/Users/dbb/.codex/skills/harmonyos-device-automation/SKILL.md) | 实现后且设备、HDC、视觉模型可用时，按当前任务验收范围使用；读取技能本身不启动设备 |
 | 主题、控件交互、响应式与无障碍 | [ui-ux-pro-max](/Users/dbb/.codex/skills/ui-ux-pro-max/SKILL.md) | 辅助检查本库既定设计，不重新生成另一套视觉方向；网页规则不直接套到原生 UI |
 | 新技能查询与核实 | [find-skills](/Users/dbb/.codex/skills/find-skills/SKILL.md) | 核对真实正文、来源与适配范围，不仅依据索引或热度推荐 |
 | 多步骤任务记录 | [planning-with-files](/Users/dbb/.codex/skills/planning-with-files/SKILL.md) | 使用本仓 `.planning/` 的任务记录；不读取无关项目或会话历史 |

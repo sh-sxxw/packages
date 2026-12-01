@@ -1,18 +1,18 @@
 # 兼容性、命名与交付决策
 
-状态：已确认范围与待定决策记录；不是工程支持声明。当前没有可运行包、最低版本清单、CI 结果或安装承诺。整体范围见 [需求](requirements.md)。
+状态：theme 当前声明与实际覆盖、其余模块待定决策记录。theme 已有包与示例，elements/route 未实现。声明版本不等于该版本运行验收，实际命令、工具链和限制见 [theme 验证](theme-validation.md)。整体范围见 [需求](requirements.md)。
 
 ## 平台支持矩阵
 
 | 维度 | 当前状态 | 实现前需要记录 |
 | --- | --- | --- |
 | Swift 实现策略与调用入口 | 已确认 UIKit 统一实现，SwiftUI 封装适配 | UIKit 产品可直接调用；SwiftUI 产品依赖对应 UIKit 实现，补充声明式状态、环境和宿主适配 |
-| Apple 系统 | 待定 | iOS/iPadOS 及其他 UIKit 可用目标的范围与最低版本；不因 SwiftUI 可用就声明原生 macOS/watchOS 等支持 |
-| Apple 工具链 | 待定 | Swift language mode、SPM tools version、Xcode/SDK、测试工具可用性 |
-| Flutter 目标系统 | 待定 | Android/iOS/Web/各桌面平台分别声明；Flutter 不自动等于覆盖全部平台 |
-| Flutter 工具链 | 待定 | Dart/Flutter 下限、依赖兼容范围、是否使用 workspace、测试与构建命令 |
-| 鸿蒙设备 | 待定 | 手机、平板及其他设备形态是否纳入，Stage/ArkUI 工程配置 |
-| 鸿蒙工具链 | 待定 | compile/compatible SDK、DevEco/Hvigor/OHPM、ArkTS 与状态管理方案 |
+| Apple 系统 | theme SDK 声明 iOS/iPadOS 13；catalog 应用为 iOS 15 | 本轮在 iOS 26.2 模拟器验证；三模块显式以 iOS 13 target 编译通过，但 iOS 13/15 最低版本设备未运行，不声明原生 macOS/watchOS 支持 |
+| Apple 工具链 | tools 5.9、Swift 5 language mode | 实际 Xcode 27.1 / Swift 6.4；未在 Swift 5.9 编译器运行。catalog 15 为当前应用目标工具链限制，不抬 SDK 下限 |
+| Flutter 目标系统 | catalog 提供 Android/iOS/Web 工程 | 包/示例测试、Web 构建与界面、iOS 模拟器编译通过；Android 构建与原生设备交互未验收，不因此声明所有桌面平台通过 |
+| Flutter 工具链 | Flutter >=3.41、Dart >=3.11 <4 | 实际 Flutter 3.47.7 / Dart 3.13.5；最低版本未单独验证，不引入 workspace 要求 |
+| 鸿蒙设备 | API 12 Stage/ArkUI theme HAR 与 catalog HAP 源码 | 目标设备运行未验证；不能由源码或 Node 逻辑测试声明设备支持 |
+| 鸿蒙工具链 | compatible/target 5.0.0(12) 工程声明 | 本机缺 DevEco/SDK/Hvigor/OHPM/HDC，HAR/HAP 与 Hypium 原生检查未运行 |
 
 本阶段不为选择技能或复用示例抬高最低系统。实现时将上述待定项转成明确矩阵，对每个依赖和 API 核对可用性；新增更高版本能力必须门控或给出符合目标范围的适配方案。
 
@@ -20,7 +20,7 @@
 
 - SwiftUI 通过 UIViewRepresentable/UIViewControllerRepresentable 封装 UIKit，SwiftUI 页面按需通过 UIHostingController 接入 UIKit 容器。尺寸协商、环境桥接等具体 API 仍需按目标版本核对；本库不建立独立 NavigationStack 后端，也不因该 API 的版本门槛推定系统下限。[Apple UIViewRepresentable](https://developer.apple.com/documentation/swiftui/uiviewrepresentable)、[Apple UIViewControllerRepresentable](https://developer.apple.com/documentation/swiftui/uiviewcontrollerrepresentable)
 - SwiftUI 封装具有与其 UIKit 底层相同的平台约束；只提供封装不会使 UIKit 控件在缺少 UIKit 的系统上可用。Core 的平台无关数据可用性与 UI 产品支持范围分别记录，不预先创建其他 UI 后端。
-- 鸿蒙 `WithTheme` 有 API 版本门槛，离线指南与新重载也有版本差异；是否使用需按选定 SDK 核对，不据此直接把本库下限定为 API 12 或更高。[华为主题换肤](https://developer.huawei.com/consumer/cn/doc/HarmonyOS-Guides/theme-skinning/)
+- 鸿蒙 theme 选择 API 12 的 WithTheme/CustomTheme 接入，不使用 API 20 darkColors 等新能力。该声明仍需在实际 SDK 下编译验证。[华为主题换肤](https://developer.huawei.com/consumer/cn/doc/HarmonyOS-Guides/theme-skinning/)
 - Flutter `ThemeExtension`、导航引擎及所有第三方依赖按实际选择核对版本；参考包下限不是新库下限。
 - 当前参考 a_theme 声明 Dart `>=3.11.0 <4.0.0`、Flutter `>=3.41.0`；a_router 声明 Dart `>=3.10.0 <4.0.0`、Flutter `>=3.38.0`、go_router `^17.0.1`。这些只是 [参考快照](reference-audit.md) 的事实，不是本库配置。
 
@@ -39,16 +39,16 @@
 
 ## 决策表
 
-D01–D09 仍为待定，D10 已由用户明确选择。Swift 封装的具体 API 和版本适配需要设计，不重新开放已经确认的实现策略。
+D01、D02、D06 已对本轮 theme 落地具体方案；其余未实现模块、分发、许可和高级能力仍保持待定。D10 是用户已确认策略，不重新开放实现方式选择。
 
 | ID | 事项 | 当前状态与方案 | 同步位置 |
 | --- | --- | --- | --- |
-| D01 | 各端最低系统、工具链与目标设备 | 不预设；以实际消费需求和开发环境决定 | 本文、工程清单、CI、验收 |
-| D02 | 公开名称与命名空间 | Swift 暂用 SXXW；Flutter 暂用 sxxw_；鸿蒙包 scope 未定 | 架构、公开 API、接入说明 |
+| D01 | 各端最低系统、工具链与目标设备 | theme 按上表声明，实际覆盖见验证记录；其他模块仍待定 | 本文、工程清单、验收 |
+| D02 | 公开名称与命名空间 | theme 使用 SXXWThemeCore/UIKit/SwiftUI、sxxw_theme、@sxxw/theme；命名空间未发布注册，其他模块名仍拟议 | 架构、公开 API、接入说明 |
 | D03 | 具体首期控件及新增候选 | elements 两批清单为建议；Radio/单日日期等新增项另标 | elements、示例目录、验收 |
 | D04 | route 首期详细范围与 Flutter 引擎 | 基础 Navigator 候选；复杂 Router/go_router 另评估 | route、依赖、示例 |
 | D05 | 页面级模态、返回准入和高级路由 | 各端分别列支持与降级；高级能力不自动纳首期 | route、平台适配表、验收 |
-| D06 | token 数据生成/校验方案 | 统一设计数据，受控生成或差异检查；工具语言未定 | theme、design、tools |
+| D06 | token 数据生成/校验方案 | 已落地：单一 theme.json，Python 3.9+ 生成三端数据、--check 检漂移、可选参考公共 API 独立核对 | theme、design、tools |
 | D07 | 版本与分发 | 单仓多产品可独立消费；是否同步版本、包源与发布流程未定 | README、CHANGELOG、包元数据 |
 | D08 | 新库许可与参考内容复用 | 新库未选许可证；参考三包为专有声明 | 根许可文件、来源与资源记录 |
 | D09 | 多语言与日期能力范围 | 宿主提供文案；纯日期不隐式转 UTC；语言/日历覆盖未定 | elements、示例和测试 |
@@ -60,6 +60,6 @@ D01–D09 仍为待定，D10 已由用户明确选择。Swift 封装的具体 AP
 
 建议 Swift 支持仓库根清单的远程 SPM 接入，Flutter 与鸿蒙各包保持独立公开入口。最终发布源、标签、包版本关联及凭据配置均尚未建立；不得从参考库复制私有源或发布凭据。
 
-公开参数、结果、序列化数据和持久化偏好一旦实现，需要记录版本与兼容策略。变更时保护已有消费方，必要迁移以明确的输入/输出和失败恢复行为验证，不静默改义或只改断言。
+theme 的当前 API 与可选存储 envelope 已实现，各端各自 schema v1，不承诺跨端或旧参考偏好互读。后续变更保护已有消费方，必要迁移以明确输入/输出和失败恢复行为验证，不静默改义或只改断言。
 
-本次没有创建 LICENSE、Package.swift、pubspec.yaml、OHPM/Hvigor 配置，也没有上传包或修改消费 App。
+本轮只创建 theme 对应 SPM/Flutter/HAR 清单和主题示例，没有创建 elements/route 产品或 LICENSE，没有上传包或修改消费 App。

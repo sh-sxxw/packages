@@ -1,0 +1,20 @@
+name: sxxw_theme_catalog
+description: Native Flutter theme catalog using the shared SXXW tokens.
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: '>=3.11.0 <4.0.0'
+  flutter: '>=3.41.0'
+dependencies:
+  sxxw_theme:
+    path: ../../packages/sxxw_theme
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true

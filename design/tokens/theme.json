@@ -1,0 +1,1715 @@
+{
+  "schemaVersion": 1,
+  "id": "standard",
+  "reference": {
+    "repository": "omni-broker/a_packages",
+    "revision": "3c256f1dc2d470e3b9d7fe788f2d295528708e25",
+    "files": [
+      "a_theme/lib/src/colors.dart",
+      "a_theme/lib/src/default_component_colors.dart",
+      "a_theme/lib/src/defaults.dart",
+      "a_theme/lib/src/typography.dart",
+      "a_theme/lib/src/foundations.dart"
+    ],
+    "rightsNotice": "Proprietary. All rights reserved. Reference facts only; no source implementation copied."
+  },
+  "colorEncoding": "sRGB [red, green, blue, alpha]; RGB integers 0..255, alpha float 0..1",
+  "referenceEncoding": "base token name, #RRGGBB, #RRGGBBAA, or baseToken@alpha",
+  "colors": {
+    "backgroundPage": {
+      "css": "--Background-Page",
+      "dark": [
+        8,
+        8,
+        11,
+        1.0
+      ],
+      "light": [
+        244,
+        245,
+        248,
+        1.0
+      ]
+    },
+    "backgroundWidget": {
+      "css": "--Background-Widget",
+      "dark": [
+        10,
+        10,
+        14,
+        1.0
+      ],
+      "light": [
+        255,
+        255,
+        255,
+        1.0
+      ]
+    },
+    "backgroundTerm": {
+      "css": "--Background-Term",
+      "dark": [
+        7,
+        7,
+        10,
+        1.0
+      ],
+      "light": [
+        249,
+        250,
+        251,
+        1.0
+      ]
+    },
+    "backgroundInput": {
+      "css": "--Background-Input",
+      "dark": [
+        39,
+        39,
+        39,
+        1.0
+      ],
+      "light": [
+        249,
+        250,
+        251,
+        1.0
+      ]
+    },
+    "backgroundBtn": {
+      "css": "--Background-Btn",
+      "dark": [
+        20,
+        20,
+        25,
+        1.0
+      ],
+      "light": [
+        230,
+        234,
+        240,
+        1.0
+      ]
+    },
+    "backgroundBtnHover": {
+      "css": "--Background-Btn-Hover",
+      "dark": [
+        15,
+        15,
+        19,
+        1.0
+      ],
+      "light": [
+        245,
+        247,
+        250,
+        1.0
+      ]
+    },
+    "backgroundDisable": {
+      "css": "--Background-Disable",
+      "dark": [
+        20,
+        20,
+        25,
+        1.0
+      ],
+      "light": [
+        230,
+        234,
+        240,
+        1.0
+      ]
+    },
+    "backgroundDialog": {
+      "css": "--Background-Dialog",
+      "dark": [
+        0,
+        0,
+        0,
+        0.6
+      ],
+      "light": [
+        0,
+        0,
+        0,
+        0.6
+      ]
+    },
+    "backgroundSeam": {
+      "css": "--Background-Seam",
+      "dark": [
+        30,
+        30,
+        37,
+        1.0
+      ],
+      "light": [
+        243,
+        244,
+        247,
+        1.0
+      ]
+    },
+    "backgroundControl": {
+      "css": "--Background-Control",
+      "dark": [
+        20,
+        20,
+        25,
+        1.0
+      ],
+      "light": [
+        245,
+        246,
+        249,
+        1.0
+      ]
+    },
+    "backgroundBtnDisabled": {
+      "css": "--Background-Btn-Disabled",
+      "dark": [
+        20,
+        20,
+        25,
+        1.0
+      ],
+      "light": [
+        230,
+        234,
+        240,
+        1.0
+      ]
+    },
+    "backgroundFloat": {
+      "css": "--Background-Float",
+      "dark": [
+        30,
+        30,
+        34,
+        1.0
+      ],
+      "light": [
+        255,
+        255,
+        255,
+        1.0
+      ]
+    },
+    "backgroundFloatHover": {
+      "css": "--Background-Float-Hover",
+      "dark": [
+        44,
+        44,
+        47,
+        1.0
+      ],
+      "light": [
+        247,
+        247,
+        247,
+        1.0
+      ]
+    },
+    "backgroundCard": {
+      "css": "--Background-Card",
+      "dark": [
+        23,
+        23,
+        26,
+        1.0
+      ],
+      "light": [
+        255,
+        255,
+        255,
+        1.0
+      ]
+    },
+    "backgroundPopover": {
+      "css": "--Background-Popover",
+      "dark": [
+        62,
+        62,
+        69,
+        1.0
+      ],
+      "light": [
+        255,
+        255,
+        255,
+        1.0
+      ]
+    },
+    "backgroundDeep": {
+      "css": "--Background-Deep",
+      "dark": [
+        10,
+        10,
+        14,
+        1.0
+      ],
+      "light": [
+        255,
+        255,
+        255,
+        1.0
+      ]
+    },
+    "surfaceContrast": {
+      "css": "--Surface-Contrast",
+      "dark": [
+        0,
+        0,
+        0,
+        1.0
+      ],
+      "light": [
+        255,
+        255,
+        255,
+        1.0
+      ]
+    },
+    "backgroundKbd": {
+      "css": "--Background-Kbd",
+      "dark": [
+        20,
+        20,
+        25,
+        1.0
+      ],
+      "light": [
+        245,
+        246,
+        249,
+        1.0
+      ]
+    },
+    "contentPrimary": {
+      "css": "--Content-Primary",
+      "dark": [
+        236,
+        236,
+        243,
+        1.0
+      ],
+      "light": [
+        22,
+        24,
+        30,
+        1.0
+      ]
+    },
+    "contentSecondary": {
+      "css": "--Content-Secondary",
+      "dark": [
+        163,
+        163,
+        170,
+        1.0
+      ],
+      "light": [
+        122,
+        128,
+        140,
+        1.0
+      ]
+    },
+    "contentTertiary": {
+      "css": "--Content-Tertiary",
+      "dark": [
+        141,
+        141,
+        148,
+        1.0
+      ],
+      "light": [
+        180,
+        184,
+        192,
+        1.0
+      ]
+    },
+    "contentContrast": {
+      "css": "--Content-Contrast",
+      "dark": [
+        66,
+        66,
+        73,
+        1.0
+      ],
+      "light": [
+        167,
+        176,
+        186,
+        1.0
+      ]
+    },
+    "contentFaint": {
+      "css": "--Content-Faint",
+      "dark": [
+        141,
+        141,
+        148,
+        1.0
+      ],
+      "light": [
+        180,
+        184,
+        192,
+        1.0
+      ]
+    },
+    "contentLabel": {
+      "css": "--Content-Label",
+      "dark": [
+        163,
+        163,
+        170,
+        1.0
+      ],
+      "light": [
+        13,
+        14,
+        15,
+        1.0
+      ]
+    },
+    "contentStrong": {
+      "css": "--Content-Strong",
+      "dark": [
+        243,
+        243,
+        250,
+        1.0
+      ],
+      "light": [
+        13,
+        14,
+        15,
+        1.0
+      ]
+    },
+    "contentValue": {
+      "css": "--Content-Value",
+      "dark": [
+        243,
+        243,
+        250,
+        1.0
+      ],
+      "light": [
+        13,
+        15,
+        16,
+        1.0
+      ]
+    },
+    "contentBtnDisabled": {
+      "css": "--Content-Btn-Disabled",
+      "dark": [
+        111,
+        111,
+        120,
+        1.0
+      ],
+      "light": [
+        122,
+        128,
+        140,
+        1.0
+      ]
+    },
+    "contentKbd": {
+      "css": "--Content-Kbd",
+      "dark": [
+        141,
+        141,
+        148,
+        1.0
+      ],
+      "light": [
+        180,
+        184,
+        192,
+        1.0
+      ]
+    },
+    "contentBright": {
+      "css": "--Content-Bright",
+      "dark": [
+        255,
+        255,
+        255,
+        1.0
+      ],
+      "light": [
+        13,
+        15,
+        16,
+        1.0
+      ]
+    },
+    "contentInverse": {
+      "css": "--Content-Inverse",
+      "dark": [
+        255,
+        255,
+        255,
+        1.0
+      ],
+      "light": [
+        255,
+        255,
+        255,
+        1.0
+      ]
+    },
+    "contentStrongFixed": {
+      "css": "--Content-Strong-Fixed",
+      "dark": [
+        243,
+        243,
+        250,
+        1.0
+      ],
+      "light": [
+        242,
+        244,
+        246,
+        1.0
+      ]
+    },
+    "contentFaintFixed": {
+      "css": "--Content-Faint-Fixed",
+      "dark": [
+        141,
+        141,
+        148,
+        1.0
+      ],
+      "light": [
+        135,
+        144,
+        159,
+        1.0
+      ]
+    },
+    "contentOnBrandLoading": {
+      "css": "--Content-OnBrand-Loading",
+      "dark": [
+        17,
+        17,
+        17,
+        1.0
+      ],
+      "light": [
+        17,
+        17,
+        17,
+        1.0
+      ]
+    },
+    "borderPrimary": {
+      "css": "--Border-Primary",
+      "dark": [
+        33,
+        33,
+        37,
+        1.0
+      ],
+      "light": [
+        222,
+        226,
+        232,
+        1.0
+      ]
+    },
+    "borderPrimaryHover": {
+      "css": "--Border-Primary-hover",
+      "dark": [
+        58,
+        58,
+        65,
+        1.0
+      ],
+      "light": [
+        160,
+        168,
+        179,
+        1.0
+      ]
+    },
+    "borderSecondary": {
+      "css": "--Border-Secondary",
+      "dark": [
+        46,
+        46,
+        52,
+        1.0
+      ],
+      "light": [
+        239,
+        241,
+        244,
+        1.0
+      ]
+    },
+    "gridStroke": {
+      "css": "--Grid-Stroke",
+      "dark": [
+        33,
+        33,
+        37,
+        1.0
+      ],
+      "light": [
+        219,
+        224,
+        231,
+        1.0
+      ]
+    },
+    "borderCard": {
+      "css": "--Border-Card",
+      "dark": [
+        41,
+        41,
+        46,
+        1.0
+      ],
+      "light": [
+        236,
+        238,
+        242,
+        1.0
+      ]
+    },
+    "borderControl": {
+      "css": "--Border-Control",
+      "dark": [
+        72,
+        73,
+        78,
+        1.0
+      ],
+      "light": [
+        173,
+        184,
+        206,
+        1.0
+      ]
+    },
+    "borderTrack": {
+      "css": "--Border-Track",
+      "dark": [
+        45,
+        45,
+        50,
+        1.0
+      ],
+      "light": [
+        222,
+        226,
+        232,
+        1.0
+      ]
+    },
+    "borderKbd": {
+      "css": "--Border-Kbd",
+      "dark": [
+        45,
+        45,
+        50,
+        1.0
+      ],
+      "light": [
+        236,
+        238,
+        242,
+        1.0
+      ]
+    },
+    "iconClear": {
+      "css": "--Icon-Clear",
+      "dark": [
+        88,
+        88,
+        95,
+        1.0
+      ],
+      "light": [
+        122,
+        128,
+        140,
+        1.0
+      ]
+    },
+    "iconClearHover": {
+      "css": "--Icon-Clear-Hover",
+      "dark": [
+        141,
+        141,
+        148,
+        1.0
+      ],
+      "light": [
+        22,
+        24,
+        30,
+        1.0
+      ]
+    },
+    "brandDefault": {
+      "css": "--Brand-Default",
+      "dark": [
+        10,
+        124,
+        255,
+        1.0
+      ],
+      "light": [
+        10,
+        124,
+        255,
+        1.0
+      ]
+    },
+    "brandDefaultDim": {
+      "css": "--Brand-Default-Dim",
+      "dark": [
+        29,
+        87,
+        153,
+        1.0
+      ],
+      "light": [
+        29,
+        87,
+        153,
+        1.0
+      ]
+    },
+    "brandDefaultOpacity": {
+      "css": "--Brand-Default-Opacity",
+      "dark": [
+        10,
+        124,
+        255,
+        0.14
+      ],
+      "light": [
+        10,
+        124,
+        255,
+        0.18
+      ]
+    },
+    "brandDefaultInk": {
+      "css": "--Brand-Default-Ink",
+      "dark": [
+        0,
+        24,
+        39,
+        1.0
+      ],
+      "light": [
+        255,
+        255,
+        255,
+        1.0
+      ]
+    },
+    "brandRangeOpacity": {
+      "css": "--Brand-Range-Opacity",
+      "dark": [
+        10,
+        124,
+        255,
+        0.16
+      ],
+      "light": [
+        10,
+        124,
+        255,
+        0.14
+      ]
+    },
+    "upPositive": {
+      "css": "--Up-Positive",
+      "dark": [
+        18,
+        212,
+        138,
+        1.0
+      ],
+      "light": [
+        13,
+        166,
+        108,
+        1.0
+      ]
+    },
+    "upPositiveHover": {
+      "css": "--Up-Positive-Hover",
+      "dark": [
+        26,
+        125,
+        83,
+        1.0
+      ],
+      "light": [
+        26,
+        125,
+        83,
+        1.0
+      ]
+    },
+    "upPositiveOpacity": {
+      "css": "--Up-Positive-Opacity",
+      "dark": [
+        18,
+        212,
+        138,
+        0.12
+      ],
+      "light": [
+        13,
+        166,
+        108,
+        0.1
+      ]
+    },
+    "upPositiveStopStart": {
+      "css": "--Up-Positive-Stop-Start",
+      "dark": [
+        32,
+        32,
+        36,
+        1.0
+      ],
+      "light": [
+        33,
+        39,
+        44,
+        1.0
+      ]
+    },
+    "downNegative": {
+      "css": "--Down-Negative",
+      "dark": [
+        255,
+        85,
+        98,
+        1.0
+      ],
+      "light": [
+        227,
+        62,
+        76,
+        1.0
+      ]
+    },
+    "downNegativeHover": {
+      "css": "--Down-Negative-Hover",
+      "dark": [
+        178,
+        47,
+        70,
+        1.0
+      ],
+      "light": [
+        178,
+        47,
+        70,
+        1.0
+      ]
+    },
+    "downNegativeOpacity": {
+      "css": "--Down-Negative-Opacity",
+      "dark": [
+        255,
+        85,
+        98,
+        0.12
+      ],
+      "light": [
+        227,
+        62,
+        76,
+        0.1
+      ]
+    },
+    "downNegativeStopStart": {
+      "css": "--Down-Negative-Stop-Start",
+      "dark": [
+        49,
+        26,
+        25,
+        1.0
+      ],
+      "light": [
+        49,
+        26,
+        25,
+        1.0
+      ]
+    },
+    "warningDefault": {
+      "css": "--Warning-Default",
+      "dark": [
+        254,
+        215,
+        2,
+        1.0
+      ],
+      "light": [
+        254,
+        215,
+        2,
+        1.0
+      ]
+    },
+    "warningDefaultHover": {
+      "css": "--Warning-Default-Hover",
+      "dark": [
+        179,
+        137,
+        13,
+        1.0
+      ],
+      "light": [
+        179,
+        137,
+        13,
+        1.0
+      ]
+    },
+    "warningDefaultOpacity": {
+      "css": "--Warning-Default-Opacity",
+      "dark": [
+        255,
+        196,
+        18,
+        0.24
+      ],
+      "light": [
+        255,
+        196,
+        18,
+        0.24
+      ]
+    },
+    "favoriteStar": {
+      "css": "--Favorite-Star",
+      "dark": [
+        245,
+        165,
+        36,
+        1.0
+      ],
+      "light": [
+        245,
+        165,
+        36,
+        1.0
+      ]
+    },
+    "colorNeutral": {
+      "css": "--Color-Neutral",
+      "dark": [
+        107,
+        155,
+        255,
+        1.0
+      ],
+      "light": [
+        56,
+        87,
+        196,
+        1.0
+      ]
+    },
+    "colorNeutralOpacity": {
+      "css": "--Color-Neutral-Opacity",
+      "dark": [
+        107,
+        155,
+        255,
+        0.12
+      ],
+      "light": [
+        56,
+        87,
+        196,
+        0.12
+      ]
+    },
+    "overlayHover": {
+      "css": "--Overlay-Hover",
+      "dark": [
+        255,
+        255,
+        255,
+        0.06
+      ],
+      "light": [
+        0,
+        0,
+        0,
+        0.03
+      ]
+    },
+    "overlayBand": {
+      "css": "--Overlay-Band",
+      "dark": [
+        255,
+        255,
+        255,
+        0.03
+      ],
+      "light": [
+        15,
+        23,
+        42,
+        0.03
+      ]
+    },
+    "contentDisabled": {
+      "css": "--Content-Disabled",
+      "dark": [
+        111,
+        111,
+        120,
+        1.0
+      ],
+      "light": [
+        111,
+        123,
+        137,
+        1.0
+      ]
+    },
+    "iconNeutral": {
+      "css": "--Icon-Neutral",
+      "dark": [
+        141,
+        141,
+        148,
+        1.0
+      ],
+      "light": [
+        122,
+        128,
+        140,
+        1.0
+      ]
+    }
+  },
+  "componentColors": {
+    "inputFill": {
+      "light": "backgroundControl",
+      "dark": "backgroundControl"
+    },
+    "inputValue": {
+      "light": "contentPrimary",
+      "dark": "contentPrimary"
+    },
+    "inputLabel": {
+      "light": "contentSecondary",
+      "dark": "contentSecondary"
+    },
+    "inputHint": {
+      "light": "contentFaint",
+      "dark": "contentFaint"
+    },
+    "inputStepper": {
+      "light": "iconNeutral",
+      "dark": "iconNeutral"
+    },
+    "buttonDisabledForeground": {
+      "light": "contentBtnDisabled",
+      "dark": "contentBtnDisabled"
+    },
+    "buttonDisabledBackground": {
+      "light": "backgroundBtnDisabled",
+      "dark": "backgroundBtnDisabled"
+    },
+    "buttonLoadingBackground": {
+      "light": "brandDefaultDim",
+      "dark": "brandDefaultDim"
+    },
+    "buttonLoadingForeground": {
+      "light": "contentInverse",
+      "dark": "contentInverse"
+    },
+    "buttonTonalBackground": {
+      "light": "backgroundBtn",
+      "dark": "backgroundControl"
+    },
+    "buttonTonalHover": {
+      "light": "backgroundBtnHover",
+      "dark": "backgroundBtnHover"
+    },
+    "warningHover": {
+      "light": "warningDefaultHover",
+      "dark": "warningDefaultHover"
+    },
+    "menuFill": {
+      "light": "backgroundFloat",
+      "dark": "backgroundFloat"
+    },
+    "menuSelected": {
+      "light": "overlayHover",
+      "dark": "overlayHover"
+    },
+    "menuSelectedForeground": {
+      "light": "contentStrong",
+      "dark": "contentStrong"
+    },
+    "emptyForeground": {
+      "light": "contentFaint",
+      "dark": "contentFaint"
+    },
+    "inputClear": {
+      "light": "iconClear",
+      "dark": "iconClear"
+    },
+    "inputClearHover": {
+      "light": "iconClearHover",
+      "dark": "iconClearHover"
+    },
+    "inputMenuSelected": {
+      "light": "backgroundFloatHover",
+      "dark": "backgroundFloatHover"
+    },
+    "inputIndependentMenuFill": {
+      "light": "backgroundFloat",
+      "dark": "backgroundWidget"
+    },
+    "appDialogFill": {
+      "light": "backgroundCard",
+      "dark": "backgroundWidget"
+    },
+    "appDialogValue": {
+      "light": "contentValue",
+      "dark": "contentValue"
+    },
+    "appDialogFaint": {
+      "light": "contentFaint",
+      "dark": "contentFaint"
+    },
+    "appDialogLabel": {
+      "light": "contentSecondary",
+      "dark": "contentFaint"
+    },
+    "appDialogBorder": {
+      "light": "#00000000",
+      "dark": "borderPrimary"
+    },
+    "appDialogDivider": {
+      "light": "borderCard",
+      "dark": "#00000000"
+    },
+    "appDialogScrollbar": {
+      "light": "#d6dce6",
+      "dark": "#353539"
+    },
+    "appDialogCancelBackground": {
+      "light": "backgroundBtn",
+      "dark": "backgroundFloat"
+    },
+    "appDialogCancelForeground": {
+      "light": "contentPrimary",
+      "dark": "contentPrimary"
+    },
+    "toastFill": {
+      "light": "#ffffff",
+      "dark": "backgroundWidget"
+    },
+    "toastForeground": {
+      "light": "contentPrimary",
+      "dark": "contentPrimary"
+    },
+    "toastOutline": {
+      "light": "#00000000",
+      "dark": "borderPrimary"
+    },
+    "toastFocusOutline": {
+      "light": "#00000000",
+      "dark": "contentFaint"
+    },
+    "toastSuccess": {
+      "light": "#26b87a",
+      "dark": "upPositive"
+    },
+    "toastWarning": {
+      "light": "warningDefault",
+      "dark": "warningDefault"
+    },
+    "toastError": {
+      "light": "#e43c5a",
+      "dark": "downNegative"
+    },
+    "toastInfo": {
+      "light": "contentPrimary",
+      "dark": "brandDefault"
+    },
+    "toastLoading": {
+      "light": "#6f6f6f",
+      "dark": "contentFaint"
+    },
+    "checkboxBorder": {
+      "light": "borderControl",
+      "dark": "borderSecondary"
+    },
+    "checkboxBackground": {
+      "light": "#00000000",
+      "dark": "backgroundControl"
+    },
+    "checkboxHoverBorder": {
+      "light": "contentValue",
+      "dark": "borderControl"
+    },
+    "checkboxHoverBackground": {
+      "light": "#00000000",
+      "dark": "backgroundFloat"
+    },
+    "checkboxFill": {
+      "light": "contentValue",
+      "dark": "contentValue"
+    },
+    "checkboxHoverFill": {
+      "light": "contentValue",
+      "dark": "contentPrimary"
+    },
+    "checkboxMark": {
+      "light": "backgroundDeep",
+      "dark": "backgroundDeep"
+    },
+    "checkboxFocusOutline": {
+      "light": "contentValue",
+      "dark": "contentFaint"
+    },
+    "switchOffTrack": {
+      "light": "backgroundBtn",
+      "dark": "backgroundFloat"
+    },
+    "switchOffThumb": {
+      "light": "contentInverse",
+      "dark": "contentFaint"
+    },
+    "switchOnTrack": {
+      "light": "brandDefault",
+      "dark": "brandDefault"
+    },
+    "switchOnThumb": {
+      "light": "contentInverse",
+      "dark": "contentInverse"
+    },
+    "switchOffOutline": {
+      "light": "#00000000",
+      "dark": "borderSecondary"
+    },
+    "switchOnOutline": {
+      "light": "#00000000",
+      "dark": "brandDefaultDim"
+    },
+    "switchOffHoverOutline": {
+      "light": "#00000000",
+      "dark": "borderPrimaryHover"
+    },
+    "switchOffHoverThumb": {
+      "light": "contentInverse",
+      "dark": "contentSecondary"
+    },
+    "switchOnHoverTrack": {
+      "light": "brandDefault",
+      "dark": "brandDefaultDim"
+    },
+    "switchFocusOutline": {
+      "light": "brandDefault",
+      "dark": "contentFaint"
+    },
+    "segmentedTrack": {
+      "light": "backgroundControl",
+      "dark": "backgroundControl"
+    },
+    "segmentedInactive": {
+      "light": "contentSecondary",
+      "dark": "contentSecondary"
+    },
+    "segmentedDisabled": {
+      "light": "contentDisabled",
+      "dark": "contentDisabled"
+    },
+    "segmentedBrandFill": {
+      "light": "brandDefault",
+      "dark": "brandDefault"
+    },
+    "segmentedBrandForeground": {
+      "light": "contentStrongFixed",
+      "dark": "contentStrongFixed"
+    },
+    "segmentedNeutralFill": {
+      "light": "backgroundWidget",
+      "dark": "backgroundFloat"
+    },
+    "segmentedNeutralForeground": {
+      "light": "contentPrimary",
+      "dark": "contentPrimary"
+    },
+    "segmentedGhostFill": {
+      "light": "overlayHover",
+      "dark": "backgroundFloat"
+    },
+    "segmentedGhostForeground": {
+      "light": "contentPrimary",
+      "dark": "contentPrimary"
+    },
+    "segmentedOutline": {
+      "light": "#00000000",
+      "dark": "borderPrimary"
+    },
+    "segmentedIndicatorOutline": {
+      "light": "#00000000",
+      "dark": "borderSecondary"
+    },
+    "segmentedHoverBackground": {
+      "light": "#00000000",
+      "dark": "overlayBand"
+    },
+    "segmentedHoverForeground": {
+      "light": "contentPrimary",
+      "dark": "contentPrimary"
+    },
+    "segmentedGhostHoverForeground": {
+      "light": "contentPrimary",
+      "dark": "contentPrimary"
+    },
+    "segmentedFocusOutline": {
+      "light": "brandDefault",
+      "dark": "contentFaint"
+    },
+    "datePickerControl": {
+      "light": "backgroundControl",
+      "dark": "backgroundControl"
+    },
+    "datePickerValue": {
+      "light": "contentPrimary",
+      "dark": "contentPrimary"
+    },
+    "datePickerFaint": {
+      "light": "contentFaint",
+      "dark": "contentFaint"
+    },
+    "datePickerBorder": {
+      "light": "#00000000",
+      "dark": "borderPrimary"
+    },
+    "datePickerHoverBorder": {
+      "light": "#00000000",
+      "dark": "borderSecondary"
+    },
+    "datePickerFocus": {
+      "light": "brandDefault",
+      "dark": "contentFaint"
+    },
+    "datePickerPanel": {
+      "light": "backgroundFloat",
+      "dark": "backgroundWidget"
+    },
+    "datePickerMuted": {
+      "light": "contentFaint",
+      "dark": "contentFaint"
+    },
+    "datePickerHover": {
+      "light": "overlayHover",
+      "dark": "overlayHover"
+    },
+    "datePickerRange": {
+      "light": "brandDefault@0.14",
+      "dark": "brandDefault@0.16"
+    },
+    "datePickerEndpoint": {
+      "light": "brandDefault",
+      "dark": "brandDefault"
+    },
+    "datePickerEndpointForeground": {
+      "light": "contentInverse",
+      "dark": "contentInverse"
+    },
+    "datePickerEndpointHover": {
+      "light": "brandDefault",
+      "dark": "brandDefault"
+    },
+    "sliderTrack": {
+      "light": "borderTrack",
+      "dark": "borderSecondary"
+    },
+    "sliderProgressStart": {
+      "light": "contentTertiary",
+      "dark": "contentTertiary"
+    },
+    "sliderProgressEnd": {
+      "light": "contentValue",
+      "dark": "contentValue"
+    },
+    "sliderThumb": {
+      "light": "surfaceContrast",
+      "dark": "backgroundControl"
+    },
+    "sliderThumbHover": {
+      "light": "backgroundFloat",
+      "dark": "backgroundFloat"
+    },
+    "sliderLabel": {
+      "light": "contentSecondary",
+      "dark": "contentSecondary"
+    },
+    "sliderLabelHover": {
+      "light": "contentValue",
+      "dark": "contentPrimary"
+    },
+    "sliderFocus": {
+      "light": "brandDefault",
+      "dark": "contentFaint"
+    },
+    "sliderHalo": {
+      "light": "overlayHover",
+      "dark": "overlayHover"
+    },
+    "pushFill": {
+      "light": "backgroundFloat",
+      "dark": "backgroundWidget"
+    },
+    "pushBorder": {
+      "light": "borderPrimary",
+      "dark": "borderPrimary"
+    },
+    "pushCardHover": {
+      "light": "backgroundFloatHover",
+      "dark": "backgroundControl"
+    },
+    "pushTitle": {
+      "light": "contentPrimary",
+      "dark": "contentStrong"
+    },
+    "pushBody": {
+      "light": "contentSecondary",
+      "dark": "contentSecondary"
+    },
+    "pushAction": {
+      "light": "brandDefault",
+      "dark": "brandDefault"
+    },
+    "pushClose": {
+      "light": "contentTertiary",
+      "dark": "contentFaint"
+    },
+    "pushCloseHover": {
+      "light": "contentPrimary",
+      "dark": "contentStrong"
+    },
+    "pushCloseHoverFill": {
+      "light": "overlayHover",
+      "dark": "backgroundFloat"
+    },
+    "pushClear": {
+      "light": "contentTertiary",
+      "dark": "contentFaint"
+    },
+    "pushClearHover": {
+      "light": "contentPrimary",
+      "dark": "contentStrong"
+    },
+    "pushClearHoverFill": {
+      "light": "overlayHover",
+      "dark": "overlayHover"
+    },
+    "pushProgress": {
+      "light": "contentTertiary",
+      "dark": "contentTertiary"
+    },
+    "pushFocus": {
+      "light": "brandDefault",
+      "dark": "contentFaint"
+    },
+    "pushSuccess": {
+      "light": "upPositive",
+      "dark": "upPositive"
+    },
+    "pushError": {
+      "light": "downNegative",
+      "dark": "downNegative"
+    },
+    "pushWarning": {
+      "light": "warningDefaultHover",
+      "dark": "warningDefault"
+    },
+    "pushCritical": {
+      "light": "downNegative",
+      "dark": "downNegative"
+    },
+    "pushInfo": {
+      "light": "brandDefault",
+      "dark": "brandDefault"
+    }
+  },
+  "semanticColors": {
+    "background.primary": {
+      "dark": "backgroundPage",
+      "light": "backgroundPage"
+    },
+    "background.secondary": {
+      "dark": "backgroundTerm",
+      "light": "backgroundTerm"
+    },
+    "content.primary": {
+      "dark": "contentPrimary",
+      "light": "contentPrimary"
+    },
+    "content.secondary": {
+      "dark": "contentSecondary",
+      "light": "contentSecondary"
+    },
+    "content.tertiary": {
+      "dark": "contentFaint",
+      "light": "contentFaint"
+    },
+    "content.contrast": {
+      "dark": "contentContrast",
+      "light": "contentContrast"
+    },
+    "content.disabled": {
+      "dark": "contentDisabled",
+      "light": "contentDisabled"
+    },
+    "content.inverse": {
+      "dark": "contentInverse",
+      "light": "contentInverse"
+    },
+    "container.primary": {
+      "dark": "backgroundWidget",
+      "light": "backgroundWidget"
+    },
+    "container.primary2": {
+      "dark": "backgroundCard",
+      "light": "backgroundCard"
+    },
+    "container.secondary": {
+      "dark": "backgroundControl",
+      "light": "backgroundControl"
+    },
+    "container.tertiary": {
+      "dark": "backgroundBtn",
+      "light": "backgroundBtn"
+    },
+    "container.contrast": {
+      "dark": "backgroundSeam",
+      "light": "backgroundSeam"
+    },
+    "container.inverse": {
+      "dark": "backgroundPopover",
+      "light": "backgroundPopover"
+    },
+    "container.disable": {
+      "dark": "backgroundBtnDisabled",
+      "light": "backgroundBtnDisabled"
+    },
+    "container.hover": {
+      "dark": "backgroundFloatHover",
+      "light": "backgroundFloatHover"
+    },
+    "scrim.scrim": {
+      "dark": "backgroundDialog",
+      "light": "backgroundDialog"
+    },
+    "border.primary": {
+      "dark": "borderPrimary",
+      "light": "borderPrimary"
+    },
+    "border.secondary": {
+      "dark": "borderSecondary",
+      "light": "borderSecondary"
+    },
+    "border.contrast": {
+      "dark": "borderCard",
+      "light": "borderCard"
+    },
+    "border.selected": {
+      "dark": "brandDefault",
+      "light": "brandDefault"
+    },
+    "brand.normal": {
+      "dark": "brandDefault",
+      "light": "brandDefault"
+    },
+    "brand.hover": {
+      "dark": "brandDefault",
+      "light": "brandDefault"
+    },
+    "functional.green": {
+      "dark": "upPositive",
+      "light": "upPositive"
+    },
+    "functional.greenHover": {
+      "dark": "upPositiveHover",
+      "light": "upPositiveHover"
+    },
+    "functional.red": {
+      "dark": "downNegative",
+      "light": "downNegative"
+    },
+    "functional.redHover": {
+      "dark": "downNegativeHover",
+      "light": "downNegativeHover"
+    }
+  },
+  "derivedColors": {
+    "brandDefaultOpacity": {
+      "dark": "brandDefault@0.14",
+      "light": "brandDefault@0.18"
+    },
+    "brandRangeOpacity": {
+      "dark": "brandDefault@0.16",
+      "light": "brandDefault@0.14"
+    }
+  },
+  "scalars": {
+    "font.size.s12": 12,
+    "font.size.s14": 14,
+    "font.size.s16": 16,
+    "font.size.s18": 18,
+    "font.size.s20": 20,
+    "font.size.s24": 24,
+    "font.size.s28": 28,
+    "font.size.s32": 32,
+    "font.size.s40": 40,
+    "font.weight.body": 400,
+    "font.weight.heading": 500,
+    "font.lineHeight.tight": 1,
+    "font.lineHeight.relaxed": 1.5,
+    "typography.displayLarge.size": 40,
+    "typography.displayLarge.weight": 500,
+    "typography.displayLarge.lineHeight": 1,
+    "typography.displayMedium.size": 32,
+    "typography.displayMedium.weight": 500,
+    "typography.displayMedium.lineHeight": 1,
+    "typography.displaySmall.size": 32,
+    "typography.displaySmall.weight": 500,
+    "typography.displaySmall.lineHeight": 1,
+    "typography.headlineLarge.size": 32,
+    "typography.headlineLarge.weight": 500,
+    "typography.headlineLarge.lineHeight": 1,
+    "typography.headlineMedium.size": 28,
+    "typography.headlineMedium.weight": 500,
+    "typography.headlineMedium.lineHeight": 1,
+    "typography.headlineSmall.size": 24,
+    "typography.headlineSmall.weight": 500,
+    "typography.headlineSmall.lineHeight": 1,
+    "typography.titleLarge.size": 20,
+    "typography.titleLarge.weight": 500,
+    "typography.titleLarge.lineHeight": 1,
+    "typography.titleMedium.size": 16,
+    "typography.titleMedium.weight": 500,
+    "typography.titleMedium.lineHeight": 1,
+    "typography.titleSmall.size": 14,
+    "typography.titleSmall.weight": 500,
+    "typography.titleSmall.lineHeight": 1,
+    "typography.bodyLarge.size": 16,
+    "typography.bodyLarge.weight": 400,
+    "typography.bodyLarge.lineHeight": 1,
+    "typography.bodyMedium.size": 14,
+    "typography.bodyMedium.weight": 400,
+    "typography.bodyMedium.lineHeight": 1,
+    "typography.bodySmall.size": 12,
+    "typography.bodySmall.weight": 400,
+    "typography.bodySmall.lineHeight": 1,
+    "typography.labelLarge.size": 14,
+    "typography.labelLarge.weight": 400,
+    "typography.labelLarge.lineHeight": 1,
+    "typography.labelMedium.size": 12,
+    "typography.labelMedium.weight": 400,
+    "typography.labelMedium.lineHeight": 1,
+    "typography.labelSmall.size": 12,
+    "typography.labelSmall.weight": 400,
+    "typography.labelSmall.lineHeight": 1,
+    "spacing.s2": 2,
+    "spacing.s4": 4,
+    "spacing.s6": 6,
+    "spacing.s8": 8,
+    "spacing.s10": 10,
+    "spacing.s12": 12,
+    "spacing.s14": 14,
+    "spacing.s16": 16,
+    "spacing.s18": 18,
+    "spacing.s20": 20,
+    "spacing.s24": 24,
+    "spacing.s32": 32,
+    "spacing.s40": 40,
+    "spacing.s48": 48,
+    "spacing.s64": 64,
+    "spacing.base": 16,
+    "spacing.pageHorizontal": 24,
+    "spacing.pageVertical": 24,
+    "spacing.sectionGap": 32,
+    "spacing.itemGap": 8,
+    "radius.r4": 4,
+    "radius.r6": 6,
+    "radius.r8": 8,
+    "radius.r10": 10,
+    "radius.r12": 12,
+    "radius.r16": 16,
+    "radius.r20": 20,
+    "radius.r24": 24,
+    "radius.full": 999,
+    "radius.circle": 0.5,
+    "radius.button": 8,
+    "radius.input": 4,
+    "radius.card": 8,
+    "radius.badge": 999,
+    "radius.menu": 4,
+    "radius.dialog": 16,
+    "radius.sheet": 16,
+    "radius.checkbox": 2,
+    "radius.iconButton": 8,
+    "breakpoint.mobile": 768,
+    "breakpoint.tablet": 1024,
+    "breakpoint.desktop": 1280,
+    "layer.base": 0,
+    "layer.widgetActive": 10,
+    "layer.dropdown": 100,
+    "layer.sticky": 200,
+    "layer.drawer": 300,
+    "layer.overlay": 400,
+    "layer.modal": 500,
+    "layer.popover": 600,
+    "layer.toast": 700,
+    "layer.max": 9999,
+    "motion.duration.quick": 120,
+    "motion.duration.base": 160,
+    "motion.duration.emphasis": 220,
+    "motion.duration.number": 300,
+    "motion.duration.stagger": 80,
+    "motion.curve.easeOut.x1": 0.16,
+    "motion.curve.easeOut.y1": 1,
+    "motion.curve.easeOut.x2": 0.3,
+    "motion.curve.easeOut.y2": 1,
+    "motion.curve.easeIn.x1": 0.4,
+    "motion.curve.easeIn.y1": 0,
+    "motion.curve.easeIn.x2": 1,
+    "motion.curve.easeIn.y2": 1,
+    "motion.curve.easeStandard.x1": 0.4,
+    "motion.curve.easeStandard.y1": 0,
+    "motion.curve.easeStandard.x2": 0.2,
+    "motion.curve.easeStandard.y2": 1,
+    "motion.curve.easeSpring.x1": 0.34,
+    "motion.curve.easeSpring.y1": 1.56,
+    "motion.curve.easeSpring.x2": 0.64,
+    "motion.curve.easeSpring.y2": 1,
+    "control.height": 48,
+    "control.iconSize": 20
+  }
+}
