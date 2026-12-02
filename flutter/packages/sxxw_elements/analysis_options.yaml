@@ -1,0 +1,12 @@
+analyzer:
+  errors:
+    unused_import: error
+  exclude:
+    - build/**
+linter:
+  rules:
+    - avoid_print
+    - cancel_subscriptions
+    - close_sinks
+    - unawaited_futures
+    - use_key_in_widget_constructors

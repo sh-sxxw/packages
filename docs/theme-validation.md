@@ -1,6 +1,6 @@
 # theme 验证记录
 
-日期：2026-12-01。范围为三端 theme、共享 token、示例和接入文档，包含 Swift/UIKit 与 SwiftUI、Flutter、HarmonyOS 的 example 工程及启动说明。elements/route 未实现；包发布与应用上传不在本次交付范围。提交及推送状态以 Git 历史与远端为准。
+日期：2026-12-01。本文保留已结束的 theme 验收记录，范围为三端 theme、共享 token、示例和接入文档；该次交付时 elements/route 尚未实现。后续 elements P0 的结果单独见 [elements 验证](elements-validation.md)，不以本页旧结果替代。包发布与应用上传不在该次范围，提交及推送状态以 Git 历史与远端为准。
 
 ## 工具链与范围
 

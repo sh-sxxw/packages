@@ -1,6 +1,6 @@
-# Swift theme SDK
+# Swift theme 与 elements SDK
 
-当前实现仅包含 `SXXWThemeCore`、`SXXWThemeUIKit`、`SXXWThemeSwiftUI` 三个 SPM library product，没有 elements 或 route。UIKit 提供唯一主题解析和作用域执行，SwiftUI 复用同一个 UIKit 主题实例。
+当前提供三个 theme product，以及 P0 `SXXWElementsUIKit`、`SXXWElementsSwiftUI`。UIKit 维护主题解析和唯一控件实现，SwiftUI 复用相同对象；route 未实现。elements 接入和契约见 [elements API](ELEMENTS.md)，原生画廊见 [ElementsCatalog](Examples/ElementsCatalog/README.md)，变更见 [CHANGELOG](ELEMENTS_CHANGELOG.md)。
 
 SPM 清单位于仓库根；通过本地仓库路径或本仓 URL 引用，选择所需 product。清单采用 tools 5.9、Swift 5 language mode、iOS 13 SDK 产品下限。当前实际验证工具链是 Xcode 27.1 / Swift 6.4，不能据此声称已在 Swift 5.9 编译器或 iOS 13 设备运行通过。UIKit/SwiftUI 产品不支持缺少 UIKit 的系统。
 
@@ -107,7 +107,7 @@ struct ExampleRoot: View {
 
 ## 运行 catalog 与检查
 
-`Examples/ThemeCatalog/ThemeCatalog.xcodeproj` 可直接打开。使用系统控件演示 66 个颜色、排版、system/light/dark、共享主题及输入保留；SwiftUI 页面包装同一个 UIKit 预览 controller。没有使用尚未实现的 elements/route。
+`Examples/ThemeCatalog/ThemeCatalog.xcodeproj` 可直接打开。使用系统控件演示 66 个颜色、排版、system/light/dark、共享主题及输入保留；SwiftUI 页面包装同一个 UIKit 预览 controller。该主题示例保持仅依赖 theme；通用控件位于独立的 ElementsCatalog，route 未实现。
 
 catalog 独立设 iOS 15 下限，因为本机 Xcode 27.1 不接受 iOS 13 的应用目标；SDK 清单仍为 iOS 13。重生工程可在示例目录运行 `xcodegen generate --spec project.yml`；工程与 Info.plist 已随示例提供，无需先安装生成器才能用 Xcode 打开。
 

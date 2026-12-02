@@ -1,6 +1,6 @@
 # HarmonyOS Theme Catalog
 
-ArkUI 原生 HAP 示例，通过本仓相对路径依赖 `@sxxw/theme` HAR。展示 system/light/dark、品牌覆盖、基础颜色、组件角色、设计基础与原生控件；不实现 elements 或 route。
+ArkUI 原生 HAP 示例，通过本仓相对路径依赖 `@sxxw/theme` 与 `@sxxw/elements` HAR。Theme 目录保留现有功能；入口“Elements 通用控件”打开 P0 组件目录与独立预览，展示可操作的状态、主题和取消行为。交易组件、其它P1 与 route 暂不实现。
 
 ## 打开与运行
 
@@ -11,6 +11,7 @@ ArkUI 原生 HAP 示例，通过本仓相对路径依赖 `@sxxw/theme` HAR。展
 ```sh
 cd harmony
 node scripts/build-native.mjs har
+node scripts/build-native.mjs elements
 node scripts/build-native.mjs catalog
 ```
 
@@ -42,3 +43,9 @@ node scripts/build-native.mjs local-test
 第一项仅测试纯逻辑。设备 UI 用例位于 `src/ohosTest/ets/test/`，需在实际 DevEco Instrument Test 环境运行；本轮没有执行 Hypium Local Test 或 Instrument Test。
 
 2026-12-01 已使用独立 CLI 26.0.0.865、SDK API 26 和 ARM64 phone 模拟器完成 HAR/HAP 构建、安装和实际运行。通过 HDC/uitest 检查中文输入“中文主题保留123”、light/dark/system、原生系统外观深色→浅色跟随；三种应用模式切换后输入、焦点和 TextInput 节点身份均保留。截图与像素核对通过，最低/目标 API 12 声明不变；本次不等于 API 12 设备验收。完整接入与边界见 [HarmonyOS README](../../README.md) 和 [验证记录](../../../docs/theme-validation.md)。
+
+## Elements 预览
+
+通过“Elements 通用控件”进入20组P0与追加的玻璃主底栏目录，右上原生菜单切换组件，返回按钮回目录，外观按钮只作用于当前示例主题。预览采用标题/说明、分组预览卡片与下方caption；Button、Switch、Segmented、输入和弹层均提供实际可调交互。“动效”页提供原速、快速反转和中途减少动画；Skeleton组内与独立块均有实际扫光。玻璃页提供可滚动背景、受控接受/拒绝、RTL、活动/减少动画/透明效果与重排。API26系统材质使用 [独立预览](../native-glass-preview/README.md)，默认catalog仍为API12。
+
+骨架示例在切换时保留原内容实例；安全文本只在明确显示时可见，不打印旁路明文。`ElementsMotionProbe`仅为example取证：有界原生FrameNode几何/paint/opacity、原生触摸时间与monotonic采样，不进入SDK。生产SDK没有诊断customProperty。公开API、平台差异与测试入口见 [elements说明](../../packages/elements/README.md)。

@@ -1,0 +1,70 @@
+# ElementsCatalog · UIKit 与 SwiftUI
+
+独立 iOS 示例，消费本仓 `SXXWElementsUIKit` / `SXXWElementsSwiftUI`，复用既有 theme。两种宿主均提供 P0 的20组控件目录与专页，并提供用户指定的玻璃主底栏全屏场景；交易组件、其余P1和route没有入口或占位实现。
+
+目录与页面的信息结构参考 a_elements 的 component catalog、SamplePage、SpecPreviewFrame、UIKitPreviewCard 及对应控件示例：目录 → 标题/说明 → 状态调节 → 分组预览 → 下方 caption。手机使用原生列表与 push 替代网页侧栏；正文上限 820pt，窄屏水平 20pt、顶部 24pt，预览卡片 r8、1pt 边框、预览区 24v/20h、caption 10v/16h。UIKit 与 SwiftUI 页面中的控件均为同一 UIKit 实现，SwiftUI 只组合宿主内容和包装器。
+
+按钮提供四样式、五档尺寸、禁用、开始/结束 loading 与计数；输入支持编辑、外部更新、只读/禁用/错误对照；Switch 提供双尺寸与程序同步，Segmented 提供六组合及失配/重排；弹层提供输入、键盘避让、确认/取消和类型化选择。每页导航栏有固定明暗切换，编辑或滚动后仍可操作。API 与适配差异见 [elements 接入](../../ELEMENTS.md)。
+
+## 打开和运行
+
+Xcode 27 使用 [Device Hub](https://developer.apple.com/documentation/xcode/device-hub/) 显示可交互模拟器；可从 Xcode → Open Developer Tool → Device Hub 打开，选择设备并查看其屏幕。独立旧路径 `Developer/Applications/Simulator.app` 不存在，不能据此判断模拟器 GUI 未安装。CLI 构建、simctl 启动和截图各自不证明 GUI 窗口已经显示，窗口及实际操作需另行核对。
+
+可直接打开 `ElementsCatalog.xcodeproj`，选择 ElementsCatalog scheme 和独立模拟器。工程声明 App iOS 15，SDK 仍为 iOS 13；实际运行系统、Swift 编译器与未覆盖项在本轮验证记录中单列。需要重生工程时在本目录执行：
+
+```sh
+xcodegen generate --spec project.yml
+```
+
+从本目录命令行构建/测试（替换明确的设备 UUID，不用 `booted`）：
+
+```sh
+xcodebuild -project ElementsCatalog.xcodeproj -scheme ElementsCatalog \
+  -destination 'platform=iOS Simulator,id=<DEVICE_ID>' \
+  -derivedDataPath /tmp/sxxw-elements-catalog \
+  -parallel-testing-enabled NO -collect-test-diagnostics never \
+  CODE_SIGNING_ALLOWED=NO test
+```
+
+`-collect-test-diagnostics never` 只关闭失败时耗时的系统 sysdiagnose 收集；行为断言、日志、xcresult 和截图仍保留。根 SDK 行为测试单独执行，避免把没有 UIApplicationMain 的 SPM runner 当作原生呈现宿主：
+
+```sh
+# 从仓库根运行
+xcodebuild -scheme SXXWTheme-Package \
+  -destination 'platform=iOS Simulator,id=<DEVICE_ID>' \
+  -derivedDataPath /tmp/sxxw-elements-sdk \
+  -only-testing:SXXWElementsTests -parallel-testing-enabled NO \
+  -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO test
+```
+
+普通示例可用以下方式安装/启动，`--swiftui` 切换纯 SwiftUI 包装宿主：
+
+```sh
+xcrun simctl install '<DEVICE_ID>' /tmp/sxxw-elements-catalog/Build/Products/Debug-iphonesimulator/ElementsCatalog.app
+xcrun simctl launch '<DEVICE_ID>' org.sxxw.packages.ElementsCatalog --page button
+xcrun simctl launch '<DEVICE_ID>' org.sxxw.packages.ElementsCatalog --page input --swiftui
+```
+
+玻璃主底栏可用 `--page liquidGlassTabBar --swiftui` 打开，隐藏外层宿主选择栏，实际底栏浮于滚动背景上；页面支持点击/重选、拖动、允许/拒绝切换、程序更新、减弱动画和兼容材质。
+
+若 App 已运行，先关闭该 App 再启动，新的 launch arguments 才会生效。可用页面 ID 为 `button`、`iconButton`、`input`、`searchInput`、`secureInput`、`checkbox`、`toggle`、`segmented`、`card`、`badge`、`divider`、`state`、`skeleton`、`progress`、`dialog`、`sheet`、`menu`、`appBar`、`tabBar`、`liquidGlassTabBar`、`overlay`。不传 page 时显示目录；两种宿主均通过同一 UIKit 导航容器 push 页面，未实现 route 模块。
+
+## 字体与布局
+
+本例宿主使用兄弟 ThemeCatalog 已有的完整 Noto Sans SC/OFL 字体与字体选择策略，许可位于 [OFL.txt](../ThemeCatalog/Resources/Fonts/OFL.txt)。资源归 App，SDK 不带字体、不改系统字体、不运行下载。导航 titleView 和示例文字均通过同一个 UIKit 字体解析器，系统字体环境缺字时也能显示示例中文。
+
+SwiftUI 桥接以 UIKit `systemLayoutSizeFitting` 处理提议宽度和自然高度，避免在预览容器的宽松测量中把输入框拉成巨大空白；iOS 16 起提供 sizeThatFits 适配，旧版保留 UIKit intrinsic size/hugging 回退。大字号仍可增长，不固定成仅适合单行的截图。
+
+控件动画参考 a_elements：勾形/弹跳、Switch spring与挤压、Segmented共享指示块、Input与TabBar状态过渡、Skeleton shimmer/内容淡入，以及不同弹层各自的时序。完整参数和原生适配见[动画说明](../../MOTION.md)。骨架保留内容实例，加载时隔离编辑/点击/语义，与参考卸载内容不同。Tooltip 在 iOS 15 起使用原生 interaction，低版本使用可访问提示。完整说明见 [API](../../ELEMENTS.md)。
+
+## 验证范围
+
+测试入口分为 SDK 行为、App-host SwiftUI 集成和原生 XCUITest。原生测试遍历 UIKit/SwiftUI 各 20 页并保留真实截图，另外验证中文键盘输入、明暗后输入/键盘保留、Checkbox 受控状态、Dialog 键盘避让/取消、ChoiceSheet 取消、Menu 取消/选择、Secure 显隐后继续输入，以及两宿主骨架切换后保留内容。App-host 测试保护初始呈现、最新回调、原生对象身份、选区/焦点、自然尺寸、拆卸后的结果交付和骨架同值刷新时的宿主标记。
+
+基础版本（动画迁移前）于2026-12-01 在 Xcode 27.1 / Swift 6.4、独立 iOS 26.2 模拟器上，SDK 19 项通过，App-host 5 项通过；原生 8 项基线（包含 40 页）通过，之后骨架修复定向 1 项通过。Badge 的局部圆角修复另外在两个宿主查看新截图，确认四种 pill 底色恢复。最终两个 elements 模块均以 `arm64-apple-ios13.0-simulator` 重新 emit-module 通过，这只证明 API 可用性编译，不是 iOS 13 运行结果。精确批次、日志和限制见[本轮验证记录](../../../docs/elements-validation.md)。
+
+动画与玻璃底栏当前版本于2026-12-02完成定向复验：SDK42项通过（基础21、动画9、Glass12）。最后增加同目标拖动→释放回归：旧guard真实产生位置/速度两处断言失败，修补后沿用同一断言通过，释放时切换到350ms/.15弹簧且位置、速度连续；双宿主Glass原生UI1条在最终源码重新通过。App-host15项是此前冻结点通过，本次未重复运行。原生其它范围共7条：Menu、Choice/Dialog、两宿主输入、Skeleton和两宿主Tab在native3通过；该批整体曾因Glass drag触发宿主返回而失败，局部横向pan修复后Glass定向复验通过。后续真实长按复现了提前tap加drag重复提交，按参考hybrid分支改为按下即时预览、抬起/拖动结束一次提交，其红绿回归通过。没有重新运行旧40页作为本次新增能力的证明。
+
+最终SDK两个模块以Swift5语言、`arm64-apple-ios13.0-simulator`再次emit-module通过；每条命令的实际exitCode、输入SHA和输出SHA保存在本次审计ledger。普通App另行build通过，测试与普通预览副本分开。实际日志、批次和剩余限制仍以仓库的[验证记录](../../../docs/elements-validation.md)为准。
+
+这些测试不等于已经覆盖实机、iOS 13/15 最低版本运行、所有第三方输入法、真人拼音候选组合、完整 RTL/大字号/VoiceOver 矩阵。当前 iOS runtime 的系统键盘工具栏仍可能缺中文字体，App 自带字体无法修复系统键盘。实际命令结果、失败后复验和未覆盖项以仓库的本轮 elements 验证记录为准。

@@ -1,8 +1,8 @@
-# HarmonyOS theme
+# HarmonyOS packages
 
-`packages/theme` 是独立 HAR；`examples/catalog` 是仅依赖该 HAR 的原生 ArkUI 示例 HAP。本轮没有 elements 或 route 工程。生成的 `TokenData.ets` 来自仓库统一 token 文件，请使用仓库生成器更新，不手改。
+`packages/theme` 与 [packages/elements](packages/elements/README.md) 是独立 HAR；`examples/catalog` 是消费二者的原生 ArkUI 示例 HAP。elements 当前实现 P0 通用控件，route 与交易组件未实现。生成的 `TokenData.ets` 来自仓库统一 token 文件，请使用仓库生成器更新，不手改。
 
-示例文件与启动步骤见 [catalog README](examples/catalog/README.md)。
+示例文件与启动步骤见 [catalog README](examples/catalog/README.md)。用户追加的玻璃主底栏提供 API12 独立兼容实现；可选 API26 系统 Tabs 材质使用独立 product/bundle，见 [原生玻璃预览](examples/native-glass-preview/README.md)，不改变默认 catalog 或 SDK 的最低版本。
 
 当前能力包括 66 个基础色、112 个组件角色、27 个通用语义角色、133 个排版/间距/圆角/断点/层级/动效标量；与统一数据保持相同的明暗值和表达式。`SxxwTheme.cssName` 可以取得基础色对应的 CSS 名称。语义角色提供数据引用，不引入账户或交易行为。
 
@@ -60,9 +60,11 @@ dispose 后停止通知、拒绝修改并忽略迟到恢复；释放前已经接
 - `node tests/run-core-tests.mjs`：Node 24 的 TypeScript 转换执行实际平台无关 `.ets` 逻辑，覆盖数据解析、派生、原生颜色映射值、标量校验、不可变覆盖、模式恢复、恢复竞态、FIFO、失败恢复及释放。原生接口的类型导入在转换时移除；它不是 ArkTS/ArkUI 编译，不执行 ThemeScope、原生主题应用或设备 UI。
 - `node scripts/build-native.mjs har`：检查 SDK/Hvigor/OHPM，准备依赖后构建真实 HAR。
 - `node scripts/build-native.mjs catalog`：构建依赖 HAR 的原生 catalog HAP。
+- `node scripts/build-native.mjs glass-preview`：仅显式构建 API26 系统 Tabs 材质预览；独立 bundle `site.sxxw.elementsglasspreview`。
+- `node tests/run-elements-tests.mjs`：执行 elements 实际模型、动效与玻璃数学共17项纯逻辑测试，不代替 ArkUI 编译或设备交互。
 - `node scripts/build-native.mjs local-test`：通过 Hvigor 执行 HAR 的 Local Test。设备 UI 用例位于 catalog 的 `src/ohosTest/ets/test`，需按实际 DevEco Instrument Test 配置安装并启动示例后运行；5.0.3.403 起的 DevEco 会生成默认测试能力及 runner，因此没有提交旧版模板的 testability/testrunner 目录。
 
-可通过 `DEVECO_STUDIO_HOME`、`DEVECO_SDK_HOME`、`HVIGORW_BIN` 和 `OHPM_BIN` 指定本机工具；独立 CLI 可通过 `HARMONY_COMMAND_LINE_TOOLS_HOME` 指向包含 `bin/hvigorw`、`bin/ohpm` 和 `sdk/` 的目录。构建脚本也会按版本倒序检查 `~/.harmony/command-line-tools-*`，并在 `JAVA_HOME` 未设置时检查 `~/.harmony/jdks/`；独立 CLI 使用其配套 Node。不要将本机 SDK 路径或签名凭据提交到仓库。当前工程声明 compatible/target API 12，以 WithTheme 最低能力为基线；使用较新 SDK 编译不改变该声明。
+可通过 `DEVECO_STUDIO_HOME`、`DEVECO_SDK_HOME`、`HVIGORW_BIN` 和 `OHPM_BIN` 指定本机工具；独立 CLI 可通过 `HARMONY_COMMAND_LINE_TOOLS_HOME` 指向包含 `bin/hvigorw`、`bin/ohpm` 和 `sdk/` 的目录。构建脚本也会按版本倒序检查 `~/.harmony/command-line-tools-*`，并在 `JAVA_HOME` 未设置时检查 `~/.harmony/jdks/`；独立 CLI 使用其配套 Node。不要将本机 SDK 路径或签名凭据提交到仓库。默认 SDK/catalog 声明 compatible/target API 12，以 WithTheme 最低能力为基线；使用较新 SDK 编译不改变该声明。唯一显式可选 `glassPreview` product 的 compatible/target 为 `26.0.0`，原生材质预览与默认产品分别构建和验收。
 
 2026-12-01 原生验收已通过：在 `~/.harmony/` 发现独立 CLI 26.0.0.865，使用 Hvigor 6.26.9、OHPM 26.0.0.630 和 SDK API 26 构建 HAR/HAP，并在专用 ARM64 phone 模拟器运行。模拟器为 26.0.0.402，设备报告 OpenHarmony 7.0.0.105 / API 26。工程 compatible/target 仍为 `5.0.0(12)`，没有提高最低版本；本次设备结果覆盖 API 26，尚不等于 API 12 设备验收。
 

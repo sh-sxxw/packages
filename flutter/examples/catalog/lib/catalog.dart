@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:sxxw_theme/sxxw_theme.dart';
+import 'elements_catalog.dart';
 
 /// A theme consumer using only Flutter's native Material controls.
 class ThemeCatalog extends StatefulWidget {
@@ -74,6 +75,13 @@ class _CatalogPageState extends State<CatalogPage> {
         appBar: AppBar(
           title: const Text('SXXW Theme'),
           actions: [
+            IconButton(
+              tooltip: '通用控件',
+              icon: const Icon(Icons.widgets_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const ElementsPage()),
+              ),
+            ),
             IconButton(
               tooltip: '宿主品牌覆盖示例',
               icon: const Icon(Icons.palette_outlined),

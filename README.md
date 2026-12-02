@@ -2,7 +2,7 @@
 
 Swift、Flutter、HarmonyOS 统一组件库。目标仓库：[sh-sxxw/packages](https://github.com/sh-sxxw/packages)。
 
-**当前仅实现 theme。** 三端消费同一份设计 token，Swift 由 UIKit 实现并提供 SwiftUI 封装。elements、route 尚未实现；架构中的这些产品和目录仍是后续方案。实现和验证范围见 [theme 接入](docs/theme-implementation.md) 与 [本次验证](docs/theme-validation.md)。
+**当前提供 theme 与 elements P0 通用控件。** 三端参考 a_packages 的样式并复用同一 theme，Swift 由 UIKit 实现并提供 SwiftUI 封装；本轮已对齐对应动画及用户追加的 TabBar/玻璃主底栏，平台适配差异单独记录，其余 P1、交易组件和 route 暂不做。契约与实际覆盖见 [elements 接入](docs/elements-implementation.md) 和 [验证记录](docs/elements-validation.md)；既有 theme 见 [接入](docs/theme-implementation.md) 与 [验收记录](docs/theme-validation.md)。
 
 ## 已确认范围
 
@@ -20,7 +20,10 @@ Swift、Flutter、HarmonyOS 统一组件库。目标仓库：[sh-sxxw/packages](
 | [theme](docs/theme.md) | 设计 token、作用域、覆盖、偏好与更新契约 |
 | [theme 实现与接入](docs/theme-implementation.md) | 当前 API、生成规则、覆盖与跨端边界 |
 | [theme 验证记录](docs/theme-validation.md) | 实际执行结果、工具链和未验证范围 |
-| [elements](docs/elements.md) | 通用控件清单、行为、状态、取消和无障碍 |
+| [elements](docs/elements.md) | P0 通用控件范围、行为、状态、取消和无障碍 |
+| [elements 接入](docs/elements-implementation.md) / [验证](docs/elements-validation.md) | 本轮控件契约、各端入口、实际执行结果与剩余限制 |
+| [elements 动画迁移](docs/elements-motion.md) | 用户追加的 P0 控件动效、三端适配与验证要求 |
+| [标签栏与玻璃主底栏](docs/elements-navigation-alignment.md) | 本轮新增对齐范围、SwiftUI/鸿蒙优先顺序与 Flutter 可选玻璃扩展 |
 | [route](docs/route.md) | 导航操作、结果、原生适配与生命周期 |
 | [兼容性](docs/compatibility.md) | 支持矩阵、版本与分发决策的待定项 |
 | [验收](docs/acceptance.md) | 文档、构建、行为、界面、集成及设备验证边界 |
@@ -33,12 +36,14 @@ Swift、Flutter、HarmonyOS 统一组件库。目标仓库：[sh-sxxw/packages](
 
 SwiftUI 封装产品依赖对应 UIKit 产品；控件、主题解析与导航执行复用 UIKit 层。SwiftUI 接入仍需单独验证状态回写、布局、环境传递和生命周期；采用统一实现是维护策略，不代表已有性能提升结果。
 
-当前 theme 已采用 `SXXWTheme*` / `sxxw_theme` / `@sxxw/theme` 名称和声明版本；实际测试覆盖与其余产品的待定范围见 [兼容性与决策表](docs/compatibility.md)。分发方式与项目许可证尚未确定，参考代码与资源的权利状态见 [来源记录](docs/reference-audit.md)。
+当前 theme 采用 `SXXWTheme*` / `sxxw_theme` / `@sxxw/theme`，elements 采用 `SXXWElementsUIKit/SwiftUI` / `sxxw_elements` / `@sxxw/elements`；实际测试覆盖与后续产品范围见 [兼容性与决策表](docs/compatibility.md)。分发方式与项目许可证尚未确定，参考代码与资源的权利状态见 [来源记录](docs/reference-audit.md)。
 
-## theme 包与设计数据
+## 包与设计数据
 
-- [Swift SDK](swift/README.md)：仓根 SPM，当前只有 ThemeCore、ThemeUIKit、ThemeSwiftUI 三个 product。
+- [Swift SDK](swift/README.md)：仓根 SPM，ThemeCore、ThemeUIKit、ThemeSwiftUI；本轮新增 ElementsUIKit 与 ElementsSwiftUI。
 - [Flutter SDK](flutter/packages/sxxw_theme/README.md)：`sxxw_theme`，ThemeExtension、Material 主题、作用域和可选存储。
+- [Flutter elements](flutter/packages/sxxw_elements/README.md)：`sxxw_elements`，P0 通用控件及组件级呈现。
+- [Flutter 可选玻璃扩展](flutter/packages/sxxw_elements_glass/README.md)：复用 `ALiquidGlassTabBar` 配方，第三方 iOS plugin 的下限与 core 隔离。
 - [HarmonyOS SDK](harmony/README.md)：theme HAR、ArkUI 作用域和示例 HAP；构建支持状态按验证记录列出。
 - [统一 token](design/tokens/theme.json)：66 个基础颜色、112 个组件颜色角色、27 个通用语义颜色、133 个标量；组件颜色角色只是主题数据，不代表对应控件已实现。
 
@@ -59,6 +64,19 @@ python3 tools/tokens/generate.py --check
 | Flutter | [catalog](flutter/examples/catalog/README.md) | Android/iOS/Web 工程，原生控件、66 基础色、设计基础和 112 组件角色 |
 | HarmonyOS | [catalog](harmony/examples/catalog/README.md) | 依赖 theme HAR 的 ArkUI HAP，模式、品牌覆盖、token 与原生控件展示 |
 
-示例及其工程、测试随仓库提供，只消费当前 theme。实际构建与设备覆盖见 [验证记录](docs/theme-validation.md)。
+主题示例及其工程、测试随仓库提供；本轮另增加 elements 的可操作目录，消费同一 theme。实际构建与设备覆盖见 [验证记录](docs/theme-validation.md)。
 
 Swift example 在系统无法映射中文时启用自带的 Noto Sans SC 回退字体；Flutter example 由宿主显式注入相同字体。两端均附带 OFL 许可，SDK 默认字体策略保持不变，示例字体不进入 SDK 产品资源。
+
+## elements examples
+
+三端参考 `a_elements` 的组件目录、分组预览卡片、说明区和状态对照；提供真实点击、编辑、受控更新、加载、确认与取消操作。
+
+| 平台 | 示例与启动说明 | 入口 |
+| --- | --- | --- |
+| Swift | [ElementsCatalog](swift/Examples/ElementsCatalog/README.md) | 同一 App 分别进入 UIKit / SwiftUI，均消费相同 UIKit 控件，另含玻璃主底栏场景 |
+| Flutter | [catalog](flutter/examples/catalog/README.md) | `flutter run -t lib/elements_main.dart` |
+| HarmonyOS | [catalog](harmony/examples/catalog/README.md) | 原生 App 内的“Elements 通用控件”目录 |
+| HarmonyOS 可选对照 | [原生玻璃预览](harmony/examples/native-glass-preview/README.md) | 独立 API 26 系统 Tabs 材质；默认 catalog/HAR 仍声明 API 12 |
+
+每端包含原 P0 的 20 组能力，并追加用户指定的玻璃主底栏。各端适配差异见 [接入说明](docs/elements-implementation.md)，本轮实际构建、行为与原生验证见 [elements 验证](docs/elements-validation.md)。

@@ -1,0 +1,75 @@
+name: ElementsCatalog
+options:
+  bundleIdPrefix: org.sxxw.packages
+  deploymentTarget:
+    iOS: "15.0"
+packages:
+  SXXWTheme:
+    path: ../../..
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: targeted
+    SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGNING_ALLOWED: NO
+targets:
+  ElementsCatalog:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - path: ../ThemeCatalog/Sources/CatalogTypography.swift
+      - path: ../ThemeCatalog/Resources/Fonts
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: SXXWTheme
+        product: SXXWElementsUIKit
+      - package: SXXWTheme
+        product: SXXWElementsSwiftUI
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Elements Catalog
+        UIAppFonts: [Fonts/NotoSansSC-wght.ttf]
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Elements
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).ElementsSceneDelegate
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.sxxw.packages.ElementsCatalog
+        TARGETED_DEVICE_FAMILY: "1,2"
+  ElementsCatalogTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: ElementsCatalog
+      - package: SXXWTheme
+        product: SXXWElementsUIKit
+      - package: SXXWTheme
+        product: SXXWElementsSwiftUI
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+  ElementsCatalogUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: ElementsCatalog
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  ElementsCatalog:
+    build:
+      targets:
+        ElementsCatalog: all
+    test:
+      targets: [ElementsCatalogTests, ElementsCatalogUITests]

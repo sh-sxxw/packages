@@ -44,7 +44,7 @@
 
 ## 来源与许可事实
 
-实际读取 a_theme、a_elements、a_router 各自的 `LICENSE`，三者均写有 `Proprietary. All rights reserved.`，不是开源许可声明。本轮按用户要求记录设计值并独立编写 theme 代码，没有复制参考组件、控制器、字体或品牌资产，也没有给新仓库指定 MIT/Apache 等许可证。
+实际读取 a_theme、a_elements、a_router 各自的 `LICENSE`，三者均写有 `Proprietary. All rights reserved.`，不是开源许可声明。此前 theme 与 P0 基线按用户要求记录设计值并独立编写，没有复制参考组件源码、控制器、字体或品牌资产。用户随后明确允许 Flutter 直接使用 a_elements 相关代码，本次 TabBar/ALiquidGlassTabBar 迁移按该授权保留来源快照与版权，不将参考代码改标 MIT/Apache；Swift 与鸿蒙继续独立适配。本库仍未选择整体许可证。
 
 本库的许可、允许复用的具体内容和资源来源仍在 [待定决策 D08](compatibility.md) 中。未来采用实际代码或资源时，逐项保留来源、许可和必要通知；不因可读取本地文件或使用相同平台而推断可任意再分发。
 
@@ -60,7 +60,7 @@ Swift ThemeCatalog 在系统字体无法映射中文时启用回退；Flutter ca
 
 用户已选择 Swift 组件统一采用 UIKit 实现，SwiftUI 提供封装适配，以减少重复维护。参考库的 Flutter 组件只提供设计和行为依据，不决定 Swift 的渲染框架；本版已用此选择取代早期双原生实现建议。
 
-Swift 的主题解析由 UIKit 层维护，SwiftUI 接入同一实例；本轮没有实现 elements 或导航执行器。来源事实与快照不因此改变。统一实现是维护策略，不代表已有性能优势结论；详细依赖与桥接边界见 [架构](architecture.md)。
+Swift 的主题解析由 UIKit 层维护，SwiftUI 接入同一实例；本轮 elements 采用该单一实现方式，仍不实现导航执行器。来源事实与快照不因此改变。统一实现是维护策略，不代表已有性能优势结论；详细依赖与桥接边界见 [架构](architecture.md)。
 
 ## theme 已采用的数据
 
@@ -71,3 +71,17 @@ Swift 的主题解析由 UIKit 层维护，SwiftUI 接入同一实例；本轮�
 ## 查阅边界
 
 本文仅核实参考规范、导出和关键源码存在及其行为描述。旧测试报告、历史 JSON 和示例截图不证明新库通过任何构建或业务验收。后续检查按 [验收规范](acceptance.md) 执行。
+
+## elements P0 本轮采用范围
+
+用户确认本轮只完成 [P0 的 20 组通用能力](elements-implementation.md)，不迁移参考包全部导出。参考同一快照的 `lib/src/actions/`、`data_entry/input/`、`checkbox/`、`switch.dart`、`segmented.dart`、通用 `data_display/`、`feedback/`、`layout/` 和 `navigation/`；同时核对对应 Input、Checkbox、Switch、Segmented、Skeleton、Dialog/Menu、AppBar 和 TabBar 文档。
+
+沿用现有 theme 组件颜色角色与基础参数；参考尺寸、间距、圆角是配方依据，不复制原始 SVG/字体。P0 基线的 Flutter 控件为独立实现；后续 TabBar/ALiquidGlassTabBar 按用户明确授权复用相关参考代码并保留来源，见下文。Swift 采用 UIKit 单一实现，SwiftUI 只桥接；HarmonyOS 采用 ArkUI/API 12 兼容能力。图标使用平台或本库简单几何，空态图形由宿主提供，不复制钱包或品牌插画。
+
+本轮明确适配差异：移动触控热区与紧凑视觉独立；字体继承宿主 theme，不照搬 Segmented 的固定 Inter 栈；空选择列表有效收起，缺失值不选首项，重复值在 release 也拒绝；SkeletonView 保留原内容实例并隔离 loading 中的交互/语义，与参考卸载内容的行为不同。Swift/Flutter 保留泛型值，ArkUI 使用稳定 ID 与完整选项数据，不跨 @Prop 边界承诺对象引用身份。这些是本库契约，不宣称参考实现已有同样保证。
+
+Divider 与独立不定 Progress 是本库新增的通用封装，Empty/StateView 去除钱包语义。Date/DateRange、Slider、Popover、混合态和计数角标仍留 P1；订单簿、MagicCube、Toast/Push 以及路由样例不进入本轮。液态玻璃主底栏已由后续明确指令纳入，具体契约见[导航外观对齐](elements-navigation-alignment.md)，实际覆盖以 [elements 验证记录](elements-validation.md) 为准。
+
+用户随后明确要求迁移各控件对应动画。已继续核对同一快照的 Checkbox、Switch、Segmented、Input、TabBar、Skeleton 和实际弹层调用入口，配方见[动画迁移](elements-motion.md)。居中确认弹窗、通用贴底面板、选项 Sheet 分别使用其实际入口的不同配方，不统一套用同一种动画。继承 Material 默认的部分另核对本机 Flutter primary SDK；这是来源与实现依据，新增动画是否通过以本库当次测试为准。
+
+玻璃主底栏的来源为 `a_elements/lib/src/navigation/liquid_glass_tab_bar.dart` 和 `liquid_glass_widgets 1.17.2`。只有第三方包为 MIT（Sebastian Degenaar），不把其许可扩大到 a_elements 的 proprietary 封装。核对该版本底栏实现确认：magnification 1.15 是按按压强度与指示器邻近程度缩放内容，不是背景镜头采样倍率。参考文档中的历史 GPU benchmark 属于其原工程，不作为本库性能证据。

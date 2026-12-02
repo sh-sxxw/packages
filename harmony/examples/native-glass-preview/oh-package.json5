@@ -1,0 +1,10 @@
+{
+  "name": "sxxw-native-glass-preview",
+  "version": "0.1.0",
+  "description": "Explicit API26 native Tabs immersive-material comparison.",
+  "main": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@sxxw/theme": "file:../../packages/theme"
+  }
+}

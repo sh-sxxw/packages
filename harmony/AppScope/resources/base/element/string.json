@@ -1,3 +1,12 @@
 {
-  "string": [{ "name": "app_name", "value": "SXXW Theme" }]
+  "string": [
+    {
+      "name": "app_name",
+      "value": "SXXW Theme"
+    },
+    {
+      "name": "glass_preview_app_name",
+      "value": "SXXW Native Glass"
+    }
+  ]
 }

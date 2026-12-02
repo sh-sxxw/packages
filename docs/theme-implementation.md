@@ -1,6 +1,6 @@
 # theme 当前实现与接入
 
-本轮只实现 theme。Swift 的 UIKit 实现与 SwiftUI 封装、Flutter 包、HarmonyOS HAR 源码共用同一份生成数据；elements、route 未创建。构建、行为、示例和设备结果见 [验证记录](theme-validation.md)，不要把接口存在视为原生集成通过。
+本文记录已交付的 theme：Swift 的 UIKit 实现与 SwiftUI 封装、Flutter 包、HarmonyOS HAR 共用同一份生成数据。theme 专项检查已结束；后续 elements P0 的实现与消费验证单独见 [elements 接入](elements-implementation.md)。theme 的构建、行为、示例和设备结果保留在 [验证记录](theme-validation.md)，不要把接口存在视为全部原生集成通过。
 
 ## 单一设计数据
 

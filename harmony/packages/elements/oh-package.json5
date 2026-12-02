@@ -1,0 +1,10 @@
+{
+  "name": "@sxxw/elements",
+  "version": "0.1.0",
+  "description": "Theme-backed native ArkUI P0 general controls.",
+  "main": "Index.ets",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@sxxw/theme": "file:../theme"
+  }
+}

@@ -13,12 +13,81 @@
             "useNormalizedOHMUrl": true
           }
         }
+      },
+      {
+        "name": "glassPreview",
+        "bundleName": "site.sxxw.elementsglasspreview",
+        "label": "$string:glass_preview_app_name",
+        "compatibleSdkVersion": "26.0.0",
+        "targetSdkVersion": "26.0.0",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
       }
     ],
-    "buildModeSet": [{ "name": "debug" }, { "name": "release" }]
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ]
   },
   "modules": [
-    { "name": "theme", "srcPath": "./packages/theme" },
-    { "name": "catalog", "srcPath": "./examples/catalog" }
+    {
+      "name": "theme",
+      "srcPath": "./packages/theme",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default",
+            "glassPreview"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "elements",
+      "srcPath": "./packages/elements",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default",
+            "glassPreview"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "catalog",
+      "srcPath": "./examples/catalog",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "glassPreview",
+      "srcPath": "./examples/native-glass-preview",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "glassPreview"
+          ]
+        }
+      ]
+    }
   ]
 }

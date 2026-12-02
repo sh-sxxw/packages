@@ -6,6 +6,10 @@ environment:
   sdk: '>=3.11.0 <4.0.0'
   flutter: '>=3.41.0'
 dependencies:
+  sxxw_elements_glass:
+    path: ../../packages/sxxw_elements_glass
+  sxxw_elements:
+    path: ../../packages/sxxw_elements
   sxxw_theme:
     path: ../../packages/sxxw_theme
   flutter:

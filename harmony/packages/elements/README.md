@@ -1,0 +1,175 @@
+# @sxxw/elements
+
+依赖 `@sxxw/theme` 的原生 ArkUI P0 通用控件 HAR，并提供用户追加的 `SxxwLiquidGlassTabBar` 主底栏。兼容/目标声明保持 API 12；本轮使用已有 SDK API 26 编译和模拟器验证，不据此声明最低版本、真机、所有输入法或读屏已通过。交易组件、日期/Slider/Popover 等 P1 控件与 route 不在本包范围。
+
+## 接入
+
+消费模块增加 `"@sxxw/elements": "file:<elements相对路径>"` 与所用的 theme 依赖。由宿主持有 `SxxwThemeController`，通过现有 `SxxwThemeScope` 将 `$$.theme` 传给控件，不创建全局当前主题。
+
+```ts
+@Builder
+private preview($$: SxxwThemeContent) {
+  SxxwButton({ theme: $$.theme, label: '保存', onAction: () => this.save() })
+  SxxwInput({ theme: $$.theme, value: this.text, label: '名称',
+    onValueChange: (value: string) => { this.text = value; } })
+}
+
+// 在原生根容器内，词法闭包保留宿主 this，并原样转发主题上下文：
+SxxwThemeScope({ controller: this.themeController,
+  content: ($$: SxxwThemeContent) => { this.preview($$); } })
+```
+
+ArkUI API 12/V1 的 callback 和 controller 在组件生命周期内保持稳定；普通函数参数不是可用的 `@Prop`，不依赖父级每次创建的新函数来刷新捕获快照。需要更换逻辑时让稳定闭包在调用时读取宿主字段：
+
+```ts
+private currentHandler: () => void = (): void => {};
+// 之后可由宿主更换 this.currentHandler，稳定闭包每次读取最新字段。
+SxxwButton({ theme: theme, label: '操作', onAction: (): void => { this.currentHandler(); } })
+```
+
+`theme` 和值通过 ArkUI `@Prop` 同步。选项是 `SxxwElementOption(id, label, disabled)`，稳定 ID 是值，不是位置；重复 ID 在初次与更新时均抛错。空列表收起，失配值不自动选首项。UI 回调返回完整选项数据；`@Prop` 可能复制对象，不承诺与宿主对象的 `===` 身份。没有字符串化索引或隐藏的业务值转换。
+
+## P0 控件
+
+| 能力 | 公开入口与关键配置 |
+| --- | --- |
+| Button | `SxxwButton`；Filled/Tonal/Outlined/Text，未指定 `controlSize` 时继承 theme，显式档位 28/32/36/40/48，`isDisabled` / `isLoading` / `onAction` |
+| IconButton | `SxxwIconButton`；必填可读 `label`，本库矢量 `icon` 或宿主 `imageSource` / `glyph`，默认主题control.iconSize=20、contentPrimary、radius.iconButton；长按 tooltip |
+| Input | `SxxwInput`；受控 `value`、label/placeholder/prefix/suffix/hint/error、clearable、只读/禁用、原生 selection controller |
+| Search / Secure | `SxxwSearchInput` 原样搜索；`SxxwSecureInput` 的显隐值由宿主持有，不在切换时重设文本 |
+| Checkbox / Switch | `SxxwCheckbox` / `SxxwSwitch`；宿主值与变更回调；Switch md40×24、sm28×16，thumb18/12 |
+| Segmented | `SxxwSegmented`；sm/md × Brand/Neutral/Ghost，选择与重选分开，禁用项保留状态但不可选 |
+| Card / Badge / Divider | `SxxwCard` 组合内容、`SxxwBadge` 四种带文字状态、`SxxwDivider` 横/竖分隔 |
+| Empty / StateView | `SxxwEmpty` / `SxxwStateView`；宿主标题/说明/动作，空态/错误/加载不读取业务服务 |
+| Skeleton | 独立 shimmer 的 `SxxwSkeleton`、共享 clock 的 `SxxwSkeletonGroup`、始终保留内容实例的 `SxxwSkeletonView` |
+| Progress | `SxxwProgress`；圆形不定进度，`diameter` / label / reduceMotion；减弱动画时显示静态原生弧，不隐藏、不显示虚构百分比 |
+| Dialog | `SxxwDialog` + 宿主 `SxxwPresentationSession`；内容、actions、关闭请求与一次性结果 |
+| Sheet / ChoiceSheet | `SxxwSheet` 组合内容、`SxxwChoiceSheet` 类型化选项；取消不选中 |
+| Menu | `SxxwMenu` 原生锚定菜单；空/全禁用不可开，取消不调用选择 |
+| AppBar / TabBar | `SxxwAppBar` 只通知 leading 动作；`SxxwTabBar` 等宽或滚动、120ms标签/焦点与160ms显露，选择/重选分开，不拥有页面 |
+| LiquidGlassTabBar | `SxxwLiquidGlassTabBar`；64高、20留白、24图标/11标签，受控稳定ID、press/drag/spring、兼容磨砂；原生API26预览独立配置 |
+| Overlay / Layers | `SxxwOverlay` 仅通知背景点击；`SxxwLayerStack` 只组织当前容器层级 |
+
+Checkbox / Switch 保留真实原生选择节点与语义，以本库绘制层承载紧凑勾形、spring、挤压；Segmented 使用一个共享指示块。宿主拒绝受控值时恢复原值，不把内部的原生 toggle 值变更视作最终选择。
+
+没有自动业务请求、校验、钱包或账户文案，也不依赖 route。组件构建或绑定弹层不会自动执行页面导航。
+
+## 样式与原生适配
+
+颜色/语义/组件角色、文字档位、间距和圆角复用现有 theme，不新增平行色板。`SxxwElementStyle` 的显式颜色、字体、padding、radius 优先于主题。原生宿主仍可使用 ArkUI 外层布局修饰符。
+
+Button 未指定尺寸时消费 theme 的 control.height / iconSize、LabelLarge、spacing.base、radius.button；显式尺寸沿参考五档配方，图文单行溢出省略。支持 `leadingIcon`、宿主 `imageSource` 或文字前缀。外层最小 48vp 触控区独立保留。Checkbox 图形 16vp、圆角方形；Switch 图形 md40×24 / sm28×16；两者真实图形与至少 48vp 命中区分开，相邻控件不叠加热区。Segmented 的紧凑视觉外留纵向命中区；md 等宽需要有界宽度，sm 长标签由宿主组合横向滚动。禁用文字始终使用 segmentedDisabled 角色，包括保留的选中项。单项普通文字不强制 Inter 或导入参考字体。
+
+图标是本库原创以16vp为坐标基准的Path几何，不引入字体或品牌资产。Path 指令使用物理 px，按当前 UIContext 的 `vp2px` 换算，布局和线宽仍用 vp；不能把固定 0…16 指令误当作 16vp。选项业务值保持稳定 ID；标签或 disabled 等展示数据改变时，只更新对应按钮节点的渲染 key，避免 ArkUI ForEach 保留旧项；单纯主题/选中值更新不重建 Input 或 Scope。API 12 的选中按钮通过宿主可本地化的 `selectedLabel` 描述选中状态，没有无保护调用 API 13 `accessibilitySelected`。
+
+Input 首期为单行；不格式化、trim 或清洗输入法候选。默认高40、文字12，圆角亮4/暗8，独立使用 radius.input 显式覆盖或 r4/r8，避免 Button 圆角覆盖影响 Input。默认亮色正常边框透明、聚焦 inputValue，暗色正常 borderPrimary、聚焦 contentFaint；错误优先于默认焦点状态，显式 style.outline 仍最高。外部 `TextInputController` 仅供宿主控制光标/选择，组件不释放宿主资源。只读使用可复制的原生 Text 适配 API 12，切换只读会替换编辑节点，因此不承诺跨只读切换保持编辑焦点/选区；单纯换肤或安全显隐保持同一个 TextInput。清除使用14vp圆形负形图形与inputClear/inputClearHover角色120ms，眼睛16vp；两者采用28vp高透明按钮，不再把40vp输入行撑到48。水平方向仍预留各自48vp响应槽，垂直响应区扩至48，不与相邻动作重叠；这比参考24vp的清除布局槽更宽，是明确的原生触控适配。原生 showPassword 会折叠选区，组件通过 API 12 postFrameCallback 在渲染后恢复既有选区；新编辑、失焦、禁用/只读、后续显隐或卸载会阻止过时恢复，不重写文本或主动抢焦点。隐藏的只读安全输入仍使用掩码，关闭复制与明文可访问性文本。`onSelectionChange` 报告原生选区变化，包括通过 controller 设置与恢复的选区，不等同于用户编辑事件。禁用/只读均关闭清除与显隐动作。密码的初始显隐、文案由宿主提供，库不默认定义“密钥”业务。
+
+SkeletonView 始终挂载内容，loading 从开始即禁用交互并排除其子树语义，180ms 交接保留同一实例。它与参考 ASkeletonView 加载时卸载内容的行为不同，刻意保护宿主编辑状态。独立 block 使用原生 1.4 秒 shimmer clock；Group 每组只使用一条 clock，经显式 `$$: SxxwSkeletonContent` builder 上下文提供 `clock / phase / active / theme`。推荐组内 block 传 `clock: $$.clock`，通过同组只读订阅接收实际每帧相位，避免 API12 多层 BuilderParam 传 primitive 时冻结，也不新建独立 clock；可选 clock 字段保留旧显式上下文字面量的类型兼容。子块自身的 reduceMotion/isActive/可见性仍可单独停止绘制，不影响同组其它块。API12 无可选 @Consume，未引入全局组注册表。字体缩放、系统减少动画与宿主可访问性策略仍需按设备验证，不能据普通截图声明读屏通过。
+
+## 动效与减少动画
+
+下列参数来自参考控件与其实际 Flutter SDK 默认行为，使用 ArkUI API12 原生 animator 和本库几何独立实现。所有快速改值均从当前呈现值续接，`reduceMotion=true` 中途更新立即落到最终状态；离屏停止、后台暂停、卸载取消并解除当前 UIContext 窗口监听，不使用全局当前窗口或 JS 周期计时器。`reduceMotion` 是宿主明确策略，库不声称已自动接入所有系统可访问性设置。
+
+| 控件 | 配方与平台适配 |
+| --- | --- |
+| Button / IconButton | 状态颜色、可控边框/圆角/文字样式 200ms linear；保留原生按压反馈，不新增 bounce。Button loading 在减少动画、不活动、不可见或后台时保留可见静态弧。IconButton `animateForeground=false` 可直接消费宿主已插值的前景色。 |
+| Checkbox | 选中240ms、取消220ms；勾形选中延迟80ms再160ms easeOut，取消120ms easeIn；220ms 弹跳至1.18/.88再归1，颜色120ms standard。16vp 绘制层保留独立48vp原生热区与焦点。 |
+| Switch | 220ms cubic(.34,1.56,.64,1)；thumb md18→21→18 / sm12→14→12，45%分段；颜色120ms standard。 |
+| Segmented | 一个220ms spring 指示块同时插值位置与宽高；文字/hover120ms standard；重排读取新布局，失配值清除指示块。 |
+| Input / Search / Secure | 默认边框、底色、圆角及前后缀颜色120ms standard；清除/显隐 IconButton 旁路第二次200ms前景动画。编辑节点、选区恢复与值所有权契约不变。 |
+| TabBar | 标签/整项底边/焦点外框120ms easeOut，14/body=400、16/8 padding、2vp底边；超出可见范围时仅滚动标签条160ms easeOut；用户触摸打断旧滚动，不移动外层页面。 |
+| Skeleton | 1400ms linear 移动渐变；内容与骨架180ms linear 交接；加载/就绪反转从当前透明度续接。 |
+| Dialog | 居中150ms入/出 fade easeOut；scrim ease，不新增scale。 |
+| Sheet | 显式底部面板220ms入 cubic(.32,.72,0,1)，180ms出 easeIn、下移自身高度0.3；scrim160/150ms ease。 |
+| ChoiceSheet | Material对应250ms入/200ms出，纵向位移cubic(0,0,.2,1)，scrim随route ease，不新增面板淡入。 |
+| Menu | 真实 `bindMenu` / Menu / MenuItem 保留原生锚定、焦点与长列表滚动；可控内容300ms容器与错开单项渐入，unit=1/(n+1.5)。API12不能拦截原生菜单退出，外壳进退场及退出时长沿用系统；未称完整迁移Flutter300ms反向interval。减少动画立即停止内容层插值，系统外壳仍由OS控制。 |
+
+2026-12-02 已用 CLI26/SDK26 实际构建 elements HAR、默认 catalog HAP 与独立 native26 HAP，17项纯逻辑测试通过。API26 phone 模拟器按不可变HAP分层完成10类P0×normal/reverse/reduce的原生几何/颜色/透明度检查；旧Skeleton/Tab记录中不足的扫光/颜色证明已被新clock/标签定向取证替代。新增global组合标签、选项更新/删除/清空、Skeleton子scope、7组玻璃触摸/受控/RTL检查，以及先看到spring实际位移再中断的原生帧检查通过。独立API26预览已验证真实浮动留白、标准外壳切换、暗色标题/卡片像素与缓存Scroll节点保留。最终默认HAP另外定向重跑Input/Secure/Segmented三组：中文输入两次换肤保持同一原生节点/焦点，安全显隐保持同一节点与3→3→3部分选区，分段选择/重选、禁用和同ID选项更新通过。各HAP覆盖范围和SHA分别记录，不能把分层结果称最终HAP重跑全部历史用例；详见[本轮验证记录](../../../docs/elements-validation.md)。Card / Badge / Divider 无参考独立动画，不新增装饰动画；品牌 loader、交易组件、其它P1与route不纳入本轮。
+
+## 标签栏与玻璃主底栏
+
+TabBar 的动态 `label` 支持直接传入全局纯上下文 `@Builder` 模板，模板读取单对象 `$$: SxxwTabBarContent`（option/theme/foreground/font/iconSize/selected/focused/disabled）。原生已证明组合图标/文字在同一节点上响应中间前景色。捕获 Host `this` 的多层 Builder（含 `@LocalBuilder`）在此 API12 路径会冻结初始样式，不承诺其动态响应；普通事件回调的稳定词法闭包约定不受此限制。模板是组件生命周期内稳定配置；示例切换模板会重建该栏并保留宿主选择值，没有逐帧重建 label。`showDivider` 默认true、`isDisabled`控制整组、`semanticName`提供每项宿主语义名。动态选项按ID查当前完整数据，不依赖最初的ForEach对象；重排、文案/禁用更新与失配不选首项。
+
+```ts
+private destinations: SxxwLiquidGlassTab[] = [
+  new SxxwLiquidGlassTab('discover', '发现', SxxwElementIconKind.Search),
+  new SxxwLiquidGlassTab('profile', '我的', SxxwElementIconKind.Moon)
+];
+// 宿主持有 @State selectedId；点击与重选均请求一次，不创建页面。
+SxxwLiquidGlassTabBar({ theme: $$.theme, tabs: this.destinations, value: this.selectedId,
+  reduceMotion: this.reduceMotion, selectedLabel: '已选中',
+  onSelect: (tab: SxxwLiquidGlassTab): void => { this.selectedId = tab.id; } })
+```
+
+玻璃项目列表必须非空、ID/文案非空且ID唯一，value必须有效；同帧tabs/value更新按一次postFrame合并校验，避免V1逐字段同步误报。图标由宿主给 `iconKind` 或模板 `imageSource`，None不画。兼容材质使用API12背景磨砂与已有语义颜色；不把它称为Flutter折射、色散或API26沉浸光感。默认栏体64、横/纵留白20、extent104，额外系统安全区和正文避让由宿主单次组合。
+
+未选图文使用pill反向裁切，品牌图文使用相同pill正向裁切，避免两套重影；选中层按press强度和邻近程度从1放大到1.15，标签默认11、选中600/未选500。位置interactive response150/bounce.14、release response350/.15，强度response300/.15，sway response250/0；它们是物理spring参数，从当前值/速度续接并等待容差settle，不是到response毫秒硬切。原生触摸采用hybrid适配：按下只预览与press、tap up/drag release才提交一次；普通cancel不提交、已drag的cancel按nearest、后台/不活动/卸载silent取消。宿主拒绝后回弹到其value，RTL只做一次物理映射。`reduceMotion`中途立即静态；`isActive`与`isDisabled`阻断输入，`reduceTransparency`采用不透明兼容表面。
+
+API26增强为独立 `glassPreview` product / bundle，使用真正横向 `Tabs` 的 End 浮动栏和 `systemMaterial`，不改变default API12 SDK或catalog。其系统Tabs外壳与独立玻璃组件的几何、动效和材质参数差异分别验证，不声称光学等价。接入、构建与启动见 [原生玻璃预览](../../examples/native-glass-preview/README.md)，第三方参考许可见 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)。
+
+## 弹层与生命周期
+
+`SxxwDialog` / Sheet / ChoiceSheet 通过当前组件的原生 `bindContentCover` 执行模态和 Back 拦截。控制器是宿主持有的局部 `SxxwPresentationSession`，不是导航栈或全局窗口单例。
+
+```ts
+private dialog = new SxxwPresentationSession();
+
+// 用户动作中：
+this.dialog.open().then((result: SxxwPresentationResult) => {
+  // Action / Selected / Cancelled，取消另带 reason，空值不是成功选择。
+});
+
+// 组件常驻当前宿主树：
+SxxwDialog({ theme: theme, session: this.dialog, title: '确认操作',
+  actions: [new SxxwElementAction('confirm', '确认')], closeLabel: '关闭',
+  onAction: (action: SxxwElementAction) => {
+    // 自定义回调接管完成：可在宿主异步操作成功后再调用，组件不会自动再关一次。
+    this.dialog.action(action.id);
+  }
+})
+```
+
+未提供 onAction/onSelect 时，默认操作完成 session；提供后由宿主决定何时完成，不把 Promise 或业务异常吞掉。自定义 `onRequestClose` 也是接管请求：可拒绝、等待，或调用 `session.cancel(reason)`。默认关闭区分 Back、Backdrop、CloseButton；宿主取消按钮应明确调用 `cancel(Cancel)`，不能仅凭文字“取消”推断行为。程序结束、确认与取消竞争只完成一次；挂载呈现宿主后，第一次完成锁定结果，退场/原生关闭后交付 Promise。closing 期间重复 open 仍返回原 Promise；卸载结束等待者，并保留已先锁定的确认/选择结果。纯模型未挂 presenter 时保持即时结算。订阅异常与通知中的同步取消不破坏返回值或其它订阅者。
+
+原生 cover 使用 `ModalTransition.NONE`，由当前组件控制上述内容与遮罩进退场；结果交付晚于退场，过期 native callback 不能关闭下一次呈现。宿主拥有 slot 内 controller/业务资源，不由库销毁。Overlay 自身不负责模态焦点或关闭。焦点恢复、真实键盘和读屏的实际覆盖以本轮原生证据为准。
+
+## 构建与测试
+
+在 Harmony 工作区执行：
+
+```sh
+node scripts/build-native.mjs elements
+node scripts/build-native.mjs catalog
+node tests/run-elements-tests.mjs
+```
+
+可在已启动、解锁的专用模拟器运行可复现的原生测试（使用新产物目录）：
+
+```sh
+python3 tests/run-native-elements.py \
+  --hdc /absolute/path/to/hdc --target '<Connected目标>' \
+  --hap examples/catalog/build/default/outputs/default/catalog-default-unsigned.hap \
+  --artifacts /tmp/sxxw-elements-native-new
+```
+
+动效帧入口是 `tests/run-native-elements-motion.py`，玻璃/原生26/模板与删除边界入口是 `tests/run-native-navigation.py --suite glass|native26|supplementary|tab-removal`；各自 `--help` 列出明确目标、已安装HAP和新产物目录。动效截图为真实JPEG，文件头校验成功才计入；请求延迟与耗时有记录，不把请求时刻当精确曝光时刻。FrameNode样本来自原生呈现树，不用纯数学进度代替；有界采样仅在example内，不暴露SDK诊断属性。
+
+原始交互脚本通过真实 HDC/uitest 输入、点击、系统 Back、布局与 PNG 检查；`--checks` 可定向重跑发生变化的组。它要求明确目标、逐命令超时和全新目录，保存 HAP SHA、原生运行 API 与命令记录，不读取旧 JSON 作为通过条件。
+
+第一项是真实 elements HAR，第二项是消费两个 HAR 的 catalog HAP；Node 执行实际 `ElementModels.ets` 的9项选项/结果逻辑、2项纯动效数学与6项glass数学测试，不编译 ArkUI、不代替原生 UI。测试涵盖重复 ID、空/禁用菜单、原始结果数据、关闭竞争、通知重入与订阅异常、closing/卸载结果锁定与过期epoch。Hypium 及 API 12/真机运行未由这些结果证明。
+
+### 动效迁移前的 P0 原生基线（2026-12-01）
+
+最终 elements HAR 与 catalog HAP 均通过 CLI 26 / SDK API 26 的真实编译，模型测试 6/6。API 26 phone 模拟器的原生证据分批累计覆盖 10 个唯一行为组与 20 页预览遍历，不能把页面遍历当成全部交互状态验收，也不宣称最终 HAP 重跑过全部组：
+
+| HAP SHA-256 | 本轮实际覆盖 |
+| --- | --- |
+| `5bf67a994d6022a16d18cd1acb01de137c35b137a8c1cb20fdddb7c873bd58d2` | Button、Input、SecureInput、Checkbox、Switch 五组；Segmented、Dialog、ChoiceSheet/Menu 三组。输入换肤与安全显隐保持原生节点、焦点和部分选区。 |
+| `1b7c554bb64279f5df6f566bf4196fc63e3b2810ad3a579a211484d0013e8564` | 仅修 Progress 的 reduceMotion 可见静态分支后重新编译；Skeleton 内容保留/焦点隔离与 AppBar/TabBar/Overlay/State 动作组、Progress 普通/静态/换肤/StateView 使用处组，以及 20 页布局截图。 |
+| `dd9a2d1c5b72a25422ec577eb39c26fd7d9d9efa0a3a68815c05939fb38d04dc` | 最终只修 Segmented md 选中背景满等宽槽与文字居中，sm 保持包内容；定向重跑完整 Segmented 行为组与选中样式 PNG，通过。其余组件源码沿用上述基线，未重跑无关组。 |
+
+三次自动化 fixture 失败记录保留：自定义内容 Button 标签在子 Text 上、原生文本输入是在既有值上插入、reduceMotion 示例值跨页共享。修复定位/预置条件后保留原行为断言复验，没有把失败运行改记为通过。真实中文拼音预编辑、物理键盘、读屏、API 12 运行、真机与平板/2in1 未在本轮覆盖；工作区相对路径依赖已构建，不等同于独立 HAR 分发/发布验证。
+
+完整分组证据与三端边界见 [elements 验证记录](../../../docs/elements-validation.md)。
+
+catalog 入口“Elements 通用控件”进入组件目录，或通过原生菜单选择独立组件页。预览布局参考 a_elements 的 catalog / SamplePage / SpecPreviewFrame / UIKitPreviewCard：标题与说明、分组标题、预览与下方 caption、可调的状态与动作；不复制其源码、字体、品牌或交易演示。样式来源记录见 [仓库参考审计](../../../docs/reference-audit.md)。

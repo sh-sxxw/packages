@@ -6,8 +6,8 @@ import { spawnSync } from 'node:child_process';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const target = process.argv[2] ?? 'har';
-if (!['har', 'catalog', 'local-test'].includes(target)) {
-  throw new Error('Expected har, catalog, or local-test');
+if (!['har', 'elements', 'catalog', 'glass-preview', 'local-test'].includes(target)) {
+  throw new Error('Expected har, elements, catalog, glass-preview, or local-test');
 }
 const studio = process.env.DEVECO_STUDIO_HOME ?? '/Applications/DevEco-Studio.app';
 const contents = studio.endsWith('/Contents') ? studio : join(studio, 'Contents');
@@ -66,8 +66,8 @@ if (issues.length) {
     process.exitCode = install.status ?? 1;
   } else {
     const argumentsForTarget = target === 'local-test' ? ['test', '-p', 'module=theme', '-p', 'coverage=false'] :
-      [target === 'har' ? 'assembleHar' : 'assembleHap', '--mode', 'module', '-p', 'product=default',
-        '-p', `module=${target === 'har' ? 'theme' : 'catalog'}@default`, '-p', 'buildMode=debug', '--no-daemon'];
+      [target === 'har' || target === 'elements' ? 'assembleHar' : 'assembleHap', '--mode', 'module', '-p', `product=${target === 'glass-preview' ? 'glassPreview' : 'default'}`,
+        '-p', `module=${target === 'har' ? 'theme' : target === 'elements' ? 'elements' : target === 'glass-preview' ? 'glassPreview' : 'catalog'}@default`, '-p', 'buildMode=debug', '--no-daemon'];
     const command = hvigor.endsWith('.js') ? process.execPath : hvigor;
     const args = hvigor.endsWith('.js') ? [hvigor, ...argumentsForTarget] : argumentsForTarget;
     const built = spawnSync(command, args, { cwd: root, env: environment, stdio: 'inherit' });

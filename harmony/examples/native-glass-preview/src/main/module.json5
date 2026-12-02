@@ -1,0 +1,43 @@
+{
+  "module": {
+    "name": "glassPreview",
+    "type": "entry",
+    "description": "$string:module_desc",
+    "mainElement": "NativeGlassAbility",
+    "deviceTypes": [
+      "phone",
+      "tablet",
+      "2in1"
+    ],
+    "deliveryWithInstall": true,
+    "installationFree": false,
+    "pages": "$profile:main_pages",
+    "metadata": [
+      {
+        "name": "ohos.arkui.UIMaterial.state",
+        "value": "enable"
+      }
+    ],
+    "abilities": [
+      {
+        "name": "NativeGlassAbility",
+        "srcEntry": "./ets/entryability/NativeGlassAbility.ets",
+        "label": "$string:glass_preview_app_name",
+        "icon": "$media:theme_icon",
+        "startWindowIcon": "$media:theme_icon",
+        "startWindowBackground": "$color:start_window_background",
+        "exported": true,
+        "skills": [
+          {
+            "entities": [
+              "entity.system.home"
+            ],
+            "actions": [
+              "ohos.want.action.home"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

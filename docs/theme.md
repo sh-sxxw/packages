@@ -1,6 +1,6 @@
 # theme 需求
 
-本文保留需求与设计基线。当前已进入 theme 实现，采用标准 token、Swift/UIKit 与 SwiftUI 封装、Flutter 包和 HarmonyOS HAR 源码；当前 API 与实际构建/行为结果分别见 [实现与接入](theme-implementation.md) 和 [验证记录](theme-validation.md)，不能把源码存在视作三端原生验收通过。总范围见 [需求](requirements.md)，模块依赖见 [架构](architecture.md)，工具链约束见 [兼容性](compatibility.md)，检查方式见 [验收](acceptance.md)，参考版本与差异见 [参考审计](reference-audit.md)。
+本文保留已实现 theme 的需求与设计基线，专项检查已结束。本轮 elements P0 复用现有 token、UIKit 解析与 SwiftUI 封装、Flutter 包和 HarmonyOS HAR，不开启新的主题功能。当前 API 与实际构建/行为结果分别见 [实现与接入](theme-implementation.md) 和 [验证记录](theme-validation.md)，不能把源码存在视作全部设备验收通过。总范围见 [需求](requirements.md)，模块依赖见 [架构](architecture.md)，工具链约束见 [兼容性](compatibility.md)，检查方式见 [验收](acceptance.md)，参考版本与差异见 [参考审计](reference-audit.md)。
 
 ## 状态与首期边界
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | 已确认 | 统一组件库分别提供 Swift、Flutter、HarmonyOS 的 theme、elements、route；theme 与 elements 参考 `broker_app/a_packages/` 的组件实现和样式。 |
 | 已确认 | Swift 同时支持 UIKit 与 SwiftUI，统一由 UIKit 实现，SwiftUI 通过封装复用，减少重复维护；elements 首期只做通用控件，交易组件后续考虑。 |
-| 已确认 | 本轮先实现 theme，三端共用同一份设计 token 并对齐参考标准；elements、route 暂不实现。 |
+| 已确认 | theme 三端共用同一份设计 token 并对齐参考标准，专项检查已结束；当前仅由 elements P0 消费，route 暂不实现。 |
 | 建议基线 | 三端共享设计 token 的名称、值和行为语义，各端采用本平台类型与注入方式；Swift 的主题分层和桥接细节按下文建议组织。下文未另标记的契约均属于建议基线，不表示用户已逐项确认。 |
 | 建议基线 | 首期提供主题消费、切换和宿主覆盖；示例展示 token、主题切换和控件状态，不纳入运行时设计编辑器。 |
 | 后续 | 设计编辑器、可视化调色台、滑块编辑、草稿管理及其持久化不纳入首期；有独立需求后再评估，不因参考库存在这些界面自动实现。 |

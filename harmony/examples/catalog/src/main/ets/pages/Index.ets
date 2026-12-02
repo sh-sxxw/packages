@@ -35,6 +35,8 @@ struct Index {
   private catalog($$: SxxwThemeContent) {
     Scroll() {
       Column({ space: $$.theme.scalar('spacing.base') }) {
+        Button('Elements 通用控件').id('open-elements')
+          .onClick((): void => { this.getUIContext().getRouter().pushUrl({ url: 'pages/Elements' }); })
         Text('SXXW Theme').fontSize('32fp').fontWeight(FontWeight.Medium)
         Text('同一套设计值，原生 ArkUI 呈现。').fontSize('16fp')
           .fontColor($$.theme.color(SxxwColorToken.contentSecondary).toRGBA())

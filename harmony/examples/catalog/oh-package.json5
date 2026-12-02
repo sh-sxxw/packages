@@ -1,8 +1,11 @@
 {
   "name": "sxxw-theme-catalog",
   "version": "0.1.0",
-  "description": "Native ArkUI theme catalog; no elements or route package dependency.",
+  "description": "Native ArkUI theme and elements catalog.",
   "main": "",
   "license": "UNLICENSED",
-  "dependencies": { "@sxxw/theme": "file:../../packages/theme" }
+  "dependencies": {
+    "@sxxw/theme": "file:../../packages/theme",
+    "@sxxw/elements": "file:../../packages/elements"
+  }
 }

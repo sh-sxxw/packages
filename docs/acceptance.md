@@ -1,17 +1,17 @@
 # 验收与证据要求
 
-当前进入 theme 实现阶段。下列是通用验收要求，不是全部已通过的结果；theme 的实际状态见 [验证记录](theme-validation.md)。elements、route 仍未实现。执行时按 [兼容矩阵](compatibility.md) 和实际影响选择最小必要范围，证据以当次输出为准。
+当前提供 theme 与 elements P0。下列是通用验收要求，不是全部已通过的结果；elements 的实际状态见 [验证记录](elements-validation.md)。theme 专项检查已结束，保留其 [验收记录](theme-validation.md)；P1、交易组件和 route 暂不实现。执行时按 [兼容矩阵](compatibility.md) 和实际影响选择最小必要范围，证据以当次输出为准。
 
 ## 文档阶段
 
 | 检查 | 判定要求 |
 | --- | --- |
-| 范围 | 需求、README、AGENTS 一致记录 UIKit 单一实现与 SwiftUI 封装、当前仅 theme 实现，elements/route 暂不实现 |
+| 范围 | 需求、README、AGENTS 一致记录 UIKit 单一实现与 SwiftUI 封装、现有 theme / elements P0 及实际覆盖，P1/交易组件/route 暂不实现 |
 | 决策状态 | 用户已确认、建议基线、待定、后续分开；拟议路径不描述为已有产物 |
 | 链接 | 仓内 Markdown 目标存在；本机技能路径可读；不将未创建工程路径做成文件链接 |
-| 依赖 | elements 指向 theme；route 独立；Swift targets/products、Flutter 三包、鸿蒙三 HAR 的拟议结构在各文档一致 |
+| 依赖 | elements 指向 theme；route 独立。当前 Swift 五个产品、Flutter theme/elements 两基础包与可选 glass 扩展、鸿蒙两个 HAR 与未来 route 规划分别标明 |
 | 参考 | 来源快照、真实导出、新增建议、文档/源码差异和许可事实可追溯 |
-| 边界 | theme 的源码、清单、token 与示例均有对应说明；elements/route 无实现或占位产品，不预写发布结果 |
+| 边界 | theme 与 elements P0 的源码、清单和示例有对应说明；P1/交易组件/route 无占位产品，不预写发布结果 |
 | 文本 | 检查变更空白、合并标记、占位内容和被删除旧项目的路由入口 |
 
 已跟踪变更执行 `git diff --check`。空仓库/新建文档还需要逐文件检查，例如 `git diff --no-index --check /dev/null <新文件>`，避免只检查已跟踪差异而漏掉全部新文档。no-index 比较有差异时可能返回 1，需结合检查诊断判定；本机核实无空白问题的新文件返回 1 且无诊断，带行尾空白的校验样本返回 3 并报告问题。不能把所有非零码都当作空白失败，也不能无条件忽略错误。相对链接与结构核对可用一次性检查，不为文档维护建立应用测试或全量构建。
@@ -20,9 +20,9 @@
 
 | 平台 | 构建正确性 | 独立消费与集成 |
 | --- | --- | --- |
-| Swift | 按实际 Xcode/SDK 编译承诺的 UIKit 实现与 SwiftUI 封装 targets/products | 每个 product 按声明依赖接入；UIKit、纯 SwiftUI、Mixed 示例分别消费同一 UIKit 实现；实际承诺远程 SPM 时另验证仓库接入 |
-| Flutter | 按实际 SDK 解析依赖、分析与对应平台构建 | 三包独立接入；普通 package 无空平台桥接；catalog 不带入私有参考依赖 |
-| 鸿蒙 | 三 HAR 按真实 module/target 执行 assembleHar 等对应检查 | 示例 HAP 构建安装并消费 HAR；资源与公开导出正确 |
+| Swift | 按实际 Xcode/SDK 编译承诺的 UIKit 实现与 SwiftUI 封装 targets/products | 每个 product 按声明依赖接入；当前 ElementsCatalog 的 UIKit / SwiftUI 两种入口消费同一 UIKit 实现，桥接另验；未来 route Mixed 场景按其范围验收；实际承诺远程 SPM 时另验证仓库接入 |
+| Flutter | 按实际 SDK 解析依赖、分析与对应平台构建 | 当前 theme / elements 两基础包独立接入，可选 glass 扩展单独声明 plugin 及 iOS 15 下限；普通 package 无空平台桥接；catalog 不带入私有参考依赖 |
+| 鸿蒙 | 当前 theme / elements 两 HAR 按真实 module/target 执行 assembleHar 等对应检查 | 示例 HAP 构建安装并消费 HAR；资源与公开导出正确 |
 
 HAR 构建不等于 HAP 安装成功；`assembleApp` 不能替代对应 HAR 检查。Swift UI targets 需要支持的 Apple SDK，普通主机上的纯 Core 测试不证明 UI 已编译。所有命令由最终清单和实际工具链确定，本阶段不写成可直接运行的既有脚本。
 
@@ -41,7 +41,7 @@ HAR 构建不等于 HAP 安装成功；`assembleApp` 不能替代对应 HAR 检�
 - 验证每个组件实际支持的状态，而不是给所有控件机械套用同一套状态。
 - 外部值更新不伪造用户事件；禁用/loading、选择/重选、取消/确认分别验证。
 - 中文组合输入、显隐切换、光标、错误提示、controller 所有权和释放正确。
-- Slider 值域/步进/结束事件、日期有效性/边界/取消和纯日期语义正确。
+- 后续纳入 Slider/日期等 P1 时，另外验证值域、步进、结束事件、日期有效性/边界/取消和纯日期语义；不列为当前 P0 已交付能力。
 - 骨架点击/焦点/语义隔离、减少动画、内容切换和状态保存方式明确。
 - 弹层定位、键盘/安全区/边缘避让、锚点卸载、焦点恢复和结果一次性结算正确。
 
@@ -74,7 +74,9 @@ UIKit 是已确认的单一控件实现，SwiftUI 为封装层。样式和交互
 
 对每个已承诺的目标平台检查明暗、系统切换、窄屏/宽屏、窗口变化、长文案、RTL、系统大字号、键盘、焦点、读屏和减少动画。检查触控热区独立于视觉尺寸，热区之间不相互覆盖。
 
-UIKitCatalog、SwiftUICatalog、MixedDemo、Flutter catalog 和鸿蒙 catalog 的演示必须来自当次实现。SwiftUICatalog 验证 UIKit 控件的封装接入，MixedDemo 验证混合容器；两者不新增独立控件或导航实现。Golden/截图用于视觉回归，操作测试负责交互，设备/系统路径负责原生能力，不互相替代。
+当前 ElementsCatalog 的 UIKit / SwiftUI 入口、Flutter elements catalog 和鸿蒙 elements 页必须来自当次实现。SwiftUI 入口验证 UIKit 控件封装；未来 MixedDemo 按届时范围验证混合容器，不新增独立控件或导航实现。Golden/截图用于视觉回归，操作测试负责交互，设备/系统路径负责原生能力，不互相替代。
+
+elements 的样式与动画以固定快照的 `a_elements` 实际源码为依据，尽量对齐。每个受影响控件核对字号/字重、行高、间距、视觉尺寸、圆角、边框、图标与明暗颜色，再核对默认、选中、禁用、loading、焦点及错误状态。动画检查真实中间态、时长/曲线、快速反向和减少动画；静态截图不能证明这些行为。沿用现有 theme token，不为单个示例外观改动统一 token。UIKit/ArkUI 材质、系统弹出菜单等无法完全同形的部分保留明确适配记录；已发现的缺项应修复，不能只归为平台差异。新增玻璃主底栏的配方与兼容分支见[导航外观对齐](elements-navigation-alignment.md)。
 
 复杂深链、多栈、浏览器历史等只有在明确纳入时才成为对应实现的门禁；纳入后按冷/热启动、系统返回和恢复等实际路径验收。不能因测试难度将已承诺能力改名为“不支持”。
 
