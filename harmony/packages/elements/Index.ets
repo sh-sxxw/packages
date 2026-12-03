@@ -11,3 +11,11 @@ export { SxxwCard, SxxwBadge, SxxwDivider, SxxwEmpty, SxxwStateView, SxxwProgres
 export { SxxwAppBar, SxxwTabBar, SxxwTabBarContent } from './src/main/ets/ElementNavigation';
 export { SxxwModalHost, SxxwDialog, SxxwSheet, SxxwChoiceSheet, SxxwMenu } from './src/main/ets/ElementPresentation';
 export { SxxwLiquidGlassTab, SxxwLiquidGlassTabBar } from './src/main/ets/ElementLiquidGlass';
+export { SxxwCheckState, nextSxxwCheckState, SxxwCivilDate, SxxwCivilDateRange, SxxwDateConstraints, SxxwDateRangeDraft,
+  SxxwSliderConfiguration, sxxwProgressValue, sxxwCountBadgeText, SxxwNumberFormatOptions, SxxwTextEdit,
+  SxxwNumberFormatResult, sxxwNumberDisplay, sxxwFormatNumberEdit, sxxwNumberEditFromCanonical, sxxwReformatNumberEdit } from './src/main/ets/ElementP1Models';
+export { SxxwRadioGroup, SxxwMixedCheckbox, SxxwSlider } from './src/main/ets/ElementP1Selection';
+export { SxxwDeterminateProgress, SxxwProgressShape, SxxwCountBadge, SxxwDotBadge } from './src/main/ets/ElementP1Display';
+export { SxxwPopover, SxxwTooltip, SxxwPopoverPlacement, SxxwPopoverMotion, SxxwPopoverContent } from './src/main/ets/ElementPopover';
+export { SxxwDatePicker, SxxwDateRangePicker } from './src/main/ets/ElementCalendar';
+export { SxxwNumberInput, SxxwInputPair, SxxwInputAction } from './src/main/ets/ElementInputCombinations';

@@ -2,10 +2,17 @@
 
 ## 0.1.0 — 未发布
 
+- 修复分组数字的原生退格：首次跨展示分隔符，第二次删除数字且只回调一次；组合态保留。修复Slider端点、短尾段和密集网格的相邻刻度；不可用Popover结算程序打开请求。最终模型46项及API26三个原生定向场景通过，历史图库/动效按各自源码单列。
+- 新增P1通用控件：RadioGroup、三态Checkbox、单值Slider、纯日期/区间、锚定Popover/Tooltip、线形/确定Progress、Count/Dot Badge和数字串/输入对/局部动作，保持P0接口与API12声明。
+- 复用现有theme角色；日期268面板160/120ms、三态真实裁短勾线和横线、Slider/Progress160ms，普通Popup/Tooltip直接显隐，不套用Menu动画。
+- 日期独立草稿/确认/取消，禁用集合与边界、较早/跨禁用日重设起点、不可变草稿观察、外部值同步与每轮确认快照，保护同步关闭重开结果。
+- Slider网格包含max、等距向大、末段键盘相邻调整，有限极小step保护；手势请求/宿主值与cancel/end分离。
+- 数字串保持输入法预编辑，提交按source分隔符解析后按最新格式呈现并映射双端选区；输入对保持原生节点整项换行。P0 Input新增可选元数据/焦点hook，不改原值回调契约。
+- Catalog增加十类P1独立可交互页、草稿时换肤、受控拒绝与关闭立即重开，新增模型和真实HDC/FrameNode取证入口；具体通过范围见P1验证记录。
 - 新增依赖 theme 的 ArkUI P0 通用控件、原生 catalog 独立组件预览与 elements HAR 构建入口。
 - 补齐受控值/事件、禁用/loading 隔离、稳定选项 ID、原生输入/显隐、语义名称和局部主题消费。
 - 增加一次性 PresentationSession、类型化取消、卸载取消等待者、重入与订阅异常保护。
-- 保留内容实例的 SkeletonView 与分组原生动画，不引入业务请求、交易语义、其它P1 控件或 route。
+- 保留内容实例的 SkeletonView 与分组原生动画，不引入业务请求、交易语义或 route。
 - 不定进度在 reduceMotion 时显示原生静态弧，避免 enableLoading(false) 隐藏指标；安全显隐在帧后恢复既有原生选区。
 - 图标为独立原生几何；参考样式与行为重新实现，不打包私有参考源码、字体或品牌资产。
 - 迁移 P0 参考动效：Button/IconButton200ms状态样式、紧凑Checkbox勾形与弹跳、Switch spring与挤压、Segmented共享滑块、Input120ms装饰、TabBar标签与选中可见滚动、Skeleton1400ms shimmer及180ms内容交接、各类Modal独立进退场配方与Menu分项渐入。

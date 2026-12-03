@@ -1,6 +1,6 @@
 # @sxxw/elements
 
-依赖 `@sxxw/theme` 的原生 ArkUI P0 通用控件 HAR，并提供用户追加的 `SxxwLiquidGlassTabBar` 主底栏。兼容/目标声明保持 API 12；本轮使用已有 SDK API 26 编译和模拟器验证，不据此声明最低版本、真机、所有输入法或读屏已通过。交易组件、日期/Slider/Popover 等 P1 控件与 route 不在本包范围。
+依赖 `@sxxw/theme` 的原生 ArkUI P0/P1 通用控件 HAR，并提供 `SxxwLiquidGlassTabBar` 主底栏。兼容/目标声明保持 API 12；使用 SDK API 26 编译，不据此声明最低版本、真机、所有输入法或读屏已通过。P1 的当前结果单独记录于 [P1 验收记录](../../P1_VALIDATION.md)；交易组件、Toast/a_toast 与 route 不在本轮范围。
 
 ## 接入
 
@@ -54,6 +54,50 @@ Checkbox / Switch 保留真实原生选择节点与语义，以本库绘制层�
 
 没有自动业务请求、校验、钱包或账户文案，也不依赖 route。组件构建或绑定弹层不会自动执行页面导航。
 
+## P1 扩展通用控件
+
+P1 继续从当前作用域消费同一 theme，不添加 token 或平行样式系统。
+
+| 能力 | 公开入口与关键契约 |
+| --- | --- |
+| Radio | `SxxwRadioGroup`；稳定 `SxxwElementOption`、120ms easeOut选择标记、选择/重选、方向键/Home/End、跳过禁用项、RTL；空列表不创建选项，失配值不选首项 |
+| 三态 Checkbox | `SxxwMixedCheckbox` + `SxxwCheckState`；unchecked→checked→mixed→unchecked，保留 P0 Bool API；实际裁短勾线与横线、240/220ms/弹跳和120ms角色颜色 |
+| Slider | `SxxwSlider` + `SxxwSliderConfiguration(min,max,step?)`；有限有序范围和有限跨度，值clamp，网格包含max、等距向大；start/change/end/cancel独立，程序更新静默 |
+| 单日 / 日期区间 | `SxxwDatePicker` / `SxxwDateRangePicker`；`SxxwCivilDate` / `SxxwCivilDateRange` / `SxxwDateRangeDraft`，草稿与确认分离，取消保留已提交值，类型化禁用日与范围边界 |
+| Popup / Popover / Tooltip | `SxxwPopover` / `SxxwTooltip` + 局部 `SxxwPresentationSession`；原生锚定/焦点/Back，内容Builder，直接显示/隐藏，普通Popup不套Menu动画 |
+| Progress | `SxxwDeterminateProgress`；线形默认，可选Circular，有限值clamp0…1、undefined不定，确定值160ms；减少动画保留静态等待形，不推断完成事件 |
+| Count / Dot Badge | `SxxwCountBadge` / `SxxwDotBadge`；整数非负count、cap默认99、零默认隐藏、显式showZero；Dot要求可读label |
+| Input 组合 | `SxxwNumberInput` 数字串、`SxxwInputPair` 独立240/96输入与8间隔、`SxxwInputAction` 局部动作；宿主保有值、controller和动作 |
+
+局部`@Builder`创建的节点归当前页管理时，使用本页`@State`接收同一controller的theme，并在本页生命周期订阅/注销；Scope继续负责WithTheme。不能假设另一个View的`@Prop`代理自动为本页登记观察依赖。完整接入见catalog的`ElementsP1.ets`，换肤不重建key或输入。
+
+数字串的分组符属于展示：光标紧跟分组符时首次退格只跨到符号前，规范值与宿主事件保持；再次退格由原生编辑器删除前一数字。实现使用API12删除及pre-IME钩子，组合态不提前格式化。最终46项模型、HAR/HAP和三项原生回归的证据单列于[P1 验收记录](../../P1_VALIDATION.md)，不从旧20图/15动效推断新产物已全量重跑。
+
+```ts
+// 宿主状态：@State date: SxxwCivilDate | undefined;
+// 本页观察状态：@State previewTheme: SxxwTheme = this.controller.theme;
+// 宿主资源：private dateSession = new SxxwPresentationSession();
+SxxwDatePicker({ theme: this.previewTheme, value: this.date,
+  initialMonth: new SxxwCivilDate(2026, 12, 1),
+  constraints: new SxxwDateConstraints(new SxxwCivilDate(2026, 12, 1),
+    new SxxwCivilDate(2027, 1, 31), [new SxxwCivilDate(2026, 12, 10)]),
+  session: this.dateSession, label: '日期', confirmLabel: '确认', cancelLabel: '取消',
+  onDraftChange: (draft: SxxwCivilDate): void => { this.preview = draft.key; },
+  onConfirm: (date: SxxwCivilDate): void => { this.date = date; } })
+```
+
+日期仅使用公历年/月/日，支持1…9999，不经JS Date或UTC转换。先选更早的第二日会重设起点；跨禁用日、旧起点被约束禁用时也重设为此次合法日，不交换两端或自动提交。范围内部检查显式禁用集合，不逐天遍历整个域。外部值更新重置草稿，同值换肤与文案刷新保留草稿；约束失效保留原值但禁用确认。日期trigger圆角固定4；面板明/暗圆角6/8、宽268，160ms easeOut淡入/上移4/scale .96→1，120ms easeIn反向退出，确认回调等实际退场后交付；同步closed重开不会覆盖上一轮已锁定结果。
+
+Popup原生层负责首选方向与翻转，库在API12路径通过实际`UIContext.getWindowName()`找到当前ownerWindow，监听本窗口的安全区、尺寸和固定软键盘高度；按实测内容几何限制Scroll并补偿offset，保留12vp视口边距。缓存的原生Popup内容通过稳定`@Observed`/`@ObjectLink`对象消费最新主题、草稿、动效和可用视口，关闭卸载解除本实例监听。库不调用进程getLastWindow、不更改宿主全局键盘模式，也未引入API15的keyboardAvoidMode；固定键盘造成气泡沿箭头方向大幅平移、箭头已不能指向锚点时，保留原content/editor并隐藏箭头；未平移的普通弹出仍按首选方向显示。浮动键盘、2in1等额外形态需另验。
+
+原生Popup按内容自然测量；包含百分比Input的表单须由宿主给出首选有限宽，不能假设松约束下的`100%`就是气泡内宽。内容context提供可选只读`maxContentWidth`，由库按`min(publicMaxWidth,扣除12vp边距的窗口可用宽)−2×contentPadding`计算并截到非负。示例表单取`min(256,maxContentWidth)`，随窄视口收缩；普通短文本Tooltip继续自然测量，不统一撑成280宽。实例Builder传递使用词法箭头保留宿主this，全局纯context模板可直接传递。
+
+可选 `onDraftChange` 只报告用户实际改变的不可变日期/起止快照；程序同步、重开、主题和约束刷新不冒充用户草稿事件。区间回调可携带仅有start的未完成草稿，和 `onConfirm` 完成范围明确分离。回调在内部草稿赋值后执行，允许宿主预览、换肤或更新约束，返回后不再次覆盖宿主状态。
+
+Slider 相邻网格包含最后不足step的一段，因此0/3/6/9/10上减小10得到9。手势start读取宿主初始规范值，change/end/cancel为请求值；同手势相同请求不重复change，pointerCancel只发cancel、不发end，禁用/失活/卸载静默清理。API12原生Slider保留其百分比角色，以额外可读文本提供真实业务域的值/min/max；没有将normalized百分比伪装成业务域原生AX值。辅助与键盘离散调整按相邻业务网格处理。三态在API12使用可本地化状态文字，未用布尔checked谎报mixed；真实读屏行为仍需独立验证。
+
+数字输入的宿主规范串使用`.`、无分组，不转Double/金额，保留`-`、`.`、`-.`和小数末尾零。分隔符必须是不同的单个非代理UTF16码元，不能是数字或负号。活动marked/composing期间保留原文本和选区；提交时先按输入原先显示的分隔符解析，再按最新格式显示，双端/反向选区分别映射。原生API12的预编辑元数据由P0 Input可选`onEditingChange`传递；原有`onValueChange`时序和次数不改变。模型覆盖不等于真实拼音输入法验收。输入对宽窄更新保持同一Flex及两个TextInput，窄时保留240/96首选宽度（各自最多容器宽）整项换行，不把两个输入都拉满。
+
 ## 样式与原生适配
 
 颜色/语义/组件角色、文字档位、间距和圆角复用现有 theme，不新增平行色板。`SxxwElementStyle` 的显式颜色、字体、padding、radius 优先于主题。原生宿主仍可使用 ArkUI 外层布局修饰符。
@@ -84,7 +128,7 @@ SkeletonView 始终挂载内容，loading 从开始即禁用交互并排除其�
 | ChoiceSheet | Material对应250ms入/200ms出，纵向位移cubic(0,0,.2,1)，scrim随route ease，不新增面板淡入。 |
 | Menu | 真实 `bindMenu` / Menu / MenuItem 保留原生锚定、焦点与长列表滚动；可控内容300ms容器与错开单项渐入，unit=1/(n+1.5)。API12不能拦截原生菜单退出，外壳进退场及退出时长沿用系统；未称完整迁移Flutter300ms反向interval。减少动画立即停止内容层插值，系统外壳仍由OS控制。 |
 
-2026-12-02 已用 CLI26/SDK26 实际构建 elements HAR、默认 catalog HAP 与独立 native26 HAP，17项纯逻辑测试通过。API26 phone 模拟器按不可变HAP分层完成10类P0×normal/reverse/reduce的原生几何/颜色/透明度检查；旧Skeleton/Tab记录中不足的扫光/颜色证明已被新clock/标签定向取证替代。新增global组合标签、选项更新/删除/清空、Skeleton子scope、7组玻璃触摸/受控/RTL检查，以及先看到spring实际位移再中断的原生帧检查通过。独立API26预览已验证真实浮动留白、标准外壳切换、暗色标题/卡片像素与缓存Scroll节点保留。最终默认HAP另外定向重跑Input/Secure/Segmented三组：中文输入两次换肤保持同一原生节点/焦点，安全显隐保持同一节点与3→3→3部分选区，分段选择/重选、禁用和同ID选项更新通过。各HAP覆盖范围和SHA分别记录，不能把分层结果称最终HAP重跑全部历史用例；详见[本轮验证记录](../../../docs/elements-validation.md)。Card / Badge / Divider 无参考独立动画，不新增装饰动画；品牌 loader、交易组件、其它P1与route不纳入本轮。
+2026-12-02 P0 已用 CLI26/SDK26 实际构建 elements HAR、默认 catalog HAP 与独立 native26 HAP，17项纯逻辑测试通过。API26 phone 模拟器按不可变HAP分层完成10类P0×normal/reverse/reduce的原生几何/颜色/透明度检查；旧Skeleton/Tab记录中不足的扫光/颜色证明已被新clock/标签定向取证替代。新增global组合标签、选项更新/删除/清空、Skeleton子scope、7组玻璃触摸/受控/RTL检查，以及先看到spring实际位移再中断的原生帧检查通过。独立API26预览已验证真实浮动留白、标准外壳切换、暗色标题/卡片像素与缓存Scroll节点保留。最终P0默认HAP另外定向重跑Input/Secure/Segmented三组：中文输入两次换肤保持同一原生节点/焦点，安全显隐保持同一节点与3→3→3部分选区，分段选择/重选、禁用和同ID选项更新通过。各HAP覆盖范围和SHA分别记录，不能把分层结果称最终HAP重跑全部历史用例；详见[P0验证记录](../../../docs/elements-validation.md)。Card / Badge / Divider 无参考独立动画，不新增装饰动画。P1使用新的分组和HAP证据，不继承历史通过标签。
 
 ## 标签栏与玻璃主底栏
 
@@ -143,6 +187,10 @@ node scripts/build-native.mjs catalog
 node tests/run-elements-tests.mjs
 ```
 
+P1设备入口为 `python3 tests/run-native-p1.py`，参数同上，可用`--checks selection,slider,date,range,popovers,progress-badges,input,motion,gallery`按影响选择；`date-theme`可定向核对草稿触发的实际面板/触发器/文字颜色、节点身份和单次草稿事件。示例可由P0目录的“P1 扩展通用控件”进入，或首次启动Ability传 `--ps example elements-p1`；已运行实例先force-stop当前示例bundle。它保存本次HAP/测试源码SHA、真实uitest树/PNG和有界FrameNode呈现帧，不向SDK增加诊断属性。
+
+最终删除与程序打开定向入口为 `--checks input-backspace,slider-endpoint,popover-unavailable`。每批显式指定本任务target、对应HAP与全新产物目录；不要把旧build目录产物或旧summary当作当前源码的新执行结果。
+
 可在已启动、解锁的专用模拟器运行可复现的原生测试（使用新产物目录）：
 
 ```sh
@@ -156,7 +204,7 @@ python3 tests/run-native-elements.py \
 
 原始交互脚本通过真实 HDC/uitest 输入、点击、系统 Back、布局与 PNG 检查；`--checks` 可定向重跑发生变化的组。它要求明确目标、逐命令超时和全新目录，保存 HAP SHA、原生运行 API 与命令记录，不读取旧 JSON 作为通过条件。
 
-第一项是真实 elements HAR，第二项是消费两个 HAR 的 catalog HAP；Node 执行实际 `ElementModels.ets` 的9项选项/结果逻辑、2项纯动效数学与6项glass数学测试，不编译 ArkUI、不代替原生 UI。测试涵盖重复 ID、空/禁用菜单、原始结果数据、关闭竞争、通知重入与订阅异常、closing/卸载结果锁定与过期epoch。Hypium 及 API 12/真机运行未由这些结果证明。
+第一项是真实 elements HAR，第二项是消费两个 HAR 的 catalog HAP；Node 执行实际选项/结果模型、纯动效数学、glass数学与P1模型。Calendar草稿测试从生产文件提取原类，仅为未使用的theme默认字段使用空类适配，覆盖用户事件和关闭重开逻辑，不验证`@Observed`刷新或Popup渲染。所有Node检查都不编译ArkUI、不代替原生UI；Hypium及API12/真机运行未由这些结果证明。
 
 ### 动效迁移前的 P0 原生基线（2026-12-01）
 

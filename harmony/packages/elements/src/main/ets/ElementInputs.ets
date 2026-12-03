@@ -5,6 +5,7 @@ import { SxxwIconButton } from './ElementActions';
 import { SxxwElementStyle, elementWeight, elementColor, elementInputRadius, elementRole } from './ElementStyle';
 import { SxxwMotion, SxxwMotionColor } from './ElementMotion';
 import { motionLerp, motionStandard } from './ElementMotionMath';
+import { SxxwTextEdit } from './ElementP1Models';
 
 class SxxwInputFrameTask extends FrameCallback {
   private action: (() => void) | undefined;
@@ -42,6 +43,11 @@ export struct SxxwInput {
   textController: TextInputController = new TextInputController();
   onSelectionChange: (start: number, end: number) => void = (_start: number, _end: number): void => {};
   onValueChange: (text: string) => void = (_text: string): void => {};
+  /** Optional metadata hook; boolean/text P0 callbacks keep their existing behavior. */
+  onEditingChange: (editing: SxxwTextEdit) => void = (_editing: SxxwTextEdit): void => {};
+  onBeforeTextDelete: (value: DeleteValue) => boolean = (_value: DeleteValue): boolean => true;
+  onBeforeTextKey: (event: KeyEvent) => boolean = (_event: KeyEvent): boolean => false;
+  onFocusChange: (focused: boolean) => void = (_focused: boolean): void => {};
   onSubmitValue: (text: string) => void = (_text: string): void => {};
   onClear: () => void = (): void => {};
   onVisibilityChange: (visible: boolean) => void = (_visible: boolean): void => {};
@@ -148,16 +154,24 @@ export struct SxxwInput {
             .type(this.isSecure ? InputType.Password : InputType.Normal)
             .showPasswordIcon(false).showPassword(this.passwordVisible).enterKeyType(this.submitKey)
             .enabled(!this.isDisabled).accessibilityText(this.label.length > 0 ? this.label : this.placeholder)
-            .onFocus((): void => { this.inputFocused = true; this.updateDecoration(); })
-            .onBlur((): void => { this.inputFocused = false; this.clearHovered = false; this.selectionRequest++; this.updateDecoration(); })
-            .onChange((text: string): void => { if (this.editable() && text !== this.value) { this.selectionRequest++; this.onValueChange(text); } })
+            .onFocus((): void => { this.inputFocused = true; this.updateDecoration(); this.onFocusChange(true); })
+            .onBlur((): void => { this.inputFocused = false; this.clearHovered = false; this.selectionRequest++; this.updateDecoration(); this.onFocusChange(false); })
+            .onKeyPreIme((event: KeyEvent): boolean => this.editable() && this.onBeforeTextKey(event))
+            .onWillDelete((value: DeleteValue): boolean => !this.editable() || this.onBeforeTextDelete(value))
+            .onChange((text: string, preview?: PreviewText): void => {
+              if (!this.editable()) { return; }
+              this.onEditingChange(new SxxwTextEdit(text, this.selectionStart, this.selectionEnd,
+                preview !== undefined && preview.value.length > 0 ? preview.offset : -1,
+                preview !== undefined && preview.value.length > 0 ? preview.offset + preview.value.length : -1));
+              if (text !== this.value) { this.selectionRequest++; this.onValueChange(text); }
+            })
             .onTextSelectionChange((start: number, end: number): void => { this.selectionStart = start; this.selectionEnd = end; this.onSelectionChange(start, end); })
             .onSubmit((_key: EnterKeyType): void => { if (this.editable()) { this.onSubmitValue(this.value); } })
         }
         if (this.clearable && this.inputFocused && this.value.length > 0 && this.editable()) {
           SxxwIconButton({ theme: this.theme, icon: SxxwElementIconKind.Clear, iconSize: 14, visualHeight: 28, visualWidth: 48,
             label: this.clearLabel, preserveInputFocus: true, foreground: this.presentedClear, animateForeground: false, reduceMotion: this.reduceMotion,
-            onAction: (): void => { if (this.editable() && this.value.length > 0) { this.clearHovered = false; this.updateDecoration(); this.onValueChange(''); this.onClear(); } } })
+            onAction: (): void => { if (this.editable() && this.value.length > 0) { this.clearHovered = false; this.updateDecoration(); this.onEditingChange(new SxxwTextEdit('', 0, 0)); this.onValueChange(''); this.onClear(); } } })
             .onHover((hover: boolean): void => { this.clearHovered = hover; this.updateDecoration(); })
         }
         if (this.suffix.length > 0) {

@@ -554,6 +554,8 @@ struct Elements {
           .fontSize(14).lineHeight(22.4).fontColor($$.theme.color(SxxwColorToken.contentSecondary).toRGBA())
       }.alignItems(HorizontalAlign.Start).width('100%')
       if (this.category.length === 0) {
+        SxxwButton({ theme: $$.theme, label: 'P1 扩展通用控件', variant: SxxwButtonVariant.Tonal,
+          onAction: (): void => { this.getUIContext().getRouter().pushUrl({ url: 'pages/ElementsP1' }); } }).width('100%').id('open-elements-p1')
         Column({ space: 8 }) {
           ForEach(this.components, (component: SxxwElementOption) => {
             Button(component.label, { type: ButtonType.Normal }).width('100%').constraintSize({ minHeight: 56 })

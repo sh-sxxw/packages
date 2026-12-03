@@ -1,6 +1,7 @@
 {
   "src": [
     "pages/Index",
-    "pages/Elements"
+    "pages/Elements",
+    "pages/ElementsP1"
   ]
 }

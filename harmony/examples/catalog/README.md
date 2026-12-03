@@ -1,6 +1,6 @@
 # HarmonyOS Theme Catalog
 
-ArkUI 原生 HAP 示例，通过本仓相对路径依赖 `@sxxw/theme` 与 `@sxxw/elements` HAR。Theme 目录保留现有功能；入口“Elements 通用控件”打开 P0 组件目录与独立预览，展示可操作的状态、主题和取消行为。交易组件、其它P1 与 route 暂不实现。
+ArkUI 原生 HAP 示例，通过本仓相对路径依赖 `@sxxw/theme` 与 `@sxxw/elements` HAR。入口“Elements 通用控件”打开P0目录，再进入“P1 扩展通用控件”；独立预览提供真实状态、主题、受控接受/拒绝与取消操作。交易组件、Toast/a_toast与route暂不实现。
 
 ## 打开与运行
 
@@ -49,3 +49,27 @@ node scripts/build-native.mjs local-test
 通过“Elements 通用控件”进入20组P0与追加的玻璃主底栏目录，右上原生菜单切换组件，返回按钮回目录，外观按钮只作用于当前示例主题。预览采用标题/说明、分组预览卡片与下方caption；Button、Switch、Segmented、输入和弹层均提供实际可调交互。“动效”页提供原速、快速反转和中途减少动画；Skeleton组内与独立块均有实际扫光。玻璃页提供可滚动背景、受控接受/拒绝、RTL、活动/减少动画/透明效果与重排。API26系统材质使用 [独立预览](../native-glass-preview/README.md)，默认catalog仍为API12。
 
 骨架示例在切换时保留原内容实例；安全文本只在明确显示时可见，不打印旁路明文。`ElementsMotionProbe`仅为example取证：有界原生FrameNode几何/paint/opacity、原生触摸时间与monotonic采样，不进入SDK。生产SDK没有诊断customProperty。公开API、平台差异与测试入口见 [elements说明](../../packages/elements/README.md)。
+
+## P1 预览
+
+P1页使用本页`@State previewTheme`订阅其已有的`SxxwThemeController`，并在卸载时注销；Scope继续负责原有WithTheme。局部`@Builder`的节点归当前页面管理，不把另一View的`@Prop`代理当作本页状态订阅，也不靠重建key刷新主题。普通inline箭头原样传递已有上下文；真正`@Builder`之间需要引用传参时才由对象字面量触发编译器代理，二者不能混用。
+
+独立P1目录提供Radio、三态Checkbox、Slider、单日日期、日期区间、Popover、Tooltip、Progress、Count/Dot、Input组合十组。所有组保留明暗切换、禁用、减少动画和宿主接受请求开关。日期页可先点“下一次草稿时换肤”，再实际选择一天：只发草稿预览，面板和未提交选择随主题更新；确认后才修改已提交值。“确认后立即重开一次”检查局部session关闭通知中的重入，不把旧轮结果交给新草稿。输入页可切窄宽度，观察两项保持原文本和原生编辑节点，按240/96首选宽度换行。
+
+首次启动可直接指定P1入口（仅作用于这个example Ability）：
+
+```sh
+"$HDC" -t "$TARGET" shell aa force-stop site.sxxw.themecatalog
+"$HDC" -t "$TARGET" shell aa start -b site.sxxw.themecatalog -a ThemeCatalogAbility --ps example elements-p1
+python3 tests/run-native-p1.py --hdc "$HDC" --target "$TARGET" \
+  --hap examples/catalog/build/default/outputs/default/catalog-default-unsigned.hap \
+  --artifacts /tmp/sxxw-elements-p1-new
+```
+
+从`harmony/`目录执行测试；`--checks`可选实际受影响分组，要求全新产物目录。Date/Range帧先用API12的`UIContext.getFilteredInspectorTree(['id'])`解析当前窗口真实Popup之Scroll ID，再用`getFrameNodeByUniqueId`只采该面板的geometry/opacity/paint；不会把页面根下其它节点变化当作Popup动效。Inspector结构只用于定位，不将整树写入帧记录。模型、HAR/HAP、真实原生交互/呈现帧分别验收，当前状态见 [P1 验收记录](../../P1_VALIDATION.md)。截图或Node中组合区间测试不等于已验证真实中文拼音预编辑、实体键盘或读屏。
+
+2026-12-03 P1按CLI26 / API26 ARM64 phone模拟器分层验收。最终合并源模型46/46（Node，非ArkUI）、HAR/HAP构建通过；最终HAP `595aaa56…11177` 的三项原生检查保护分组符两次实际退格（同编辑器、规范1345.60、一次事件）、Slider精确端点和禁用Popover结算/启用重开/Back。当前84项构建/测试源与冻结构建副本逐字节一致。最终产物位于鸿蒙 P1 验收记录列出的冻结目录，工作区build目录仍是旧产物。
+
+此前40项模型、Radio/三态/Slider、日期草稿/确认/取消/关闭重入、数字输入/换肤/分隔符、局部动作、Progress/Badge及键盘避让Popup/Tooltip各有对应批次。五类控件15条normal/reverse/reduce动效采用9+5+1分批实际目标帧，20张十页明暗PNG已逐张查看中文和布局。它们绑定各自历史HAP，未在最终595aaa批次全部重跑。Date/Radio已绑定标准easeOut；旧采样空档失败保留，收尾Date/reduce要求80ms内两次真实帧达到终态并保持稳定。
+
+计时敏感路径在采样结束后才执行uitest dumpLayout；Date/Range发现Scroll后仅采其实际positionWithTransform/size/opacity，不逐帧序列化Inspector属性。发现阶段的Inspector开销不作为精确160/120ms曝光或性能基准。P1页只提供Light/Dark预览；本轮没有新增system模式、真实拼音预编辑/反向选区、物理键盘、读屏、API12运行或平板/2in1验收。窄输入对实测240/96vp和8vp换行间距、同节点/文本保留；这台phone初始卡片也已换行，没有把它当作宽行→窄行断点验证。完整分层SHA和失败边界以[P1 验收记录](../../P1_VALIDATION.md)为准。
