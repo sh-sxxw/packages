@@ -2,7 +2,7 @@
 
 Swift、Flutter、HarmonyOS 统一组件库。目标仓库：[sh-sxxw/packages](https://github.com/sh-sxxw/packages)。
 
-**当前提供 theme 与 elements P0 通用控件。** 三端参考 a_packages 的样式并复用同一 theme，Swift 由 UIKit 实现并提供 SwiftUI 封装；本轮已对齐对应动画及用户追加的 TabBar/玻璃主底栏，平台适配差异单独记录，其余 P1、交易组件和 route 暂不做。契约与实际覆盖见 [elements 接入](docs/elements-implementation.md) 和 [验证记录](docs/elements-validation.md)；既有 theme 见 [接入](docs/theme-implementation.md) 与 [验收记录](docs/theme-validation.md)。
+**当前提供 theme、elements P0 与 P1 通用控件。** 三端参考 a_packages 的样式和动画，复用同一 theme；Swift 由 UIKit 实现并提供 SwiftUI 封装。P0、TabBar/玻璃主底栏及十组[P1能力](docs/elements-p1.md)分别记录配方和适配差异，按SwiftUI、鸿蒙、Flutter顺序验证。实际结果与限制见[P1验证](docs/elements-p1-validation.md)及[P0验证](docs/elements-validation.md)；交易组件、Toast/a_toast 和 route 暂不做。既有theme见[接入](docs/theme-implementation.md)与[验收](docs/theme-validation.md)。
 
 ## 已确认范围
 
@@ -22,6 +22,7 @@ Swift、Flutter、HarmonyOS 统一组件库。目标仓库：[sh-sxxw/packages](
 | [theme 验证记录](docs/theme-validation.md) | 实际执行结果、工具链和未验证范围 |
 | [elements](docs/elements.md) | P0 通用控件范围、行为、状态、取消和无障碍 |
 | [elements 接入](docs/elements-implementation.md) / [验证](docs/elements-validation.md) | 本轮控件契约、各端入口、实际执行结果与剩余限制 |
+| [elements P1](docs/elements-p1.md) / [验证](docs/elements-p1-validation.md) | 选择、Slider、日期、Popover/Tooltip、进度/角标及输入扩展；最终与历史证据分层记录 |
 | [elements 动画迁移](docs/elements-motion.md) | 用户追加的 P0 控件动效、三端适配与验证要求 |
 | [标签栏与玻璃主底栏](docs/elements-navigation-alignment.md) | 本轮新增对齐范围、SwiftUI/鸿蒙优先顺序与 Flutter 可选玻璃扩展 |
 | [route](docs/route.md) | 导航操作、结果、原生适配与生命周期 |
@@ -42,7 +43,7 @@ SwiftUI 封装产品依赖对应 UIKit 产品；控件、主题解析与导航�
 
 - [Swift SDK](swift/README.md)：仓根 SPM，ThemeCore、ThemeUIKit、ThemeSwiftUI；本轮新增 ElementsUIKit 与 ElementsSwiftUI。
 - [Flutter SDK](flutter/packages/sxxw_theme/README.md)：`sxxw_theme`，ThemeExtension、Material 主题、作用域和可选存储。
-- [Flutter elements](flutter/packages/sxxw_elements/README.md)：`sxxw_elements`，P0 通用控件及组件级呈现。
+- [Flutter elements](flutter/packages/sxxw_elements/README.md)：`sxxw_elements`，P0/P1 通用控件及组件级呈现。
 - [Flutter 可选玻璃扩展](flutter/packages/sxxw_elements_glass/README.md)：复用 `ALiquidGlassTabBar` 配方，第三方 iOS plugin 的下限与 core 隔离。
 - [HarmonyOS SDK](harmony/README.md)：theme HAR、ArkUI 作用域和示例 HAP；构建支持状态按验证记录列出。
 - [统一 token](design/tokens/theme.json)：66 个基础颜色、112 个组件颜色角色、27 个通用语义颜色、133 个标量；组件颜色角色只是主题数据，不代表对应控件已实现。
@@ -79,4 +80,4 @@ Swift example 在系统无法映射中文时启用自带的 Noto Sans SC 回退�
 | HarmonyOS | [catalog](harmony/examples/catalog/README.md) | 原生 App 内的“Elements 通用控件”目录 |
 | HarmonyOS 可选对照 | [原生玻璃预览](harmony/examples/native-glass-preview/README.md) | 独立 API 26 系统 Tabs 材质；默认 catalog/HAR 仍声明 API 12 |
 
-每端包含原 P0 的 20 组能力，并追加用户指定的玻璃主底栏。各端适配差异见 [接入说明](docs/elements-implementation.md)，本轮实际构建、行为与原生验证见 [elements 验证](docs/elements-validation.md)。
+每端包含原P0的20组能力、玻璃主底栏及P1十组通用能力。Swift将数字输入与输入对分为独立页，共11个P1页；Flutter/鸿蒙以10组展示。接入见[平台入口](docs/elements-implementation.md)，实际构建、行为与原生覆盖分别见[P0](docs/elements-validation.md)、[P1验证](docs/elements-p1-validation.md)。

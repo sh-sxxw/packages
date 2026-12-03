@@ -4,7 +4,7 @@
 
 ## 当前阶段与阅读顺序
 
-当前提供 theme 与 elements P0 通用控件，已迁移对应动画，并按用户新增要求对齐 TabBar 标签与 ALiquidGlassTabBar 主底栏，范围见 [导航外观对齐](docs/elements-navigation-alignment.md)。本轮按 SwiftUI 封装、鸿蒙 UI、Flutter 顺序定向验收；Flutter 按明确授权复用 a_elements 相关代码。elements 复用现有 theme，实际覆盖及平台差异见 [验证记录](docs/elements-validation.md)。theme 专项检查已经结束，仅执行受影响的组件消费验证。Swift 统一用 UIKit 实现并提供 SwiftUI 封装；其余 P1、交易组件和 route 暂不实现。不得据完整目录方案创建未授权产品或启动发布。
+当前已提供 theme、elements P0、TabBar/ALiquidGlassTabBar及[P1通用控件](docs/elements-p1.md)，样式与动画对齐a_elements，平台差异明确记录。Swift维护UIKit单一实现与SwiftUI封装，鸿蒙UI优先，Flutter最后验收；参考复用保留来源与许可。复用现有theme/token，主题专项检查已结束，仅验证受影响消费路径。P0历史结果见[验证记录](docs/elements-validation.md)，P1最终合并源与历史图库/动效分别见[P1验证](docs/elements-p1-validation.md)。交易组件、Toast/a_toast和route暂不实现，不因完整规划创建其它未授权产品或启动发布。
 
 1. 先读 [需求](docs/requirements.md)，区分用户已确认范围、建议基线、待定事项。
 2. 读 [架构与拟议目录](docs/architecture.md)，再读实际命中的 [theme](docs/theme.md)、[elements](docs/elements.md) 或 [route](docs/route.md)。
@@ -24,7 +24,7 @@
 
 ## 兼容性与变更
 
-theme 与 elements P0 的声明版本、公开名称及实际验证范围见 [兼容性](docs/compatibility.md)；route 与 P1 仍为后续方案。不能把声明下限或技能示例当作该版本已运行通过。新增 API 按实际环境核对可用性；后续版本变化遵循用户要求和既有公开契约。
+theme与elements P0/P1的声明版本、公开名称及实际验证范围见[兼容性](docs/compatibility.md)；route仍为后续方案。不能把声明下限或技能示例当作该版本已运行通过；历史源证据也不能替代当前改动的验证。新增API按实际环境核对可用性，后续变更遵循用户要求和既有公开契约。
 
 保留工作区已有改动。公开 API 或默认行为变化时，同步受影响的模块规范、接入说明、示例、CHANGELOG 和必要行为测试；按影响更新，不建立没有实际职责的抽象或占位工程。
 

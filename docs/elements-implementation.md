@@ -1,6 +1,6 @@
 # elements P0 实现与接入
 
-状态：P0 通用控件、用户追加的[对应动画迁移](elements-motion.md)与[TabBar/玻璃主底栏对齐](elements-navigation-alignment.md)已落地，并完成本轮定向验证。先验 SwiftUI 封装与鸿蒙 UI，最后验 Flutter；其余 P1、交易组件和 route 暂不做。能力契约见 [elements](elements.md)，实际测试、原生运行和未验证范围见 [验证记录](elements-validation.md)；本文不以目录或 API 名称代替验收证明。
+状态：P0通用控件、[对应动画](elements-motion.md)与[TabBar/玻璃主底栏](elements-navigation-alignment.md)已落地并定向验证。2026-12-03追加的P1已按[独立契约](elements-p1.md)实现，SwiftUI/鸿蒙优先、Flutter最后；本页保留P0接入，P1 API见下方平台入口，实际结果见[P1验证](elements-p1-validation.md)。交易组件和route暂不做。[P0验证](elements-validation.md)保留历史范围，不以目录或API名称代替验收。
 
 ## 包与所有权
 
@@ -83,7 +83,7 @@ SkeletonView 与参考卸载模式不同：保留原内容实例，loading 时�
 
 ## 当前边界
 
-本轮不实现 RadioGroup、混合态 Checkbox、Slider、Date/DateRange、Popup/Popover、确定或线形 Progress、计数/dot Badge、复杂 Input 组合、独立 Tooltip、Toast/Push；这些保留 P1 或后续状态。不存在交易组件或 route 占位模块。许可证与分发决策不因本轮实现改变，不自动提交、推送或发布包。
+P0 批次未实现的 RadioGroup、混合态 Checkbox、Slider、Date/DateRange、Popup/Popover、确定或线形 Progress、计数/dot Badge、数字串/Pair/局部输入动作、Tooltip 已由后续 P1 指令纳入，见[P1](elements-p1.md)及[P1 验证](elements-p1-validation.md)。Toast/Push 仍不在当前范围。不存在交易组件或 route 占位模块。许可证与分发决策不因本轮实现改变，不自动提交、推送或发布包。
 
 ## example 的交互、布局与样式
 

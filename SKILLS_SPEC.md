@@ -1,6 +1,6 @@
 # packages 技能接入 SPEC
 
-核实日期：2026-12-01。当前提供 elements P0 通用控件并复用已验收的 theme；本轮对应动画与用户新增的 TabBar/ALiquidGlassTabBar 已对齐，按 SwiftUI 封装、鸿蒙 UI、Flutter 顺序完成所列定向验收，实际边界见验证文档。其余 P1、交易组件和 route 暂不实现。读取本文件本身不启动设备或发布任务。
+技能索引核实日期：2026-12-01；阶段更新：2026-12-03。P0、导航外观与[P1通用控件](docs/elements-p1.md)已有实现，复用现有theme，按SwiftUI封装、鸿蒙UI、Flutter顺序验证。P1最终源与历史分批证据见[验证记录](docs/elements-p1-validation.md)。交易组件、Toast/a_toast和route暂不实现。读取本文件本身不启动设备或发布任务。
 
 ## 使用方式
 

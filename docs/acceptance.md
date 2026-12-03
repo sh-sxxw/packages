@@ -1,17 +1,17 @@
 # 验收与证据要求
 
-当前提供 theme 与 elements P0。下列是通用验收要求，不是全部已通过的结果；elements 的实际状态见 [验证记录](elements-validation.md)。theme 专项检查已结束，保留其 [验收记录](theme-validation.md)；P1、交易组件和 route 暂不实现。执行时按 [兼容矩阵](compatibility.md) 和实际影响选择最小必要范围，证据以当次输出为准。
+当前提供theme与elements P0/P1。下列是通用验收要求，不代表全部已通过；实际结果分别见[P0验证](elements-validation.md)、[P1契约](elements-p1.md)与[P1验证](elements-p1-validation.md)。theme专项检查已结束，保留其[验收记录](theme-validation.md)；交易组件和route暂不实现。按[兼容矩阵](compatibility.md)与实际影响选择必要范围，证据以当次输出为准。
 
 ## 文档阶段
 
 | 检查 | 判定要求 |
 | --- | --- |
-| 范围 | 需求、README、AGENTS 一致记录 UIKit 单一实现与 SwiftUI 封装、现有 theme / elements P0 及实际覆盖，P1/交易组件/route 暂不实现 |
+| 范围 | 需求、README、AGENTS 一致记录 UIKit 单一实现与 SwiftUI 封装、现有 theme / elements P0/P1 及各自实际覆盖，交易组件/route 暂不实现 |
 | 决策状态 | 用户已确认、建议基线、待定、后续分开；拟议路径不描述为已有产物 |
 | 链接 | 仓内 Markdown 目标存在；本机技能路径可读；不将未创建工程路径做成文件链接 |
 | 依赖 | elements 指向 theme；route 独立。当前 Swift 五个产品、Flutter theme/elements 两基础包与可选 glass 扩展、鸿蒙两个 HAR 与未来 route 规划分别标明 |
 | 参考 | 来源快照、真实导出、新增建议、文档/源码差异和许可事实可追溯 |
-| 边界 | theme 与 elements P0 的源码、清单和示例有对应说明；P1/交易组件/route 无占位产品，不预写发布结果 |
+| 边界 | theme 与 elements P0/P1 的源码、清单和示例有对应说明；P1 扩展现有 elements 产品，交易组件/route 无占位产品，不预写发布结果 |
 | 文本 | 检查变更空白、合并标记、占位内容和被删除旧项目的路由入口 |
 
 已跟踪变更执行 `git diff --check`。空仓库/新建文档还需要逐文件检查，例如 `git diff --no-index --check /dev/null <新文件>`，避免只检查已跟踪差异而漏掉全部新文档。no-index 比较有差异时可能返回 1，需结合检查诊断判定；本机核实无空白问题的新文件返回 1 且无诊断，带行尾空白的校验样本返回 3 并报告问题。不能把所有非零码都当作空白失败，也不能无条件忽略错误。相对链接与结构核对可用一次性检查，不为文档维护建立应用测试或全量构建。
@@ -41,7 +41,7 @@ HAR 构建不等于 HAP 安装成功；`assembleApp` 不能替代对应 HAR 检�
 - 验证每个组件实际支持的状态，而不是给所有控件机械套用同一套状态。
 - 外部值更新不伪造用户事件；禁用/loading、选择/重选、取消/确认分别验证。
 - 中文组合输入、显隐切换、光标、错误提示、controller 所有权和释放正确。
-- 后续纳入 Slider/日期等 P1 时，另外验证值域、步进、结束事件、日期有效性/边界/取消和纯日期语义；不列为当前 P0 已交付能力。
+- 本轮 P1 必须验证 Slider 端点/步进/start-change-end-cancel/受控拒绝、纯日期合法性/闰年/禁用区间/草稿确认取消，以及数字串 composing/选区；不把这些新能力算作 P0 历史通过。
 - 骨架点击/焦点/语义隔离、减少动画、内容切换和状态保存方式明确。
 - 弹层定位、键盘/安全区/边缘避让、锚点卸载、焦点恢复和结果一次性结算正确。
 

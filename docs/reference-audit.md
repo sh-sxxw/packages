@@ -80,8 +80,19 @@ Swift 的主题解析由 UIKit 层维护，SwiftUI 接入同一实例；本轮 e
 
 本轮明确适配差异：移动触控热区与紧凑视觉独立；字体继承宿主 theme，不照搬 Segmented 的固定 Inter 栈；空选择列表有效收起，缺失值不选首项，重复值在 release 也拒绝；SkeletonView 保留原内容实例并隔离 loading 中的交互/语义，与参考卸载内容的行为不同。Swift/Flutter 保留泛型值，ArkUI 使用稳定 ID 与完整选项数据，不跨 @Prop 边界承诺对象引用身份。这些是本库契约，不宣称参考实现已有同样保证。
 
-Divider 与独立不定 Progress 是本库新增的通用封装，Empty/StateView 去除钱包语义。Date/DateRange、Slider、Popover、混合态和计数角标仍留 P1；订单簿、MagicCube、Toast/Push 以及路由样例不进入本轮。液态玻璃主底栏已由后续明确指令纳入，具体契约见[导航外观对齐](elements-navigation-alignment.md)，实际覆盖以 [elements 验证记录](elements-validation.md) 为准。
+Divider 与独立不定 Progress 是本库新增的通用封装，Empty/StateView 去除钱包语义。Date/DateRange、Slider、Popover、混合态和计数角标在该 P0 批次未纳入，现由用户于 2026-12-03 授权 [P1](elements-p1.md)继续实施；订单簿、MagicCube、Toast/Push 以及路由样例不进入本轮。液态玻璃主底栏已由后续明确指令纳入，具体契约见[导航外观对齐](elements-navigation-alignment.md)，实际覆盖以 [elements 验证记录](elements-validation.md) 为准。
 
 用户随后明确要求迁移各控件对应动画。已继续核对同一快照的 Checkbox、Switch、Segmented、Input、TabBar、Skeleton 和实际弹层调用入口，配方见[动画迁移](elements-motion.md)。居中确认弹窗、通用贴底面板、选项 Sheet 分别使用其实际入口的不同配方，不统一套用同一种动画。继承 Material 默认的部分另核对本机 Flutter primary SDK；这是来源与实现依据，新增动画是否通过以本库当次测试为准。
 
 玻璃主底栏的来源为 `a_elements/lib/src/navigation/liquid_glass_tab_bar.dart` 和 `liquid_glass_widgets 1.17.2`。只有第三方包为 MIT（Sebastian Degenaar），不把其许可扩大到 a_elements 的 proprietary 封装。核对该版本底栏实现确认：magnification 1.15 是按按压强度与指示器邻近程度缩放内容，不是背景镜头采样倍率。参考文档中的历史 GPU benchmark 属于其原工程，不作为本库性能证据。
+
+## P1 通用控件参考增量（2026-12-03）
+
+快照仍为 `3c256f1dc2d470e3b9d7fe788f2d295528708e25`，只读核对 `a_elements/lib/src/data_entry/` 与 `feedback/popup/` 的实际源码。完整选定契约见 [P1](elements-p1.md)，本段不代表已验收。
+
+- `compact_checkbox.dart:120–128` 的实际循环为 false→true→mixed→false；本库新三态遵循该循环，P0 Bool 接口保持。
+- `slider/slider.dart` 的视觉和运动可参考，但其 defaultValue/0…100 非受控入口与 `percent_slider.dart` 的受控0…1/四等分不同。本库采用通用 min/max/value/step 和独立 start/change/end/cancel，剔除业务比例。
+- `date_range_picker` 触发器/面板为160/120ms和268宽等配方；参考第二个有效端点即回调关闭，DateTime还能归一化非法日。本库严格 CivilDate、草稿确认/取消、禁用日期集合是增强契约，不冒称原行为。
+- `a_popup.dart` 直接 portal show/hide，未提供自己的300ms动画。Info/Segment复用同一定位层；Tooltip是组合能力而非独立导出。
+- `input_number_format.dart` 分离规范串与显示串，保留组合输入及编辑草稿，按规范字符数映射选区；不计算金额、精度、余额或上下限。Input Pair参考240+8+96宽度和窄宽换行。
+- Radio、单日DatePicker、确定/线形Progress、Count/Dot Badge没有独立同名参考；继续复用本库theme并注明新增。参考状态ABadge不重命名为计数角标。Toast/a_toast、交易与route均不迁移。

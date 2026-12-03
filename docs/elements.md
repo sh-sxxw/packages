@@ -1,6 +1,6 @@
 # elements 需求与控件能力
 
-**已确认本轮实现 P0 通用控件**，复用现有 theme；Swift 以 UIKit 为单一控件实现，SwiftUI 通过封装接入。用户随后指定 TabBar 标签动画与 ALiquidGlassTabBar 主底栏对齐，优先 SwiftUI 和鸿蒙 UI，详见[新增导航外观范围](elements-navigation-alignment.md)；其余 P1、交易和品牌专项留作后续。本文定义能力及行为契约，实际 API、完成状态和运行覆盖分别见 [接入](elements-implementation.md) 与 [验证](elements-validation.md)，不以需求清单代替交付证据。总范围见[需求](requirements.md)，包关系与拟议目录见[架构](architecture.md)。
+elements 已实现 P0 与 [P1 通用控件](elements-p1.md)，两批均复用现有 theme。Swift 以 UIKit 为单一控件实现，SwiftUI 通过封装接入。TabBar 标签动画与 ALiquidGlassTabBar 主底栏的对齐见[导航外观范围](elements-navigation-alignment.md)，交易和品牌专项留作后续。实际 API 与运行覆盖见 [接入](elements-implementation.md)、[P0 验证](elements-validation.md)及 [P1 验证](elements-p1-validation.md)。总范围见[需求](requirements.md)，包关系与拟议目录见[架构](architecture.md)。
 
 ## 职责与依赖
 
@@ -18,11 +18,11 @@ elements 提供可组合的控件、容器和组件级反馈，消费 [theme](th
 - **需通用化**：有实现可参考，但需去除领域语义、特定品牌、默认业务文案，或重新确定状态契约。
 - **新增建议**：参考库没有独立公开控件或对应能力；不得写成已经实现或原样复用。
 
-本轮先交付 P0 的 20 组能力；P1 后续再决定。每项已交付能力均须有可运行示例与相应行为、布局、交互验证；不以增加类型名、静态截图或空壳示例作为交付。
+P0的20组能力已交付；[P1](elements-p1.md)十组能力及example已有实现，实际覆盖见[P1验证](elements-p1-validation.md)，不把P0结果扩写为P1验收。每项能力须有可操作示例及相应行为、布局、交互验证，不以类型名或静态截图代替。
 
 ## 本轮实现范围：P0
 
-| 能力 | 参考情况 | 建议范围 | 核心行为与边界 |
+| 能力 | 参考情况 | 本轮范围 | 核心行为与边界 |
 | --- | --- | --- | --- |
 | Button | 实有参考：`AButton` | filled、tonal、outlined、text；图标加文字；尺寸配方；loading | loading/disabled 不触发操作；加载不改变内容占位与无障碍名称；业务请求和失败恢复归宿主 |
 | IconButton | 实有参考：`AIconButton` | 图标操作、tooltip、语义名称、禁用态 | 纯图标必须有可读名称；图标视觉尺寸与点击热区独立配置 |
@@ -45,7 +45,7 @@ elements 提供可组合的控件、容器和组件级反馈，消费 [theme](th
 | TabBar | 实有参考：`ATabBar/ATabOption` | 滚动/等宽、下划线、受控选中、重选事件 | 空列表收起；缺失值不自动选择首项；变更与重选分开；不拥有内容页 |
 | Overlay / Layers | 实有参考：`AOverlay/ALayerStack` | 背景蒙层、可选模糊、背景点击、局部语义层级 | 蒙层仅报告点击；不自动关闭、不替宿主管理返回/焦点；局部层级不重排页面 Navigator 或系统窗口 |
 
-## 后续候选：P1
+## 本轮新增：P1
 
 | 能力 | 参考情况 | 建议范围 | 核心行为与边界 |
 | --- | --- | --- | --- |
@@ -54,12 +54,13 @@ elements 提供可组合的控件、容器和组件级反馈，消费 [theme](th
 | Slider | 需重新确定契约：`ASlider` 与 `APercentSlider` 不同 | 通用单值、min/max/value、连续/离散 step、标签、start/change/end | 值域与非有限值处理明确；程序同步不触发用户事件；不计算交易金额或余额 |
 | DatePicker | 新增建议：无独立单日公开实现 | 纯日期选择、当前值、可选上下限和禁用日期、确认/取消 | 不隐式 UTC 转换；取消保留提交前值；拒绝非法日期而非悄悄归一化 |
 | DateRangePicker | 需加强通用契约：`ADateRangePicker/ADateRange` | 起止纯日期、选择草稿、确认/取消、键盘和边界适配 | 有效日期、开始不晚于结束、边界与可选日期一致；不把区间转成查询时间戳 |
-| Popup / Popover | 实有 `APopup/Info/Segment`；无独立同名 Popover API | 复用一个锚定定位底层，组合信息和交互内容；手动控制可选 | 自然测量、换边、边缘/键盘避让、限高滚动；锚点卸载清理；关闭恢复焦点；不复制定位引擎 |
+| Popup / Popover | 实有 `APopup/Info/Segment`；无独立同名 Popover API | 复用一个锚定定位底层，组合信息和交互内容；手动控制可选 | 自然测量、换边、边缘/键盘避让、限高滚动；锚点卸载清理；关闭恢复焦点。UIKit/ArkUI适配自身定位，Flutter按已有授权复用相关源码并保留来源，不带入私有依赖 |
+| Tooltip | 组合参考：Popup/Info，无独立同名导出 | 文本提示、可读名称、触屏/键盘激活 | 与Popup共用定位/生命周期；不依赖hover，不冒称参考存在独立动画 |
 | 线形/确定 Progress | 新增建议：无统一独立 API | 线形/圆形确定进度、0…1 语义、不定模式 | 明确值域及越界处理；模式切换不伪造完成事件；任务状态由宿主输入 |
-| 计数角标 / dot | 新增建议：不属于现有状态 Badge | 作为独立可选能力评估，不能仅重命名状态标签 | 数量、上限显示、零值隐藏、读屏名称由明确契约控制；不读取消息中心 |
-| Input 组合 | 实有 affix/action/menu/pair 等实现 | 数值串格式化、输入对与局部动作按已确认用例增补 | 原始字符串与展示串分开；保留选择区间和输入法；不添加金额精度、余额比例等业务规则 |
+| 计数角标 / dot | 新增通用能力：不属于现有状态 Badge | 独立Count/Dot，数量上限显示、零值策略与宿主可读描述 | 不重命名状态标签、不读取消息中心 |
+| Input 组合 | 实有 affix/action/menu/pair 等实现 | 规范数字串格式化、输入对与局部动作 | 原始字符串与展示串分开；保留选择区间和输入法；不添加金额精度、余额比例等业务规则 |
 
-尚未逐项确认的能力不因表中列为 P0/P1 就创建 API 或占位工程。评审时可调整批次，但应保留每项的参考状态与行为边界，避免把没有独立实现的 Radio、单日 DatePicker、Divider、Progress 误记为原样复用。
+本轮用户已授权上述 P1 通用清单及需求表中的 Tooltip；输入组合限定为数字串格式化、Pair 和局部动作，Toast/a_toast 不纳入。统一行为和已选配方见 [P1 实施契约](elements-p1.md)。保留每项参考状态与行为边界，避免把没有独立实现的 Radio、单日 DatePicker、Divider、Progress 误记为原样复用。
 
 ## 公共状态、控制权与事件
 

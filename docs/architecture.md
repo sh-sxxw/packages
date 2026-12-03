@@ -1,6 +1,6 @@
 # 架构与拟议目录
 
-状态：**已确认** Swift 统一使用 UIKit 实现，SwiftUI 提供封装适配以减少重复维护。theme 与 elements P0 已有实现，当前继续对应动画及用户新增的 [TabBar/玻璃主底栏对齐](elements-navigation-alignment.md)。三端依赖现有 theme，design/tokens/theme.json 及生成工具保持原有基线。其余 P1 与 route 仍为后续方案，当前能力和运行状态以 [elements 接入](elements-implementation.md) 及 [验证记录](elements-validation.md) 为准。
+状态：**已确认**Swift统一使用UIKit实现，SwiftUI提供封装适配以减少重复维护。theme、elements P0、[TabBar/玻璃主底栏](elements-navigation-alignment.md)与[P1](elements-p1.md)已有实现。P1扩展现有elements产品，三端依赖同一theme，design/tokens/theme.json与生成工具保持基线；route仍为后续方案。实际入口与覆盖见[elements接入](elements-implementation.md)、[P0验证](elements-validation.md)及[P1验证](elements-p1-validation.md)。
 
 ## 依赖和所有权
 
@@ -100,7 +100,7 @@ docs/
 
 ## 拟议完整目录
 
-这是完整规划树，不是当前文件清单。theme、统一 token、生成工具和主题示例已落地，elements P0 按本轮范围实现；route、其余未选工具与下列 `LICENSE` 仍为未来位置，项目许可尚未选定。实际路径见 [theme 接入](theme-implementation.md) 与 [elements 接入](elements-implementation.md)。
+这是完整规划树，不是当前文件清单。theme、统一token、生成工具和主题示例已落地，elements P0/P1已在现有模块实现；route、其余未选工具与下列`LICENSE`仍为未来位置，项目许可尚未选定。实际路径见[theme接入](theme-implementation.md)与[elements接入](elements-implementation.md)。
 
 ```text
 packages/

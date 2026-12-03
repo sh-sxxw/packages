@@ -1,6 +1,6 @@
 # 三端统一组件库需求
 
-版本：需求草案 v0.1；更新日期：2026-12-02。当前实现 elements P0 通用控件、对应动画及用户追加的 TabBar/玻璃主底栏，复用已验收的 theme；Swift 为 UIKit 单一实现加 SwiftUI 封装，其余 P1、交易组件和 route 暂不实现。当前契约与实际进度见 [elements 接入](elements-implementation.md) 和 [验证记录](elements-validation.md)。
+版本：需求草案v0.1；更新日期：2026-12-03。当前提供elements P0、对应动画、TabBar/玻璃主底栏和[P1通用控件](elements-p1.md)，复用已验收theme。Swift为UIKit单一实现加SwiftUI封装，按SwiftUI/鸿蒙优先、Flutter最后的顺序验证；交易组件和route暂不实现。契约与实际覆盖见[elements接入](elements-implementation.md)、[P0验证](elements-validation.md)及[P1验证](elements-p1-validation.md)。
 
 ## 状态约定
 
@@ -11,7 +11,7 @@
 | 待定 | 尚无足够信息固定的兼容性、命名或产品决策 |
 | 后续 | 当前首期不纳入的能力，后续任务再决定 |
 
-用户后续明确的选择同步更新本表及受影响模块，不需要为日常实现细节反复要求确认。主题基础数据与实现策略已采用，elements P0 清单已确认；P1 与 route 的候选清单仍为后续方案。
+用户后续明确的选择同步更新本表及受影响模块。主题基础数据与实现策略已采用，elements P0 和 P1 通用控件已实现。具体行为见 [P1 契约](elements-p1.md)，实际覆盖见 [P1 验证](elements-p1-validation.md)，route 仍为后续方案。
 
 ## 已确认范围
 
@@ -20,7 +20,7 @@
 3. Swift 组件统一使用 UIKit 实现，SwiftUI 做封装适配以减少重复维护。支持 UIKit 直接调用与 SwiftUI 封装调用，不为同一组件维护两套实现。
 4. elements 首期仅通用控件；交易组件后续考虑。
 5. theme 与 elements 的内容和样式参考原 `broker_app/a_packages/` 所指的组件库；实际本地来源及快照见 [参考审计](reference-audit.md)。
-6. theme 已实现并结束专项检查。elements P0 基础控件、对应动画及后续明确追加的 TabBar/玻璃主底栏为当前交付范围，三端复用 theme；其余 P1、交易组件和 route 暂不做。实际运行覆盖和限制单独记录。
+6. theme 已实现并结束专项检查。当前交付包含 elements P0 基础控件及对应动画、TabBar/玻璃主底栏和 P1 通用控件。三端复用 theme。交易组件和 route 后续再议。
 7. example 的交互、布局与样式同样参考 `a_elements`，包括目录、组件专页、分组预览、状态对照及可操作控制，不只参考控件本体。
 
 ## 总体成功条件（建议基线）
@@ -57,23 +57,23 @@
 
 ## elements 首期范围
 
-用户先确认本轮 P0 基础控件，随后明确追加 TabBar 标签动画与 `ALiquidGlassTabBar` 主底栏对齐；MainTabBar 指该玻璃主底栏的使用场景。优先 SwiftUI 封装和鸿蒙 UI；Flutter 可直接复用 a_elements 相关代码，最后验收。其余 P1 保留为后续候选。具体能力与适配差异见 [elements](elements.md) 和[导航外观对齐](elements-navigation-alignment.md)。
+用户先确认本轮 P0 基础控件，随后明确追加 TabBar 标签动画与 `ALiquidGlassTabBar` 主底栏对齐；MainTabBar 指该玻璃主底栏的使用场景。优先 SwiftUI 封装和鸿蒙 UI；Flutter 可直接复用 a_elements 相关代码，最后验收。2026-12-03 用户进一步授权 P1 通用控件，具体范围与受控/日期/输入/浮层契约见 [P1](elements-p1.md)，不据旧 P0 结果宣称新能力已通过。具体能力与适配差异见 [elements](elements.md) 和[导航外观对齐](elements-navigation-alignment.md)。
 
-用户追加确认：example 的交互、布局和样式参考 `a_elements`，各控件对应动画也纳入迁移。按参考的真实入口分别对齐时长、曲线和中断行为；Swift 的动画仍只由 UIKit 实现，SwiftUI 转发状态与减少动画环境。具体[动效配方](elements-motion.md)与[当次验证](elements-validation.md)分别记录；新增玻璃主底栏是明确指定范围，交易、route 和其余 P1 不随之扩展。
+用户追加确认：example 的交互、布局和样式参考 `a_elements`，各控件对应动画也纳入迁移。按参考的真实入口分别对齐时长、曲线和中断行为；Swift 的动画仍只由 UIKit 实现，SwiftUI 转发状态与减少动画环境。具体[动效配方](elements-motion.md)与[当次验证](elements-validation.md)分别记录；新增玻璃主底栏是明确指定范围，该次追加不自动扩展其它能力；P1 由 2026-12-03 新指令单独纳入，交易与 route 仍不做。
 
-| 类别 | 第一批 | 第二批 |
+| 类别 | 已交付 P0 | 本轮 P1 |
 | --- | --- | --- |
-| 操作 | Button、IconButton | 更多尺寸和内容组合 |
-| 输入 | Input、SearchInput、安全文本输入 | 双输入及其他复杂组合 |
+| 操作 | Button、IconButton | 本轮无新增 |
+| 输入 | Input、SearchInput、安全文本输入 | 数字串格式化、InputPair、局部动作 |
 | 选择 | Checkbox、Switch、Segmented | RadioGroup、混合态 Checkbox |
 | 数值/日期 | — | Slider、DateRangePicker、单日 DatePicker |
 | 展示 | Card、状态 Badge、Divider | 计数/圆点 Badge |
 | 状态 | 通用 Empty、StateView、Skeleton、圆形加载 | 线形与确定进度 |
 | 弹层 | Dialog、底部 Sheet、ChoiceSheet、Menu | Popup/Popover、Tooltip |
-| 导航外观 | AppBar、受控 TabBar | 更丰富宽度和内容组合 |
-| 布局 | Overlay、局部层级 | 按实际控件补充 |
+| 导航外观 | AppBar、受控 TabBar | 本轮无新增 |
+| 布局 | Overlay、局部层级 | 本轮无新增 |
 
-其中 RadioGroup、单日 DatePicker、独立 Divider/Progress、计数/圆点 Badge 是补充建议，不能声称参考库已有同名独立实现。Toast 暂为补充候选，其参考来自独立的 a_toast，不属于 a_elements 导出。
+RadioGroup、单日DatePicker、线形/确定Progress及计数/圆点Badge已纳入P1，是本库新增的通用能力；独立Divider和圆形不定Progress已在P0提供。它们不能冒称参考库已有同名独立实现。Toast/a_toast不在本轮范围，也不属于a_elements导出。
 
 控件必须明确定义控制权、外部值更新、事件、禁用/loading、取消、输入法、焦点、RTL、大字号和资源释放。详细矩阵及新增/通用化标记见 [elements 规范](elements.md)。
 
