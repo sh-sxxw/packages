@@ -164,6 +164,95 @@ final class ElementsCatalogUITests: XCTestCase {
             }
         }
     }
+    @MainActor func testP1AllElevenPagesBothHostsRenderChineseLightAndDark() {
+        let pages = ["radio","mixedCheckbox","slider","numberInput","inputPair","datePicker","dateRangePicker","popup","tooltip","valueProgress","countBadge"]
+        for wrapper in [true,false] {
+            for page in pages {
+                let app = launch(page,swiftUI: wrapper)
+                XCTAssertTrue(app.buttons["暗色"].firstMatch.waitForExistence(timeout: 10),"Missing P1 controls on \(page)")
+                XCTAssertTrue(app.buttons["允许宿主更新"].firstMatch.exists)
+                capture(app,(wrapper ? "p1-swiftui-" : "p1-uikit-")+page+"-light")
+                app.buttons["暗色"].firstMatch.tap()
+                capture(app,(wrapper ? "p1-swiftui-" : "p1-uikit-")+page+"-dark")
+                XCTAssertEqual(app.state,.runningForeground); app.terminate()
+            }
+        }
+    }
+    @MainActor func testP1MixedCheckboxNativeCyclesAndRejectsHostInBothHosts() {
+        for wrapper in [true,false] {
+            let app = launch("mixedCheckbox",swiftUI: wrapper),check = app.buttons["三态选项"].firstMatch
+            XCTAssertTrue(check.waitForExistence(timeout: 10)); check.tap()
+            XCTAssertFalse(check.isSelected); check.tap(); XCTAssertTrue(check.isSelected); check.tap(); XCTAssertFalse(check.isSelected); XCTAssertEqual(check.value as? String,wrapper ? "Mixed" : "混合")
+            app.buttons["允许宿主更新"].firstMatch.tap(); check.tap(); XCTAssertFalse(check.isSelected); XCTAssertEqual(check.value as? String,wrapper ? "Mixed" : "混合")
+            app.buttons["暗色"].firstMatch.tap(); XCTAssertFalse(check.isSelected); XCTAssertEqual(check.value as? String,wrapper ? "Mixed" : "混合")
+            capture(app,(wrapper ? "p1-swiftui-" : "p1-uikit-")+"mixed-rejected-dark"); app.terminate()
+        }
+    }
+    @MainActor func testP1PopupNativeKeyboardRetentionCancelAndValueInBothHosts() {
+        for wrapper in [true,false] {
+            let app = launch("popup",swiftUI: wrapper),open = app.buttons["打开弹出层"].firstMatch
+            XCTAssertTrue(open.waitForExistence(timeout: 10)); open.tap()
+            let input = app.textFields.firstMatch; XCTAssertTrue(input.waitForExistence(timeout: 5)); input.tap(); input.typeText("中文弹层123")
+            XCTAssertEqual(input.value as? String,"中文弹层123")
+            let done = app.buttons["完成选择"].firstMatch; XCTAssertTrue(done.isHittable); capture(app,(wrapper ? "p1-swiftui-" : "p1-uikit-")+"popup-keyboard")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.97,dy: 0.14)).tap()
+            waitForLabel(app.staticTexts["p1-events"],containing: "弹层取消")
+            open.tap(); XCTAssertTrue(input.waitForExistence(timeout: 5)); XCTAssertEqual(input.value as? String,"中文弹层123")
+            done.tap(); waitForLabel(app.staticTexts["p1-events"],containing: "弹层选择")
+            capture(app,(wrapper ? "p1-swiftui-" : "p1-uikit-")+"popup-result"); app.terminate()
+        }
+    }
+    @MainActor func testP1DateNativeDraftCancelConfirmInBothHosts() {
+        for wrapper in [true,false] {
+            let app = launch("datePicker",swiftUI: wrapper),open = app.buttons["2026-12-03"].firstMatch
+            XCTAssertTrue(open.waitForExistence(timeout: 10)); if !open.isHittable { app.swipeUp() }; open.tap()
+            let day = app.buttons["2026-12-07"].firstMatch; XCTAssertTrue(day.waitForExistence(timeout: 5)); day.tap()
+            let cancel = app.buttons["取消日期"].firstMatch; XCTAssertTrue(cancel.isHittable); capture(app,(wrapper ? "p1-swiftui-" : "p1-uikit-")+"date-draft")
+            cancel.tap(); XCTAssertTrue(open.waitForExistence(timeout: 5)); XCTAssertTrue(open.isHittable)
+            open.tap(); XCTAssertTrue(day.waitForExistence(timeout: 5)); day.tap(); app.buttons["确认日期"].firstMatch.tap()
+            let committed = app.buttons["2026-12-07"].firstMatch; XCTAssertTrue(committed.waitForExistence(timeout: 5))
+            waitForLabel(app.staticTexts["p1-events"],containing: "日期确认请求")
+            capture(app,(wrapper ? "p1-swiftui-" : "p1-uikit-")+"date-confirmed"); app.terminate()
+        }
+    }
+    @MainActor func testP1ManualLeavesAndPairVisibleGeometryBothHostsAndAppearances() {
+        for wrapper in [true,false] {
+            for page in ["slider","valueProgress","countBadge","inputPair"] {
+                for appearance in ["亮色","暗色"] {
+                    let app = launch(page,swiftUI: wrapper)
+                    XCTAssertTrue(app.buttons[appearance].firstMatch.waitForExistence(timeout: 10)); app.buttons[appearance].firstMatch.tap()
+                    app.swipeUp()
+                    func element(_ label: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: label).firstMatch }
+                    func assertVisible(_ view: XCUIElement,minimumWidth: CGFloat,minimumHeight: CGFloat) {
+                        XCTAssertTrue(view.waitForExistence(timeout: 5)); XCTAssertGreaterThanOrEqual(view.frame.width,minimumWidth); XCTAssertGreaterThanOrEqual(view.frame.height,minimumHeight)
+                        XCTAssertGreaterThanOrEqual(view.frame.minY,app.frame.minY); XCTAssertLessThan(view.frame.maxY,app.frame.maxY-80,"Whole control must be visible above the host tabs")
+                    }
+                    switch page {
+                    case "slider":
+                        let slider = element("P1滑杆"); assertVisible(slider,minimumWidth: 200,minimumHeight: 44)
+                        let caption = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@",wrapper ? "0/3/6/9/10 网格" : "0/3/6/9/10网格")).firstMatch
+                        XCTAssertTrue(caption.exists); XCTAssertGreaterThanOrEqual(caption.frame.minY,slider.frame.maxY)
+                    case "valueProgress":
+                        assertVisible(element("线形进度"),minimumWidth: 80,minimumHeight: 4)
+                        assertVisible(element("圆形进度"),minimumWidth: 24,minimumHeight: 24)
+                    case "countBadge":
+                        assertVisible(element(wrapper ? "1条示例更新" : "示例更新"),minimumWidth: 18,minimumHeight: 18)
+                        assertVisible(element("有示例更新"),minimumWidth: 8,minimumHeight: 8)
+                    default:
+                        let first = app.textFields["第一输入"],second = app.textFields["第二输入"]
+                        // XCUI exposes the native editing row; each surrounding input has
+                        // a 44pt container and 12pt horizontal insets (Apphost asserts it).
+                        assertVisible(first,minimumWidth: 1,minimumHeight: 1); assertVisible(second,minimumWidth: 1,minimumHeight: 1)
+                        XCTAssertEqual(first.frame.width+24,240,accuracy: 1); XCTAssertEqual(second.frame.width+24,96,accuracy: 1)
+                        XCTAssertGreaterThan(second.frame.minY,first.frame.minY)
+                        let caption = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@",wrapper ? "240 + 8 + 96" : "240+8+96")).firstMatch
+                        XCTAssertTrue(caption.exists); XCTAssertGreaterThanOrEqual(caption.frame.minY,second.frame.maxY)
+                    }
+                    capture(app,(wrapper ? "p1-leaf-swiftui-" : "p1-leaf-uikit-")+page+(appearance == "暗色" ? "-dark" : "-light")); app.terminate()
+                }
+            }
+        }
+    }
     @MainActor private func launch(_ page: String, swiftUI: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["--page", page]

@@ -1,10 +1,10 @@
 # ElementsCatalog · UIKit 与 SwiftUI
 
-独立 iOS 示例，消费本仓 `SXXWElementsUIKit` / `SXXWElementsSwiftUI`，复用既有 theme。两种宿主均提供 P0 的20组控件目录与专页，并提供用户指定的玻璃主底栏全屏场景；交易组件、其余P1和route没有入口或占位实现。
+独立 iOS 示例，消费本仓 `SXXWElementsUIKit` / `SXXWElementsSwiftUI`，复用既有 theme。两种宿主均提供 P0 的20组控件目录与专页，并提供用户指定的玻璃主底栏全屏场景；新增 P1 的11组通用控件页；交易组件和route没有入口或占位实现。
 
 目录与页面的信息结构参考 a_elements 的 component catalog、SamplePage、SpecPreviewFrame、UIKitPreviewCard 及对应控件示例：目录 → 标题/说明 → 状态调节 → 分组预览 → 下方 caption。手机使用原生列表与 push 替代网页侧栏；正文上限 820pt，窄屏水平 20pt、顶部 24pt，预览卡片 r8、1pt 边框、预览区 24v/20h、caption 10v/16h。UIKit 与 SwiftUI 页面中的控件均为同一 UIKit 实现，SwiftUI 只组合宿主内容和包装器。
 
-按钮提供四样式、五档尺寸、禁用、开始/结束 loading 与计数；输入支持编辑、外部更新、只读/禁用/错误对照；Switch 提供双尺寸与程序同步，Segmented 提供六组合及失配/重排；弹层提供输入、键盘避让、确认/取消和类型化选择。每页导航栏有固定明暗切换，编辑或滚动后仍可操作。API 与适配差异见 [elements 接入](../../ELEMENTS.md)。
+按钮提供四样式、五档尺寸、禁用、开始/结束 loading 与计数；输入支持编辑、外部更新、只读/禁用/错误对照；Switch 提供双尺寸与程序同步，Segmented 提供六组合及失配/重排；弹层提供输入、键盘避让、确认/取消和类型化选择。P0导航栏固定明暗切换，P1提供系统/亮色/暗色与宿主接受、减弱动画状态控件。API 与适配差异见 [elements 接入](../../ELEMENTS.md)。
 
 ## 打开和运行
 
@@ -55,7 +55,7 @@ xcrun simctl launch '<DEVICE_ID>' org.sxxw.packages.ElementsCatalog --page input
 
 SwiftUI 桥接以 UIKit `systemLayoutSizeFitting` 处理提议宽度和自然高度，避免在预览容器的宽松测量中把输入框拉成巨大空白；iOS 16 起提供 sizeThatFits 适配，旧版保留 UIKit intrinsic size/hugging 回退。大字号仍可增长，不固定成仅适合单行的截图。
 
-控件动画参考 a_elements：勾形/弹跳、Switch spring与挤压、Segmented共享指示块、Input与TabBar状态过渡、Skeleton shimmer/内容淡入，以及不同弹层各自的时序。完整参数和原生适配见[动画说明](../../MOTION.md)。骨架保留内容实例，加载时隔离编辑/点击/语义，与参考卸载内容不同。Tooltip 在 iOS 15 起使用原生 interaction，低版本使用可访问提示。完整说明见 [API](../../ELEMENTS.md)。
+控件动画参考 a_elements：勾形/弹跳、Switch spring与挤压、Segmented共享指示块、Input与TabBar状态过渡、Skeleton shimmer/内容淡入，以及不同弹层各自的时序。完整参数和原生适配见[动画说明](../../MOTION.md)。骨架保留内容实例，加载时隔离编辑/点击/语义，与参考卸载内容不同。P0 图标按钮的 tooltip 在 iOS15 起使用原生 interaction；P1 独立 Tooltip 复用库的 UIKit 锚定 Popup，可点击/长按打开。完整说明见 [API](../../ELEMENTS.md)。
 
 ## 验证范围
 
@@ -68,3 +68,18 @@ SwiftUI 桥接以 UIKit `systemLayoutSizeFitting` 处理提议宽度和自然高
 最终SDK两个模块以Swift5语言、`arm64-apple-ios13.0-simulator`再次emit-module通过；每条命令的实际exitCode、输入SHA和输出SHA保存在本次审计ledger。普通App另行build通过，测试与普通预览副本分开。实际日志、批次和剩余限制仍以仓库的[验证记录](../../../docs/elements-validation.md)为准。
 
 这些测试不等于已经覆盖实机、iOS 13/15 最低版本运行、所有第三方输入法、真人拼音候选组合、完整 RTL/大字号/VoiceOver 矩阵。当前 iOS runtime 的系统键盘工具栏仍可能缺中文字体，App 自带字体无法修复系统键盘。实际命令结果、失败后复验和未覆盖项以仓库的本轮 elements 验证记录为准。
+
+
+## P1 页面与操作
+
+新增 `radio`、`mixedCheckbox`、`slider`、`numberInput`、`inputPair`、`datePicker`、`dateRangePicker`、`popup`、`tooltip`、`valueProgress`、`countBadge`；同一 page 加 `--swiftui` 优先查看 SwiftUI 封装，也可在目录切换 UIKit。每项都提供操作入口，样式和动效复用 UIKit。新增 API 见 [Swift elements](../../ELEMENTS.md)。
+
+Slider 可拖动、程序更新或关闭“允许宿主更新”观察回弹。数字串可切换分隔符、填入精确示例；输入对在窄宽度整项换行。日期同时提供 inline 与组件面板，12月10日默认禁用，点击只改草稿，确认/取消各有入口。Popup 可编辑中文，退出重开保留原 content 对象；Count/Dot 独立示例允许0和超过上限。系统/亮/暗与减弱动画由宿主显式控制，不改变 theme 模块。
+
+手绘Slider、Progress、Count/Dot提供SDK自然尺寸入口，SwiftUI预览保持真实非零绘制区域；最后定向刷新四页的两宿主明暗16场景，覆盖这三类与输入对。
+
+P1最初图库使用 iPhone17Pro / iOS26.2、QA `812D46F1-C136-429E-A320-D032E8A56E4C`；最终审查修复使用iOS27、QA `222CF29D-EC5A-4260-8618-33704F50FFC2`。SDK与示例仍声明iOS13 / iOS15。模型/行为、Apphost、原生交互与截图分层记录，历史P0图库不作为P1证据。
+
+最终合并源SDK67/67、定向P1 Apphost7/7、日期原生1/1与iOS13目标编译通过。7项包含受影响旧5项和新增2项，原有其它5项未在最终源重跑。当前实际测试App、源SHA、日期4图和输入法限制见 [P1验收记录](../../P1_VALIDATION.md)。
+
+P1 SwiftUI预览卡片caption使用整行backgroundPage与1pt borderPrimary分隔，和UIKit/P0保持同一分区规则。该项历史chrome批次的普通App构建和Slider明暗两图单列；leaf批次64/10/16保护当时的自然尺寸和绘制，不将其称为最终合并源全部重跑。

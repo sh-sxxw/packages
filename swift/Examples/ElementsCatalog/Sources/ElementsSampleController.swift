@@ -127,6 +127,7 @@ final class ElementsSampleController: SXXWThemeViewController {
         eventLabel.label.accessibilityIdentifier = "elements-events"
         stack.addArrangedSubview(eventLabel)
         switch sectionKind {
+        case .radio,.mixedCheckbox,.slider,.datePicker,.dateRangePicker,.popup,.tooltip,.valueProgress,.countBadge,.numberInput,.inputPair: stack.addArrangedSubview(P1UIKitSample(theme: theme,section: sectionKind))
         case .button: buttonsPage()
         case .iconButton: iconPage()
         case .input: inputPage()

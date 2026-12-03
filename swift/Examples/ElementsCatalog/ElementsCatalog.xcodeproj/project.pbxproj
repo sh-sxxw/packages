@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E18000000000000000000001 /* P1Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = E18000000000000000000002 /* P1Catalog.swift */; };
 		E17B00000000000000000001 /* LiquidGlassCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = E17B00000000000000000002 /* LiquidGlassCatalog.swift */; };
 		1F4891FF3849D0E1D9026526 /* SwiftUIBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09D2035E32D60EB8AFDDD9D8 /* SwiftUIBridgeTests.swift */; };
 		37BD4B2036A35A39AA8FE53A /* CatalogDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8509DCC4522D439B3C5FA1CD /* CatalogDirectory.swift */; };
@@ -40,6 +41,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		E18000000000000000000002 /* P1Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = P1Catalog.swift; sourceTree = "<group>"; };
 		E17B00000000000000000002 /* LiquidGlassCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlassCatalog.swift; sourceTree = "<group>"; };
 		04185FF86042DF723967D824 /* ElementsCatalogUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ElementsCatalogUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		09D2035E32D60EB8AFDDD9D8 /* SwiftUIBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftUIBridgeTests.swift; sourceTree = "<group>"; };
@@ -93,6 +95,7 @@
 				58FF75FA0D0700C1C5F5D1F7 /* ElementsSampleController.swift */,
 				462032CCC474D64CE8977B6C /* ElementsSwiftUISample.swift */,
 				E17B00000000000000000002 /* LiquidGlassCatalog.swift */,
+				E18000000000000000000002 /* P1Catalog.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -283,6 +286,7 @@
 				75451110B3F8B41F566F0D31 /* ElementsSampleController.swift in Sources */,
 				B8E011B67FD09CF78924B923 /* ElementsSwiftUISample.swift in Sources */,
 				E17B00000000000000000001 /* LiquidGlassCatalog.swift in Sources */,
+				E18000000000000000000001 /* P1Catalog.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

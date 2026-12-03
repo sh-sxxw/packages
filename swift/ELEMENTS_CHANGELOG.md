@@ -2,6 +2,13 @@
 
 ## 0.1.0 — 未发布
 
+- 增加 P1 单选、三态、单值 Slider、数字串格式化/输入对、纯日期/区间、锚定 Popup/Tooltip、确定进度与独立 Count/Dot Badge；每项提供 UIKit 与 SwiftUI 同对象封装及两个宿主示例。
+- 补齐手绘 Slider/Progress/CountBadge 的 UIKit自然尺寸测量，保护SwiftUI实际绘制区域及输入对宽度提议下的自然高度。
+- 日期复用同一日历主体并明确 draft/确认/取消；Slider 处理小数网格、拒绝回读、键盘相邻值及生命周期静默清理；输入保留原生编辑对象、选区与组合文本。
+- 修复分组符边界退格、输入对绑定回读、Slider 的极短尾段与密集格点步进，以及单日草稿的重复通知。
+- 增加 P1 纯模型、控件、SwiftUI Apphost 与原生例子交互的定向验证；精确结果按本轮文档记录。
+
+
 - 增加 P0 通用控件的 UIKit 单一实现，复用既有 theme、字体解析与设计 token。
 - 增加 SwiftUI 的同对象封装、受控 Binding、环境映射、输入保护和 UIKit 呈现结果适配。
 - 增加独立 ElementsCatalog，UIKit 与 SwiftUI 宿主共用控件，目录/分组预览/状态调节参考 a_elements example。
@@ -10,4 +17,4 @@
 - 补齐 TabBar 标签/图标与整项下划线动画、滚动揭示和分隔线；新增用户指定的玻璃主底栏及同一 UIKit 的 SwiftUI 封装、受控拒绝回弹与材质回退。
 - 菜单改用库自身 UIKit 锚定面板，保留分阶段动效并修复原生触控、重复触发和退出结果所有权。
 - 对齐 Input 双侧留白/clear 聚焦条件、IconButton 主前景、Segmented outline/hover 和 Card 默认无边框；样式继续消费已有 token。
-- 没有增加其余 P1、交易或 route 产品；没有打包 SDK 字体或改变 theme 默认行为。
+- P1 仅通用控件；没有增加交易或 route 产品；没有打包 SDK 字体或改变 theme 默认行为。

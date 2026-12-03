@@ -3,8 +3,10 @@ import SwiftUI
 import SXXWElementsUIKit
 
 enum CatalogSection: String, CaseIterable {
-    case button, iconButton, input, searchInput, secureInput, checkbox, toggle, segmented, card, badge, divider, state, skeleton, progress, dialog, sheet, menu, appBar, tabBar, liquidGlassTabBar, overlay
+    case button, iconButton, input, searchInput, secureInput, checkbox, toggle, segmented, card, badge, divider, state, skeleton, progress, dialog, sheet, menu, appBar, tabBar, liquidGlassTabBar, overlay, radio, mixedCheckbox, slider, datePicker, dateRangePicker, popup, tooltip, valueProgress, countBadge, numberInput, inputPair
     static let groups: [(String, [CatalogSection])] = [
+        ("P1 输入与选择", [.radio,.mixedCheckbox,.slider,.numberInput,.inputPair,.datePicker,.dateRangePicker]),
+        ("P1 展示与弹层", [.valueProgress,.countBadge,.popup,.tooltip]),
         ("操作", [.button, .iconButton]),
         ("输入与选择", [.input, .searchInput, .secureInput, .checkbox, .toggle, .segmented]),
         ("展示", [.card, .badge, .divider]),
@@ -14,6 +16,17 @@ enum CatalogSection: String, CaseIterable {
     ]
     var title: String {
         switch self {
+        case .radio: return "单选组"
+        case .mixedCheckbox: return "三态复选框"
+        case .slider: return "滑杆"
+        case .datePicker: return "日期选择"
+        case .dateRangePicker: return "日期区间"
+        case .popup: return "弹出层"
+        case .tooltip: return "文字提示"
+        case .valueProgress: return "确定与线形进度"
+        case .countBadge: return "计数与圆点角标"
+        case .numberInput: return "数字串输入"
+        case .inputPair: return "双输入组合"
         case .button: return "按钮"
         case .iconButton: return "图标按钮"
         case .input: return "输入与校验"
@@ -37,8 +50,16 @@ enum CatalogSection: String, CaseIterable {
         case .overlay: return "蒙层与层级"
         }
     }
+    var isP1: Bool {
+        switch self { case .radio,.mixedCheckbox,.slider,.datePicker,.dateRangePicker,.popup,.tooltip,.valueProgress,.countBadge,.numberInput,.inputPair: return true; default: return false }
+    }
     var detail: String {
         switch self {
+        case .radio,.mixedCheckbox,.slider: return "P1受控选择、程序同步、拒绝回读和参考动效。"
+        case .datePicker,.dateRangePicker: return "严格纯日期、选择草稿、确认取消和禁用边界。"
+        case .popup,.tooltip: return "同一局部锚定底层，触屏可用、限高滚动和关闭清理。"
+        case .numberInput,.inputPair: return "稳定原生编辑对象，规范字符串和独立输入组合。"
+        case .countBadge,.valueProgress: return "复用theme的新通用展示能力，不内建业务状态。"
         case .button: return "四种样式、五档视觉、禁用与可结束的加载。"
         case .input, .searchInput, .secureInput: return "宿主持有文本；验证输入、清除、只读和错误反馈。"
         case .checkbox, .toggle, .segmented, .tabBar: return "受控值、程序同步与用户变化分开处理。"
@@ -97,7 +118,8 @@ final class CatalogDirectoryController: SXXWThemeViewController, UITableViewData
     }
     func open(_ section: CatalogSection) {
         let controller: UIViewController
-        if section == .liquidGlassTabBar { controller = LiquidGlassCatalogController(theme: theme, usesSwiftUI: usesSwiftUI) }
+        if section.isP1 { controller = P1CatalogController(theme: theme,section: section,usesSwiftUI: usesSwiftUI) }
+        else if section == .liquidGlassTabBar { controller = LiquidGlassCatalogController(theme: theme, usesSwiftUI: usesSwiftUI) }
         else if usesSwiftUI { controller = ElementsSwiftUIHostController(theme: theme, section: section) }
         else { controller = ElementsSampleController(theme: theme, section: section) }
         controller.title = section.title; navigationController?.pushViewController(controller, animated: false)

@@ -1,4 +1,4 @@
-# Swift elements · P0
+# Swift elements · P0 + P1
 
 `SXXWElementsUIKit` 提供通用控件的唯一实现；`SXXWElementsSwiftUI` 只负责这些 UIKit 对象的生命周期、Binding、环境和呈现适配。直接依赖既有 theme，不依赖 route，不包含交易、钱包或网络行为。声明 iOS 13、Swift tools 5.9 / Swift 5 模式；示例宿主为 iOS 15。声明下限与本轮实际运行版本分别记录。
 
@@ -18,6 +18,53 @@ button.onPress = { /* 宿主开始操作并设置 isLoading */ }
 ```
 
 组件持有显式注入的主题，监听同一 controller 并按当前 traits 更新样式；不创建全局主题或查找全局窗口。`setTheme` 可在保持同一控件时切换作用域。宿主提供值、文案、错误、操作和生命周期；主题刷新不重建编辑对象，不产生用户事件。
+
+## P1 公开入口
+
+下列 P1 控件均由 UIKit 绘制并处理交互。SwiftUI 保留同一原生对象并适配 Binding 与环境。运行覆盖见 [Swift P1 验收记录](P1_VALIDATION.md)。
+
+| 能力 | UIKit | SwiftUI |
+| --- | --- | --- |
+| 单选 / 分组 | `SXXWRadio`、`SXXWRadioGroup<Value>` | `SXXWRadioView`、`SXXWRadioGroupView<Value>` |
+| 三态选择 | `SXXWMixedCheckbox`、`SXXWCheckboxState` | `SXXWMixedCheckboxView` |
+| 单值滑杆 | `SXXWSlider`、`SXXWSliderConfiguration` | `SXXWSliderView` |
+| 规范数字串 / 输入对 | `SXXWNumberInput`、`SXXWInputNumberFormat`、`SXXWInputPair` | `SXXWNumberInputView`、`SXXWInputPairView` |
+| 日历与日期面板 | `SXXWDateCalendar`、`SXXWDatePicker`、`SXXWDateRangePicker` | `SXXWDateCalendarView`、`SXXWDateRangeCalendarView`、`SXXWDatePickerView`、`SXXWDateRangePickerView` |
+| 锚定弹层 / 文字提示 | `SXXWPopupController<Value>`、`SXXWPopupButton<Value>`、`SXXWTooltip` | `SXXWPopupButtonView<Value,Content>`、`SXXWTooltipView` |
+| 确定或不定进度 / 独立通知角标 | `SXXWValueProgress`、`SXXWCountBadge` | `SXXWValueProgressView`、`SXXWCountBadgeView` |
+
+P0 `SXXWCheckbox` 的 Bool API 与 `SXXWBadge` 的状态标签 API 保留。新三态依次 `unchecked → checked → mixed → unchecked`。Radio 失配不选首项、禁用项不响应，重选单独报告。
+
+```swift
+@State private var selected: Int? = 1
+@State private var state = SXXWCheckboxState.mixed
+@State private var slider = 3.0
+@State private var number = "1234.50"
+@State private var date: SXXWCivilDate? = try! .init(key: "2026-12-03")
+
+SXXWRadioGroupView(options: [.init(1,title: "选项一"),.init(2,title: "选项二")],
+                   value: $selected,theme: theme)
+SXXWMixedCheckboxView("三态选项",value: $state,theme: theme)
+SXXWSliderView(value: $slider,
+              configuration: try! .init(minimum: 0,maximum: 10,step: 3),
+              accessibleName: "示例滑杆",theme: theme)
+SXXWNumberInputView(text: $number,label: "规范数字串",theme: theme)
+SXXWDatePickerView(value: $date,initialMonth: try! .init(key: "2026-12-01"),
+                  placeholder: "选择日期",confirmTitle: "确认",cancelTitle: "取消",
+                  weekdayLabels: ["一","二","三","四","五","六","日"],theme: theme)
+```
+
+Slider 默认连续，step 可选；非法配置和非有限值抛错，有限值显示时夹取并吸附到 `min+n×step` 与 max，等距选较大值。宿主仍持有原值。指针预览只在当前手势有效：start 用初始宿主规范值，change/end/cancel 用请求值；cancel 不追加 end，配置失效与卸载静默。SwiftUI 写 Binding 后回读宿主，拒绝 setter 不留下假提交。键盘与 VoiceOver 沿相邻网格移动，包含最后一个规则格点和独立的最大端点。
+
+`SXXWCivilDate` 是不带时间与时区的严格 Gregorian 日期，范围 0001…9999；key 为 `yyyy-MM-dd`，公开 ordinal 从 1 开始。`SXXWDateConstraints` 传递 min/max 与禁用日期集合；不能跨禁用日组成区间。日历与面板共用同一 UIKit 主体，点击只改 draft，确认才请求宿主；取消恢复已提交值。`onDraftChanged` 只报告实际草稿变化。倒序第二日与跨禁用日会重设 anchor。相同值换肤保留 draft，宿主新值重置 draft，新约束使 draft 失效时禁用确认。`SXXWDatePicker.dateConstraints` / `SXXWDateRangePicker.dateConstraints` 可在原面板打开时更新。
+
+数字输入保持字符串精度及 `-`、`.`、`-.`、尾小数点和零；不转换金额或浮点数。规范串使用点，分组只影响显示。光标紧邻分组符右侧时，第一次退格把光标移到分组符左侧，下一次退格删除前一位数字。分隔符必须不同、非数字非负号、单个非代理 UTF-16 码元；负号只接受原串去分组后的索引 0。组合输入提交前不重格式化，`setText` 在 marked text 时返回 false，调用方待提交后重试。换分隔符用旧规则映射原选区再套新规则。基础 formatter 提供方向性的 base/extent 映射；UIKit 的可选 selectionAffinity 只在运行时支持时读写。输入对宽度为 240 + 8 + 96，窄屏整项换行，编辑对象不重建。SwiftUI 两个绑定独立回读宿主值，宿主可以拒绝或改写单项编辑。UIKit 的 `sizeThatFits` 与 required-width `systemLayoutSizeFitting` 均按提议宽度返回自然高度。
+
+Popup 使用触发器所属 presenter 和窗口，不查找全局顶层；按内容测量、翻转、滚动、键盘与安全区放置，Esc/外点/卸载带明确原因结束。`show()` 返回能否呈现，`activePopup?.finish(.value(value))` 只在面板实际移除后交付一次值；保留同一 content 实例。Tooltip 与 Popup 共用锚定呈现，提示没有模态 alert 语义。日期面板使用独立 160/120ms 配方，普通 Popup 直接出现/消失。
+
+Progress `nil` 表示不定、有限值夹取 0…1、非有限值拒绝；减少动态效果保留可见静态状态。CountBadge 的 count 必须非负，cap 默认 99 且大于 0；默认隐藏零，dot 使用独立模式与非空可访问名称。
+
+实际验证与限制见 [Swift P1验收记录](P1_VALIDATION.md)。
 
 ## P0 公开入口
 
@@ -96,4 +143,4 @@ SwiftUI `SXXWModalHost` 通过同一 UIKit presenter 执行，不使用第二套
 
 SkeletonView 内的 block 共用一个 1.4s 横向shimmer时钟，独立块挂载窗口时运行自己的时钟；加载完成用180ms交叉淡入同一内容实例。离开窗口、应用后台、停止加载或系统减少动态效果时停止。Progress 同样在移出窗口/后台/减少动态效果时静态展示，不显示虚构比例，也不推断任务完成。
 
-完整示例、原生运行与剩余边界见 [ElementsCatalog](Examples/ElementsCatalog/README.md)。P1、交易组件与 route 未在本轮实现。
+完整示例、原生运行与剩余边界见 [ElementsCatalog](Examples/ElementsCatalog/README.md)。P1通用控件已实现；交易组件与 route 未实现。

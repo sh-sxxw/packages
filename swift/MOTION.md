@@ -38,3 +38,12 @@ UIKit的 `prefersReducedMotion=true` 或SwiftUI可写的 `sxxwReducedMotion` 环
 ## 玻璃底栏来源
 
 几何和交互配方另核对 Sebastian Degenaar 的 `liquid_glass_widgets 1.17.2`（MIT）；UIKit运动方程和绘制独立实现，许可见[第三方声明](ThirdPartyNotices/liquid_glass_widgets-MIT.txt)。参考选中图文使用正向指示器裁剪与动态缩放，未选图文保持原尺寸并以同形反向裁剪，触控/辅助功能区域不跟随可见裁剪缩小。按下立即预览press/pill，tap up或drag release才提交一次，采用参考已有hybrid分支的时机适配。Flutter standard 的onTapDown约100ms确认后可能已提交起点，再拖动还会提交终点；UIKit为保持一次手势一次请求，不保留该延迟tap计时器。底栏自身的横向pan只在自身触控区域协调本地导航edge/content-pop优先级，避免iOS26内容返回手势抢走拖动，未关闭宿主其他区域的返回。
+
+
+## P1 配方
+
+P1 使用同一 UIKit motion clock，SwiftUI 仅传递系统/宿主减弱动画与环境。Radio 选中 120ms easeOut；三态沿用 Checkbox 的 240/220ms mark、80+160ms 方框回弹及 checked/mixed 交叉淡化；不改变 P0 Bool 选择。
+
+Slider 位置160ms standard、hover/press状态120ms，thumb hover1.15/drag1.2；拖动直接追随，轨道点击插值，结束回读宿主。当前轨道请求回调中宿主停用/改配置时通过手势 generation 清理旧请求，不追加 end。停用、后台、卸载会取消已有 position/scale 通道并落至宿主静态值。
+
+日历 header/day/trigger 状态120ms；日期面板独立160ms easeOut入场与120ms easeIn退场，alpha0→1、y−4→0、scale.96→1。确认/取消结果在实际移除后一次交付。普通 Popup 与 Tooltip 直接显示/隐藏，不套 P0 Menu 或 Dialog 时序。确定进度160ms standard，非确定进度可见时循环，减少动态效果显示静态提示。Count/Dot Badge 不添加动画。

@@ -3,6 +3,7 @@ import XCTest
 import SwiftUI
 @testable import SXXWElementsUIKit
 import SXXWElementsSwiftUI
+@testable import ElementsCatalog
 
 @MainActor
 private final class BridgeModel: ObservableObject {
@@ -77,6 +78,53 @@ private struct SkeletonHarness: View {
     var body: some View {
         let label = model.callbackLabel
         return SXXWSkeletonContentView(isLoading: model.loading, theme: theme, makePlaceholder: { UIView() }, makeContent: { UILabel() }, updateContent: { $0.text = label })
+    }
+}
+
+@MainActor private final class P1BridgeModel: ObservableObject {
+    @Published var accepts = true
+    @Published var reduced = false
+    @Published var mounted = true
+    @Published var european = false
+    @Published var mixed = SXXWCheckboxState.unchecked
+    @Published var slider = 3.0
+    @Published var text = "1234.50"
+    @Published var first = "Left"
+    @Published var second = "Right"
+    @Published var callback = "initial"
+    @Published var width: CGFloat = 380
+    @Published var date: SXXWCivilDate? = try! .init(key: "2026-12-03")
+    @Published var range: SXXWDateRange? = try! .init(start: .init(key: "2026-12-03"),end: .init(key: "2026-12-05"))
+    @Published var constraints = try! SXXWDateConstraints(disabledDates: [.init(key: "2026-12-10")])
+    var events: [String] = [], writes = 0, results: [SXXWDismissReason] = []
+    weak var popup: SXXWPopupController<String>?
+    var resultBeforeRemoval = false
+}
+private struct P1BridgeHarness: View {
+    @ObservedObject var model: P1BridgeModel
+    let theme: SXXWUIKitTheme
+    let kind: String
+    private var dateBinding: Binding<SXXWCivilDate?> { Binding(get: { model.date },set: { model.writes += 1; if model.accepts { model.date = $0 } }) }
+    var body: some View { content.environment(\.sxxwReducedMotion,model.reduced) }
+    @ViewBuilder private var content: some View {
+        if kind == "controls" {
+            VStack {
+                SXXWMixedCheckboxView("三态",value: Binding(get: { model.mixed },set: { if model.accepts { model.mixed = $0 } }),theme: theme)
+                SXXWSliderView(value: Binding(get: { model.slider },set: { if model.accepts { model.slider = $0 } }),configuration: try! .init(minimum: 0,maximum: 10,step: 3),accessibleName: "滑杆",theme: theme,onStart: { _ in model.events.append("start") },onEnd: { _ in model.events.append("end") })
+            }
+        } else if kind == "number" {
+            VStack { SXXWNumberInputView(text: $model.text,label: "数字",numberFormat: .init(groupSeparator: model.european ? "." : ",",decimalSeparator: model.european ? "," : "."),theme: theme); SXXWInputPairView(first: $model.first,second: $model.second,firstLabel: "一",secondLabel: "二",theme: theme).frame(width: model.width) }
+        } else if kind == "date" {
+            SXXWDateCalendarView(value: dateBinding,initialMonth: try! .init(key: "2026-12-01"),constraints: model.constraints,confirmTitle: "确认日期",cancelTitle: "取消草稿",weekdayLabels: ["一","二","三","四","五","六","日"],theme: theme).frame(width: 268)
+        } else if kind == "range" {
+            SXXWDateRangeCalendarView(value: Binding(get: { model.range },set: { model.writes += 1; if model.accepts { model.range = $0 } }),initialMonth: try! .init(key: "2026-12-01"),constraints: model.constraints,confirmTitle: "确认区间",cancelTitle: "取消草稿",theme: theme).frame(width: 268)
+        } else if model.mounted {
+            SXXWPopupButtonView<String,UIStackView>("打开弹层",theme: theme,makeContent: { let content = UIStackView(); content.axis = .vertical; let label = UILabel(); label.text = "中文说明"; content.addArrangedSubview(label); content.addArrangedSubview(SXXWInput(text: "保留输入",theme: theme)); return content },updateContent: { _,trigger in model.popup = trigger.activePopup },onResult: { result in
+                model.resultBeforeRemoval = model.popup?.presentingViewController != nil || model.popup?.viewIfLoaded?.window != nil
+                model.events.append(model.callback)
+                if case .cancelled(let reason) = result { model.results.append(reason) }
+            }).frame(width: 180,height: 44)
+        }
     }
 }
 
@@ -373,6 +421,289 @@ final class SwiftUIBridgeTests: XCTestCase {
         XCTAssertEqual(model.events.count, 1)
         window.isHidden = true; window.rootViewController = nil
     }
+
+    @MainActor func testP1ControlledSwiftUISelectionSliderAndVisibleReducedMotion() async throws {
+        let model = P1BridgeModel(),theme = SXXWUIKitTheme(configuration: .init(fontFamily: "NotoSansSC-Thin"))
+        let host = UIHostingController(rootView: P1BridgeHarness(model: model,theme: theme,kind: "controls")),window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { self.find(SXXWMixedCheckbox.self,in: host.view) != nil }
+        let check = try XCTUnwrap(find(SXXWMixedCheckbox.self,in: host.view)),slider = try XCTUnwrap(find(SXXWSlider.self,in: host.view))
+        let clock = check.elementMotion; clock.finishAll(); clock.automaticallyTicks = false; var now: CFTimeInterval = 0; clock.timeSource = { now }
+        check.activate(); await requireEventually { check.value == .checked }; now = 0.12; clock.sampleNow()
+        XCTAssertGreaterThan(check.markProgress,0); XCTAssertLessThan(check.markProgress,1); capture(window,"p1-swiftui-checkbox-120ms",hierarchy: true)
+        model.reduced = true; await requireEventually { check.prefersReducedMotion }; XCTAssertEqual(check.markProgress,1)
+        check.activate(); await requireEventually { model.mixed == .mixed }; model.accepts = false
+        try await Task.sleep(nanoseconds: 100_000_000); check.activate(); XCTAssertEqual(check.value,.mixed)
+        slider.accessibilityIncrement(); XCTAssertEqual(model.slider,3); XCTAssertEqual(slider.effectiveValue,3); XCTAssertEqual(model.events,["start","end"])
+        model.accepts = true; await requireEventually { model.accepts }; try await Task.sleep(nanoseconds: 100_000_000)
+        slider.accessibilityIncrement(); await requireEventually { model.slider == 6 }; XCTAssertEqual(slider.effectiveValue,6)
+        try theme.controller.setMode(.dark); model.mixed = .unchecked; await requireEventually { check.value == .unchecked }
+        XCTAssertTrue(find(SXXWMixedCheckbox.self,in: host.view) === check); XCTAssertTrue(find(SXXWSlider.self,in: host.view) === slider)
+        capture(window,"p1-swiftui-controlled-dark-reduced",hierarchy: true)
+    }
+    @MainActor func testP1SwiftUINumberLocaleAndPairReflowKeepActualEditors() async throws {
+        let model = P1BridgeModel(),theme = SXXWUIKitTheme(configuration: .init(fontFamily: "NotoSansSC-Thin"))
+        let host = UIHostingController(rootView: P1BridgeHarness(model: model,theme: theme,kind: "number")),window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { self.find(SXXWNumberInput.self,in: host.view) != nil }
+        let number = try XCTUnwrap(find(SXXWNumberInput.self,in: host.view)),pair = try XCTUnwrap(find(SXXWInputPair.self,in: host.view)),editor = number.input.textField,firstEditor = pair.firstInput.textField,secondEditor = pair.secondInput.textField
+        editor.becomeFirstResponder(); let a = editor.position(from: editor.beginningOfDocument,offset: 2)!,b = editor.position(from: editor.beginningOfDocument,offset: 5)!; editor.selectedTextRange = editor.textRange(from: a,to: b)
+        model.european = true; try theme.controller.setMode(.dark)
+        await requireEventually { number.input.text == "1.234,50" }
+        XCTAssertEqual(model.text,"1234.50"); XCTAssertEqual(number.input.selectedOffsets,NSRange(location: 2,length: 3)); XCTAssertTrue(editor.isFirstResponder); XCTAssertTrue(number.input.textField === editor)
+        editor.resignFirstResponder(); firstEditor.becomeFirstResponder(); let start = firstEditor.position(from: firstEditor.beginningOfDocument,offset: 1)!,end = firstEditor.position(from: firstEditor.beginningOfDocument,offset: 3)!; firstEditor.selectedTextRange = firstEditor.textRange(from: start,to: end)
+        await requireEventually { pair.secondInput.frame.minY == 0 }; model.width = 300
+        await requireEventually { pair.secondInput.frame.minY > pair.firstInput.frame.minY }
+        XCTAssertEqual(pair.firstInput.frame.width,240); XCTAssertEqual(pair.secondInput.frame.width,96); XCTAssertTrue(pair.firstInput.textField === firstEditor); XCTAssertTrue(pair.secondInput.textField === secondEditor); XCTAssertTrue(firstEditor.isFirstResponder); XCTAssertEqual(pair.firstInput.selectedOffsets,NSRange(location: 1,length: 2))
+        capture(window,"p1-swiftui-number-caret-pair-wrap",hierarchy: true)
+    }
+    @MainActor func testP1SwiftUIManualLeavesHaveVisibleDrawingAndSeparateCaption() async throws {
+        let theme = SXXWUIKitTheme(configuration: .init(fontFamily: "NotoSansSC-Thin"))
+        for section: CatalogSection in [.slider,.valueProgress,.countBadge] {
+            try theme.controller.setMode(.light)
+            let host = UIHostingController(rootView: P1SwiftUISample(theme: theme,section: section)),window = mount(host)
+            defer { window.isHidden = true; window.rootViewController = nil }
+            await requireEventually {
+                if let slider = self.find(SXXWSlider.self,in: host.view) { return slider.bounds.width > 0 && slider.bounds.height > 0 }
+                if let progress = self.find(SXXWValueProgress.self,in: host.view) { return progress.bounds.width > 0 && progress.bounds.height > 0 }
+                if let badge = self.find(SXXWCountBadge.self,in: host.view) { return badge.bounds.width > 0 && badge.bounds.height > 0 }
+                return false
+            }
+            func all<Native: UIView>(_ type: Native.Type,_ root: UIView) -> [Native] { (root as? Native).map { [$0] } ?? root.subviews.flatMap { all(type,$0) } }
+            let views: [UIView],captionNeedle: String
+            switch section {
+            case .slider:
+                let slider = try XCTUnwrap(find(SXXWSlider.self,in: host.view)); views = [slider]; captionNeedle = "0/3/6/9/10 网格"
+                XCTAssertGreaterThanOrEqual(slider.bounds.height,44); XCTAssertGreaterThan(slider.bounds.width,200)
+                XCTAssertEqual(slider.subviews.compactMap { $0 as? UILabel }.count,5)
+                for label in slider.subviews.compactMap({ $0 as? UILabel }) { XCTAssertLessThanOrEqual(label.frame.maxY,slider.bounds.height+0.1) }
+            case .valueProgress:
+                let progress = all(SXXWValueProgress.self,host.view); XCTAssertEqual(progress.count,2); views = progress; captionNeedle = "确定值160ms"
+                for p in progress { XCTAssertGreaterThanOrEqual(p.bounds.height,p.shape == .linear ? 4 : 24); XCTAssertGreaterThanOrEqual(p.bounds.width,24) }
+            default:
+                let badges = all(SXXWCountBadge.self,host.view); XCTAssertEqual(badges.count,2); views = badges; captionNeedle = "计数与dot独立"
+                for badge in badges { XCTAssertFalse(badge.isHidden); XCTAssertGreaterThanOrEqual(badge.bounds.height,badge.mode == .dot ? 8 : 18); XCTAssertGreaterThanOrEqual(badge.bounds.width,badge.mode == .dot ? 8 : 18) }
+            }
+            let caption = try XCTUnwrap(all(UILabel.self,host.view).first { $0.text?.hasPrefix(captionNeedle) == true })
+            for appearance: SXXWThemeMode in [.light,.dark] {
+                try theme.controller.setMode(appearance); try await Task.sleep(nanoseconds: 100_000_000); host.view.layoutIfNeeded()
+                for view in views {
+                    XCTAssertGreaterThanOrEqual(caption.convert(caption.bounds,to: host.view).minY,view.convert(view.bounds,to: host.view).maxY)
+                    assertP1VisibleInk(view,region: view is SXXWSlider ? CGRect(x: 0,y: 10,width: view.bounds.width,height: 20) : nil)
+                }
+                capture(window,"p1-swiftui-leaf-\(section.rawValue)-\(appearance)",hierarchy: true)
+            }
+        }
+    }
+    @MainActor private func assertP1VisibleInk(_ view: UIView,region: CGRect? = nil,file: StaticString = #filePath,line: UInt = #line) {
+        guard view.bounds.width > 0 && view.bounds.height > 0 else { XCTFail("Manual leaf has an empty drawing surface",file: file,line: line); return }
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = false
+        let image = UIGraphicsImageRenderer(size: view.bounds.size,format: format).image { _ in XCTAssertTrue(view.drawHierarchy(in: view.bounds,afterScreenUpdates: true),file: file,line: line) }
+        guard let source = image.cgImage,let cg = region.map({ source.cropping(to: $0) }) ?? source else { XCTFail("Missing drawing pixels",file: file,line: line); return }
+        let width = cg.width,height = cg.height; var bytes = [UInt8](repeating: 0,count: width*height*4)
+        let result: (Int,Int) = bytes.withUnsafeMutableBytes { raw in
+            guard let context = CGContext(data: raw.baseAddress,width: width,height: height,bitsPerComponent: 8,bytesPerRow: width*4,space: CGColorSpaceCreateDeviceRGB(),bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return (0,0) }
+            context.draw(cg,in: CGRect(x: 0,y: 0,width: width,height: height))
+            var painted = 0,minima = [255,255,255,255],maxima = [0,0,0,0]
+            for offset in stride(from: 0,to: raw.count,by: 4) {
+                if raw[offset+3] > 0 { painted += 1 }
+                for channel in 0..<4 { minima[channel] = min(minima[channel],Int(raw[offset+channel])); maxima[channel] = max(maxima[channel],Int(raw[offset+channel])) }
+            }
+            return (painted,zip(minima,maxima).map { $0.1-$0.0 }.max() ?? 0)
+        }
+        XCTAssertGreaterThan(result.0,4,"Expected painted pixels in the native surface",file: file,line: line)
+        XCTAssertGreaterThan(result.1,16,"Expected actual drawing, not an empty uniform surface",file: file,line: line)
+    }
+    @MainActor func testP1ProgressVisibleMidpointAndReducedIndeterminateState() async throws {
+        let theme = SXXWUIKitTheme(),host = UIViewController(),window = mount(host)
+        let progress = try SXXWValueProgress(value: 0,accessibleName: "示例进度",theme: theme)
+        host.view.addSubview(progress); progress.frame = CGRect(x: 20,y: 140,width: 280,height: 4)
+        defer { progress.removeFromSuperview(); window.isHidden = true; window.rootViewController = nil }
+        let clock = progress.elementMotion; clock.finishAll(); clock.automaticallyTicks = false; var now: CFTimeInterval = 0; clock.timeSource = { now }
+        try progress.setValue(1); now = 0.08; clock.sampleNow()
+        XCTAssertGreaterThan(progress.presentedValue,0); XCTAssertLessThan(progress.presentedValue,1); XCTAssertTrue(clock.contains("progressValue")); capture(window,"p1-progress-80ms",hierarchy: true)
+        progress.prefersReducedMotion = true; XCTAssertEqual(progress.presentedValue,1); XCTAssertFalse(clock.contains("progressValue"))
+        try progress.setValue(nil); XCTAssertFalse(clock.contains("progressIndeterminate")); XCTAssertEqual(progress.phase,0); XCTAssertNil(progress.accessibilityValue); XCTAssertFalse(progress.isHidden); capture(window,"p1-progress-static-reduced",hierarchy: true)
+    }
+    @MainActor func testP1UIKitPairPreviewContainsBothWrappedEditors() async throws {
+        let theme = SXXWUIKitTheme(configuration: .init(fontFamily: "NotoSansSC-Thin")),catalog = P1CatalogController(theme: SXXWUIKitTheme(configuration: .init(fontFamily: "NotoSansSC-Thin")),section: .inputPair,usesSwiftUI: false)
+        let root = UITabBarController(); root.viewControllers = [UINavigationController(rootViewController: catalog)]; let window = mount(root)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { self.find(SXXWInputPair.self,in: root.view) != nil }
+        let pair = try XCTUnwrap(find(SXXWInputPair.self,in: root.view)); root.view.layoutIfNeeded()
+        XCTAssertGreaterThan(pair.secondInput.frame.minY,0); XCTAssertGreaterThanOrEqual(pair.bounds.height,pair.secondInput.frame.maxY)
+        XCTAssertGreaterThanOrEqual(pair.firstInput.inputContainer.bounds.height,44); XCTAssertGreaterThanOrEqual(pair.secondInput.inputContainer.bounds.height,44)
+        func labels(_ view: UIView) -> [UILabel] { (view as? UILabel).map { [$0] } ?? view.subviews.flatMap(labels) }
+        let caption = try XCTUnwrap(labels(root.view).first { $0.text == "240+8+96，窄屏整块换行" })
+        XCTAssertGreaterThanOrEqual(caption.convert(caption.bounds,to: root.view).minY,pair.secondInput.convert(pair.secondInput.bounds,to: root.view).maxY)
+        let fitting = SXXWInputPair(firstLabel: "First",secondLabel: "Second",theme: theme)
+        fitting.frame = CGRect(x: 0,y: 0,width: 400,height: 66); fitting.layoutIfNeeded()
+        let narrow = fitting.systemLayoutSizeFitting(CGSize(width: 300,height: 0),withHorizontalFittingPriority: .required,verticalFittingPriority: .fittingSizeLevel)
+        XCTAssertEqual(narrow.height,fitting.firstInput.frame.height+8+fitting.secondInput.frame.height,accuracy: 0.1)
+        let firstEditor = fitting.firstInput.textField,secondEditor = fitting.secondInput.textField
+        _ = fitting.firstInput.setText("Left"); let a = firstEditor.position(from: firstEditor.beginningOfDocument,offset: 1)!,b = firstEditor.position(from: firstEditor.beginningOfDocument,offset: 3)!; firstEditor.selectedTextRange = firstEditor.textRange(from: a,to: b)
+        for width: CGFloat in [400,300,400] {
+            let size = fitting.systemLayoutSizeFitting(CGSize(width: width,height: 0),withHorizontalFittingPriority: .required,verticalFittingPriority: .fittingSizeLevel)
+            fitting.frame.size = size; fitting.setNeedsLayout(); fitting.layoutIfNeeded()
+            XCTAssertEqual(fitting.bounds.width,width); XCTAssertLessThanOrEqual(fitting.secondInput.frame.maxY,fitting.bounds.height+0.1)
+            XCTAssertEqual(fitting.secondInput.frame.minY == 0,width >= 344)
+            XCTAssertTrue(fitting.firstInput.textField === firstEditor); XCTAssertTrue(fitting.secondInput.textField === secondEditor)
+            XCTAssertEqual(fitting.firstInput.selectedOffsets,NSRange(location: 1,length: 2))
+        }
+        capture(window,"p1-uikit-pair-complete-wrapped-height",hierarchy: true)
+    }
+    @MainActor func testP1NumberGroupingBackspaceMovesCaretAndThenDeletesDigitInBothHosts() async throws {
+        let theme = SXXWUIKitTheme()
+        for usesSwiftUI in [false, true] {
+            let model = P1BridgeModel()
+            model.european = usesSwiftUI
+            let host: UIViewController
+            if usesSwiftUI {
+                host = UIHostingController(rootView: P1BridgeHarness(model: model,theme: theme,kind: "number"))
+            } else {
+                host = UIViewController()
+                let editor = SXXWNumberInput(text: "1234.50",theme: theme)
+                editor.frame = CGRect(x: 20,y: 130,width: 320,height: 52)
+                host.view.addSubview(editor)
+            }
+            let window = mount(host)
+            defer { window.isHidden = true; window.rootViewController = nil }
+            await requireEventually { self.find(SXXWNumberInput.self,in: host.view) != nil }
+            let number = try XCTUnwrap(find(SXXWNumberInput.self,in: host.view))
+            let field = number.input.textField
+            XCTAssertTrue(field.becomeFirstResponder())
+            let beforeGroup = try XCTUnwrap(field.position(from: field.beginningOfDocument,offset: 1))
+            field.selectedTextRange = field.textRange(from: beforeGroup,to: beforeGroup)
+            // Feed the native delegate and editing event for a forward deletion
+            // of only the separator. UITextInput exposes only deleteBackward().
+            let deletion = NSRange(location: 1,length: 1)
+            XCTAssertTrue(field.delegate?.textField?(field,shouldChangeCharactersIn: deletion,replacementString: "") ?? false)
+            field.text = usesSwiftUI ? "1234,50" : "1234.50"
+            let rawCaret = try XCTUnwrap(field.position(from: field.beginningOfDocument,offset: 1))
+            field.selectedTextRange = field.textRange(from: rawCaret,to: rawCaret)
+            field.sendActions(for: .editingChanged)
+            XCTAssertEqual(number.text, "1234.50")
+            XCTAssertEqual(number.input.selectedOffsets, NSRange(location: 2,length: 0))
+
+            field.deleteBackward()
+            XCTAssertEqual(number.text, "1234.50")
+            XCTAssertEqual(field.text, usesSwiftUI ? "1.234,50" : "1,234.50")
+            XCTAssertEqual(number.input.selectedOffsets, NSRange(location: 1,length: 0))
+            XCTAssertTrue(number.setText("1234.50"))
+            XCTAssertEqual(number.input.selectedOffsets, NSRange(location: 1,length: 0))
+
+            field.deleteBackward()
+            XCTAssertEqual(number.text, "234.50")
+            XCTAssertEqual(field.text, usesSwiftUI ? "234,50" : "234.50")
+            XCTAssertEqual(number.input.selectedOffsets, NSRange(location: 0,length: 0))
+            XCTAssertTrue(field.isFirstResponder)
+            if usesSwiftUI { XCTAssertEqual(model.text, "234.50") }
+        }
+    }
+
+    @MainActor func testP1InputPairReconcilesRejectedAndRewrittenBindings() async throws {
+        let hostValue = P1BridgeModel(), theme = SXXWUIKitTheme()
+        let second = Binding(get: { hostValue.second },set: { hostValue.second = $0.uppercased() })
+        let view = SXXWInputPairView(first: .constant("Left"),second: second,theme: theme)
+        let host = UIHostingController(rootView: view)
+        let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { self.find(SXXWInputPair.self,in: host.view) != nil }
+        let pair = try XCTUnwrap(find(SXXWInputPair.self,in: host.view))
+        let firstEditor = pair.firstInput.textField,secondEditor = pair.secondInput.textField
+        firstEditor.text = "Rejected"
+        firstEditor.sendActions(for: .editingChanged)
+        XCTAssertEqual(firstEditor.text, "Left")
+        XCTAssertEqual(secondEditor.text, "Right")
+        secondEditor.text = "changed"
+        secondEditor.sendActions(for: .editingChanged)
+        XCTAssertEqual(hostValue.second, "CHANGED")
+        XCTAssertEqual(secondEditor.text, "CHANGED")
+        XCTAssertEqual(firstEditor.text, "Left")
+        XCTAssertTrue(pair.firstInput.textField === firstEditor)
+        XCTAssertTrue(pair.secondInput.textField === secondEditor)
+    }
+
+    @MainActor func testP1NumberMarkedStateDefersFormattingAndKeepsLatestLocale() async throws {
+        let model = P1BridgeModel(),theme = SXXWUIKitTheme(configuration: .init(fontFamily: "NotoSansSC-Thin"))
+        model.european = true
+        let host = UIHostingController(rootView: P1BridgeHarness(model: model,theme: theme,kind: "number")),window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { self.find(SXXWNumberInput.self,in: host.view) != nil }
+        let number = try XCTUnwrap(find(SXXWNumberInput.self,in: host.view)),field = number.input.textField
+        // Exercise UIKit marked-state without a keyboard candidate session: the
+        // simulator IME clears manually injected marked text before any host update.
+        // Focus and the real keyboard are covered by the adjacent bridge/native tests.
+        field.resignFirstResponder(); field.selectedTextRange = field.textRange(from: field.beginningOfDocument,to: field.endOfDocument)
+        field.setMarkedText("12.345,60中",selectedRange: NSRange(location: 10,length: 0))
+        XCTAssertNotNil(field.markedTextRange); let markedDisplay = field.text
+        field.sendActions(for: .editingChanged); XCTAssertEqual(model.text,"1234.50"); XCTAssertEqual(field.text,markedDisplay)
+        try await Task.sleep(nanoseconds: 200_000_000); XCTAssertNotNil(field.markedTextRange,"Native marked-state baseline before wrapper/theme mutation"); XCTAssertEqual(field.text,markedDisplay)
+        model.european = false; try theme.controller.setMode(.dark)
+        await requireEventually { number.numberFormat.decimalSeparator == "." }
+        XCTAssertNotNil(field.markedTextRange); XCTAssertEqual(field.text,markedDisplay); XCTAssertFalse(number.setText("999")); XCTAssertEqual(field.text,markedDisplay)
+        capture(window,"p1-number-native-marked-text",hierarchy: true)
+        field.unmarkText(); field.sendActions(for: .editingChanged)
+        await requireEventually { model.text == "12345.60" }
+        XCTAssertEqual(number.input.text,"12,345.60"); XCTAssertTrue(number.input.textField === field)
+    }
+    @MainActor func testP1InlineDateDraftThemeHostRefusalAndExternalConstraintUpdate() async throws {
+        let model = P1BridgeModel(),theme = SXXWUIKitTheme(configuration: .init(fontFamily: "NotoSansSC-Thin")),day7 = try SXXWCivilDate(key: "2026-12-07"),day8 = try SXXWCivilDate(key: "2026-12-08")
+        let host = UIHostingController(rootView: P1BridgeHarness(model: model,theme: theme,kind: "date")),window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { self.find(SXXWDateCalendar.self,in: host.view) != nil }
+        let calendar = try XCTUnwrap(find(SXXWDateCalendar.self,in: host.view)),original = model.date
+        calendar.select(day7); XCTAssertEqual(model.date,original); try theme.controller.setMode(.dark)
+        try await Task.sleep(nanoseconds: 100_000_000); XCTAssertEqual(calendar.draft.start,day7); XCTAssertTrue(find(SXXWDateCalendar.self,in: host.view) === calendar)
+        model.accepts = false; try await Task.sleep(nanoseconds: 100_000_000); calendar.confirmSelection()
+        XCTAssertEqual(model.writes,1); XCTAssertEqual(model.date,original); XCTAssertEqual(calendar.draft.start,original)
+        model.accepts = true; try await Task.sleep(nanoseconds: 100_000_000); calendar.select(day7); calendar.confirmSelection()
+        await requireEventually { model.date == day7 }; XCTAssertEqual(calendar.draft.committedDate,day7)
+        calendar.select(day8); model.constraints = try .init(disabledDates: [day8]); await requireEventually { !calendar.confirmButton.isEnabled }
+        XCTAssertEqual(calendar.draft.start,day8); XCTAssertEqual(calendar.draft.committedDate,day7); calendar.confirmSelection(); XCTAssertEqual(model.writes,2)
+        model.date = try .init(key: "2026-12-12"); await requireEventually { calendar.draft.start == model.date }
+        XCTAssertTrue(calendar.confirmButton.isEnabled); capture(window,"p1-swiftui-date-host-draft",hierarchy: true)
+    }
+    @MainActor func testP1InlineRangeDisabledCrossingResetsAnchorAndCancelKeepsCommit() async throws {
+        let model = P1BridgeModel(),theme = SXXWUIKitTheme(),host = UIHostingController(rootView: P1BridgeHarness(model: P1BridgeModel(),theme: SXXWUIKitTheme(),kind: "range"))
+        host.rootView = P1BridgeHarness(model: model,theme: theme,kind: "range"); let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { self.find(SXXWDateCalendar.self,in: host.view) != nil }; let calendar = try XCTUnwrap(find(SXXWDateCalendar.self,in: host.view)),committed = model.range
+        calendar.select(try .init(key: "2026-12-08")); calendar.select(try .init(key: "2026-12-12")); XCTAssertEqual(calendar.draft.start?.day,12); XCTAssertNil(calendar.draft.end); XCTAssertFalse(calendar.confirmButton.isEnabled)
+        calendar.select(try .init(key: "2026-12-14")); XCTAssertTrue(calendar.confirmButton.isEnabled); XCTAssertEqual(model.range,committed)
+        calendar.cancelSelection(); XCTAssertEqual(calendar.draft.range,committed); XCTAssertEqual(model.writes,0)
+        calendar.select(try .init(key: "2026-12-12")); calendar.select(try .init(key: "2026-12-12")); calendar.confirmSelection(); await requireEventually { model.range?.start.day == 12 }; XCTAssertEqual(model.range?.start,model.range?.end); XCTAssertEqual(model.writes,1)
+        capture(window,"p1-swiftui-range-same-day",hierarchy: true)
+    }
+    @MainActor func testP1PopupSwiftUIContentLatestResultAndDismantleOnceAfterRemoval() async throws {
+        let model = P1BridgeModel(),theme = SXXWUIKitTheme(configuration: .init(fontFamily: "NotoSansSC-Thin")),host = UIHostingController(rootView: P1BridgeHarness(model: P1BridgeModel(),theme: SXXWUIKitTheme(),kind: "popup"))
+        host.rootView = P1BridgeHarness(model: model,theme: theme,kind: "popup"); let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { self.find(SXXWPopupButton<String>.self,in: host.view) != nil }; let trigger = try XCTUnwrap(find(SXXWPopupButton<String>.self,in: host.view)),content = trigger.content
+        XCTAssertTrue(trigger.show()); let first = try XCTUnwrap(trigger.activePopup); model.popup = first
+        await requireEventually { first.view.window != nil }; XCTAssertEqual(first.presentationFraction,1)
+        let field = try XCTUnwrap(find(SXXWInput.self,in: content)); _ = field.setText("保留中文123")
+        model.callback = "latest"; try theme.controller.setMode(.dark); try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertTrue(trigger.content === content); XCTAssertEqual(field.text,"保留中文123"); capture(window,"p1-swiftui-popup-keyboard-content",hierarchy: true)
+        first.finish(.value("one")); await requireEventually { model.events.count == 1 }; XCTAssertEqual(model.events,["latest"]); XCTAssertFalse(model.resultBeforeRemoval)
+        first.cancel(.backdrop); XCTAssertEqual(model.events.count,1); XCTAssertTrue(trigger.show()); let second = try XCTUnwrap(trigger.activePopup); model.popup = second
+        await requireEventually { second.view.window != nil }; XCTAssertEqual(field.text,"保留中文123")
+        model.mounted = false; await requireEventually { model.events.count == 2 }; XCTAssertEqual(model.results,[.hostRemoved]); XCTAssertFalse(model.resultBeforeRemoval); second.cancel(.escape); XCTAssertEqual(model.events.count,2)
+    }
+    @MainActor func testP1DatePanelActual160120TransitionAndReducedExitResultOnce() async throws {
+        let theme = SXXWUIKitTheme(configuration: .init(fontFamily: "NotoSansSC-Thin")),host = UIViewController(),window = mount(host),anchor = SXXWButton("日期",theme: theme)
+        host.view.addSubview(anchor); anchor.frame = CGRect(x: 20,y: 130,width: 160,height: 44)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        var results = 0,removed = false,now: CFTimeInterval = 0
+        let panel = SXXWDatePickerController(date: try .init(key: "2026-12-03"),initialMonth: try .init(key: "2026-12-01"),confirmTitle: "确认",cancelTitle: "取消",theme: theme) { _ in results += 1; removed = host.presentedViewController == nil }
+        let clock = (panel as SXXWPopupController<SXXWCivilDate>).transitionMotion; clock.automaticallyTicks = false; clock.timeSource = { now }
+        XCTAssertTrue(panel.present(from: host,anchor: anchor)); await requireEventually { clock.contains("popup") }; now = 0.08; clock.sampleNow()
+        XCTAssertGreaterThan(panel.body.alpha,0); XCTAssertLessThan(panel.body.alpha,1); XCTAssertGreaterThan(panel.body.transform.a,0.96); XCTAssertLessThan(panel.body.transform.a,1); XCTAssertEqual(panel.body.bounds.width,268,accuracy: 0.1); capture(window,"p1-date-panel-80ms",hierarchy: true)
+        now = 0.16; clock.sampleNow(); XCTAssertEqual(panel.body.alpha,1); panel.calendar.select(try .init(key: "2026-12-07")); panel.calendar.confirmSelection(); XCTAssertEqual(results,0)
+        now = 0.22; clock.sampleNow(); XCTAssertGreaterThan(panel.body.alpha,0); XCTAssertLessThan(panel.body.alpha,1); XCTAssertEqual(results,0); capture(window,"p1-date-panel-exit-60ms",hierarchy: true)
+        panel.prefersReducedMotion = true; await requireEventually { results == 1 }; XCTAssertTrue(removed); XCTAssertNil(panel.presentingViewController); panel.cancel(.backdrop); XCTAssertEqual(results,1)
+    }
+
     @MainActor private func mount(_ controller: UIViewController) -> UIWindow {
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first!
         let window = UIWindow(windowScene: scene)

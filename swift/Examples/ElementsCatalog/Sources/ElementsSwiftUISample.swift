@@ -54,6 +54,8 @@ struct ElementsSwiftUISample: View {
     private func record(_ value: String) { counter += 1; feedback = value }
     private var examples: AnyView {
         switch section {
+        case .radio,.mixedCheckbox,.slider,.datePicker,.dateRangePicker,.popup,.tooltip,.valueProgress,.countBadge,.numberInput,.inputPair:
+            return AnyView(P1SwiftUISample(theme: theme,section: section))
         case .button:
             return AnyView(VStack(spacing: 24) {
                 preview("基础样式 · 点击可用按钮查看反馈") {
