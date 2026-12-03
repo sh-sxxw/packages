@@ -6,6 +6,7 @@ import 'package:sxxw_elements/sxxw_elements.dart';
 import 'package:sxxw_theme/sxxw_theme.dart';
 
 import 'liquid_glass_example_page.dart';
+import 'p1_example_panel.dart';
 
 class ElementsCatalog extends StatefulWidget {
   const ElementsCatalog({super.key, this.initialComponent});
@@ -153,6 +154,70 @@ const _entries = [
     'Overlay / Layers 蒙层',
     '局部层级、模糊与前景点击隔离。',
     Icons.layers_outlined,
+  ),
+  _Entry(
+    'p1-radio',
+    'P1 输入与选择',
+    'RadioGroup 单选',
+    '类型化单选、禁用、键盘与重选。',
+    Icons.radio_button_checked,
+  ),
+  _Entry(
+    'p1-mixed',
+    'P1 输入与选择',
+    'MixedCheckbox 三态',
+    '明确的部分选择与参考激活循环。',
+    Icons.indeterminate_check_box_outlined,
+  ),
+  _Entry('p1-slider', 'P1 数值与日期', 'Slider 滑杆', '连续/离散、端点和受控拒绝。', Icons.tune),
+  _Entry(
+    'p1-date',
+    'P1 数值与日期',
+    'DatePicker 日期',
+    '严格纯日期、草稿确认和取消。',
+    Icons.calendar_today_outlined,
+  ),
+  _Entry(
+    'p1-date-range',
+    'P1 数值与日期',
+    'DateRangePicker 范围',
+    '日期边界、禁用日与范围草稿。',
+    Icons.date_range_outlined,
+  ),
+  _Entry(
+    'p1-popup',
+    'P1 组件级呈现',
+    'Popup / Popover',
+    '锚定内容、上下换边与一次性结果。',
+    Icons.chat_bubble_outline,
+  ),
+  _Entry(
+    'p1-tooltip',
+    'P1 组件级呈现',
+    'Tooltip 提示',
+    '触屏与键盘可达的信息提示。',
+    Icons.info_outline,
+  ),
+  _Entry(
+    'p1-progress',
+    'P1 展示与输入组合',
+    'Progress 确定进度',
+    '圆形/线形、确定/不定与减少动画。',
+    Icons.donut_large,
+  ),
+  _Entry(
+    'p1-count-badge',
+    'P1 展示与输入组合',
+    'Count / Dot Badge',
+    '计数上限、零值和可读圆点。',
+    Icons.notifications_none,
+  ),
+  _Entry(
+    'p1-input-combinations',
+    'P1 展示与输入组合',
+    'Input 输入组合',
+    '数字串格式化、输入对与局部动作。',
+    Icons.text_fields,
   ),
 ];
 
@@ -683,6 +748,9 @@ class _ComponentPageState extends State<_ComponentPage> {
       _PreviewCard(caption: caption, child: child);
 
   List<Widget> _examples(BuildContext context) {
+    if (widget.entry.id.startsWith('p1-')) {
+      return [P1ExamplePanel(component: widget.entry.id, enabled: enabled)];
+    }
     switch (widget.entry.id) {
       case 'button':
         return [

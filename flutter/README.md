@@ -1,6 +1,6 @@
 # Flutter packages
 
-当前实现 `packages/sxxw_theme` 与依赖它的 `packages/sxxw_elements` P0 通用控件，示例位于 `examples/catalog`。route、交易控件及 P1 扩展未实现。运行时没有私有 hosted 源、字体下载或业务包。
+当前实现 `packages/sxxw_theme` 与依赖它的 `packages/sxxw_elements` P0/P1 通用控件，示例位于 `examples/catalog`。P1 覆盖见 [Flutter P1 验收记录](P1_VALIDATION.md)。route、交易控件未实现。运行时没有私有 hosted 源、字体下载或业务包。
 
 最低声明为 Flutter 3.41、Dart 3.11；本次工具链为 Flutter 3.47.7 / Dart 3.13.5。示例提供 Android、iOS、Web 工程，不表示三者已经完成设备验收。
 

@@ -1,6 +1,6 @@
 # SXXW Theme 与 Elements 画廊
 
-默认 theme 入口使用 Flutter 原生 Material 控件消费 sxxw_theme，提供原生控件、66 基础色、设计基础、112 组件角色四页；顶部选择 system/light/dark，调色板按钮切换固定宿主品牌覆盖，恢复按钮回到初始黑色模式。输入内容由宿主持有，切换主题时保留。原生对话框/底部面板用于检查主题继承。另有独立的 Elements P0 画廊，消费同仓 sxxw_elements；统一 route 暂未实现。
+默认 theme 入口使用 Flutter 原生 Material 控件消费 sxxw_theme，提供原生控件、66 基础色、设计基础、112 组件角色四页；顶部选择 system/light/dark，调色板按钮切换固定宿主品牌覆盖，恢复按钮回到初始黑色模式。输入内容由宿主持有，切换主题时保留。原生对话框/底部面板用于检查主题继承。另有独立的 Elements P0/P1 画廊，消费同仓 sxxw_elements；统一 route 暂未实现。
 
 从仓库根进入示例目录后运行：
 
@@ -71,7 +71,7 @@ flutter run --target lib/elements_main.dart
 
 画廊参考 `a_elements` 的目录与组件专页组织：宽屏侧栏 220、窄屏目录 drawer 280、56 header、内容最大宽 820，标题/说明与分组 preview cards 分开；预览区在上、caption 在下，整体边框和圆角包含两部分。20 组 P0 都有实际专页，按钮有五档尺寸/加载启停与事件计数，Switch 有同值两尺寸/程序化更新，Segmented 有六组合/重排/长文案/失配值；输入、面板、菜单与蒙层均可实际操作。
 
-固定 header 的明暗按钮在键盘显示和滚动时仍可用。专页“状态与适配”可切换禁用、减弱动画、RTL 和字体倍率；字体继续由示例宿主持有，组件不打包字体。P1、交易与统一 route 未加入。组件 API 与适配差异见 [elements](../../packages/sxxw_elements/README.md)。
+固定 header 的明暗按钮在键盘显示和滚动时仍可用。专页“状态与适配”可切换禁用、减弱动画、RTL 和字体倍率；字体继续由示例宿主持有，组件不打包字体。P0历史交付时未含P1，当前P1扩展另见文末；交易与统一 route 未加入。组件 API 与适配差异见 [elements](../../packages/sxxw_elements/README.md)。
 
 ## Elements 原生验收
 
@@ -158,3 +158,22 @@ SXXW_ELEMENTS_ARTIFACT_DIR=/tmp/sxxw-flutter-navigation-native \
 本轮包级日志：`/tmp/sxxw-flutter-final-packages/`。Tab焦点未选中显露的中途降级经历真实失败并修复；其他首次测试问题分别为未等主题动画完成、虚拟列表回收后应滚回结果行、Semantics的Tristate类型匹配，原预期值与行为断言均保留。原生验证开始前按冻结清单核对源。
 
 初次构建记录为 `/tmp/sxxw-flutter-navigation-build/summary.json`，测试fixture后续两次构建另有同目录的v2/v3日志与JSON。普通入口独立副本在 `/tmp/sxxw-flutter-navigation-ordinary/Runner.app`，最终测试入口在 `/tmp/sxxw-flutter-navigation-integration-v3/Runner.app`；各自的 `artifact.json` 记录kernel SHA及全bundle manifest SHA，`bundle-manifest.json`覆盖全部相对路径、文件内容、权限和符号链接。测试App与供用户浏览的普通App分别保留。只操作专用E635测试设备，结束后已关闭；未操作手动31F或主机GUI。完整源码/构建/运行记录汇总于 `/tmp/sxxw-flutter-navigation-native/summary.json`。
+
+
+## P1 通用控件示例
+
+2026-12-03新增10个独立目录入口：`p1-radio`、`p1-mixed`、`p1-slider`、`p1-date`、`p1-date-range`、`p1-popup`、`p1-tooltip`、`p1-progress`、`p1-count-badge`、`p1-input-combinations`。在现有elements入口运行并从目录选择，继续使用现有中文字体、预览卡片、明暗/禁用/减少动画/RTL/大字号控制。
+
+场景提供接受/拒绝请求、程序更新、Slider事件计数、纯日期草稿/确认/取消、禁用日、Popup手动关闭/结果、进度模式、零值与上限角标、数字分隔符和输入对，均为实际交互而非静态样图。布局复用a_elements画廊风格；参考缺少独立实现的能力及契约增强见[Flutter P1 通用控件](../../packages/sxxw_elements/README.md#p1-通用扩展)。
+
+2026-12-03最终合并源的core全量116项、catalog全量10项通过，两处analyze无问题。运行输入147项SHA为`48de44fe20e018c6c694da891e9a95d4b317945fed1292f14c238396ad98bd6a`；已逐文件确认与执行116项测试的隔离副本一致，没有拿旧P0结果代替新能力。
+
+P1原生引擎入口为`integration_test/elements_p1_native_test.dart`，仍使用现有driver与显式专用UUID。iOS27.0实际执行5组业务用例通过，报告保留原focus断言、同一EditableText、正反选区2/6和6/2、分组退格两步、Slider数值边界及日期/浮层结果，并保存9张PNG。证据副本在`/tmp/sxxw-p1-flutter-final/peer-merged-native/`，单独的integration产物SHA见`peer-merged-integration/`。
+
+普通App另以`lib/elements_main.dart`、arm64模拟器、`xcodebuild -jobs1`构建，冻结于`/tmp/sxxw-p1-flutter-final/ordinary-v3/Runner.app`。安装前先terminate本bundle，安装后及巡检结束均核对全部81项相对路径/类型/大小/内容SHA或符号链接目标；kernel为`97f7d08f4e42c7ae51c97c749f7154b427a4faf575098dca6f122b87de47ffc3`。simulator会规范化权限，原始mode清单单独保留；不将mode-inclusive manifest SHA误称完全相同。
+
+对该普通App的XCUITest巡检1/1通过、exit0：目录、Slider、日期、Popup、数字输入各亮/暗共10图，范围触发器补2图，12张原始附件已逐张查看。Slider宿主设置10后明暗保留；日期内联草稿由3改4并确认，锚定日期浮层另由原生引擎用例覆盖；Popup实际打开并选择；数字输入从`1,234.50`切为`1.234,50`仍保留规范值`1234.50`，局部action计数和中文输入对保留。日期选中端点文字可读，当前402pt宽度下范围末日与chevron有可见间距，无重叠或截断。证据在`ordinary-visual/verified/`，`images-manifest.json`逐张绑定xcresult附件、设备、时间与SHA；普通App与integration的kernel、manifest各自保留。
+
+普通巡检的两次失败没有删除：attempt1误点合并语义卡片而未打开Popup，失败诊断超时，实际exit−15；attempt2目录仍在减速，首次点Slider未打开，exit65。只修复仓库外临时XCTest的精确宿主控件定位与有界导航重找，SDK/示例/integration断言及147项源均未改，attempt3才exit0。更早iOS26.2的v2批次输入focus断言实际失败，当前合并版在iOS27同断言通过；不据此推断旧失败根因或回填其结果。冷启动未进入业务测试也不算通过。
+
+源码、产物与分批证据见 [Flutter P1 验收记录](../../P1_VALIDATION.md)。交槽后只使用同packages专用QA222；结束已terminate Flutter并shutdown，保留Swift App及数据，未操作其他项目设备。实际Flutter3.47.7 / Dart3.13.5，声明下限Flutter3.41 / Dart3.11 / catalog iOS15未改变且未在下限运行；Android、实体机、完整真人IME、VoiceOver/TalkBack未验收。framework/native engine的编辑注入不是完整实体IME流程；本轮未重启theme专项或可选glass专项。

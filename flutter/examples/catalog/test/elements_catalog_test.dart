@@ -28,6 +28,95 @@ const components = [
 ];
 
 void main() {
+  testWidgets('all P1 pages contain real controls at narrow width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    for (final component in [
+      'p1-radio',
+      'p1-mixed',
+      'p1-slider',
+      'p1-date',
+      'p1-date-range',
+      'p1-popup',
+      'p1-tooltip',
+      'p1-progress',
+      'p1-count-badge',
+      'p1-input-combinations',
+    ]) {
+      await tester.pumpWidget(
+        ElementsCatalog(key: ValueKey(component), initialComponent: component),
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(
+        find.byKey(const ValueKey('elements-component-list')),
+        findsOneWidget,
+      );
+      final scroll = tester
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byKey(const ValueKey('elements-component-list')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position;
+      scroll.jumpTo(scroll.maxScrollExtent);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.takeException(), isNull, reason: component);
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  });
+
+  testWidgets(
+    'P1 examples change host state and keep formatted input through theme',
+    (tester) async {
+      await tester.pumpWidget(
+        const ElementsCatalog(initialComponent: 'p1-mixed'),
+      );
+      await tester.pumpAndSettle();
+      final mixed = find.byType(SxxwMixedCheckbox);
+      await tester.ensureVisible(mixed);
+      await tester.tap(mixed);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<SxxwMixedCheckbox>(mixed).value,
+        SxxwCheckState.unchecked,
+      );
+      await tester.pumpWidget(
+        const ElementsCatalog(
+          key: ValueKey('numeric'),
+          initialComponent: 'p1-input-combinations',
+        ),
+      );
+      await tester.pumpAndSettle();
+      final input = find.descendant(
+        of: find.byType(SxxwNumberInput),
+        matching: find.byType(TextField),
+      );
+      await tester.ensureVisible(input);
+      await tester.enterText(input, '12345.50');
+      await tester.pumpAndSettle();
+      final controller = tester.widget<TextField>(input).controller!;
+      controller.selection = const TextSelection(
+        baseOffset: 2,
+        extentOffset: 6,
+      );
+      final before = controller.value;
+      await tester.tap(find.byKey(const ValueKey('element-theme-toggle')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(input).controller, same(controller));
+      expect(controller.value, before);
+      expect(controller.text, '12,345.50');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'glass example opens from the catalog and keeps host selection, reselection and theme',
     (tester) async {
