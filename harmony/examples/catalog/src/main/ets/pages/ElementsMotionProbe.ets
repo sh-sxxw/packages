@@ -77,6 +77,11 @@ export class ElementsMotionProbe {
           if (popup !== null && popup.getNodeType() === 'Scroll') { popupId = popup.getUniqueId(); this.readNode(popup, 'popup', sample.nodes); }
         } else { this.readTree(target, 'target', sample.nodes, 0); }
       }
+      // P1 circular waiting has its own stable target; the line subtree cannot prove its arc or period.
+      if (this.capturePopup && category === 'progress') {
+        const circular: FrameNode | null = this.context.getFrameNodeById('p1-progress-ring');
+        if (circular !== null) { this.readTree(circular, 'circular', sample.nodes, 0); }
+      }
       const independent: FrameNode | null = this.context.getFrameNodeById('elements-motion-independent-skeleton');
       if (category === 'skeleton' && independent !== null) { this.readTree(independent, 'independent', sample.nodes, 0); }
       // The Sheet content is a host-owned builder rendered in a native cover.

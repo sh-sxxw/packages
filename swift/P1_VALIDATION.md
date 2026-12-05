@@ -1,4 +1,50 @@
-# Swift P1 验收 · 2026-12-03
+# Swift P1 验收
+
+## 2026-12-04 Swift 交互回归
+
+本批使用完成对齐后的 60 项构建及测试输入。最终输入 SHA 为 `27c25800a856beaf63f03b139841fec60d5d5fead618a0df106fea32a83754da`，清单为 `/tmp/sxxw-swift-p1-behavior.8GnKZl/source-after.json`。实际工具链为 Xcode 27.1，验收在单独创建的 iOS 27 iPhone 17 模拟器 `92B3B7CF-895B-45B9-AB86-568130D1E791` 串行执行。
+
+Slider 正常抬手按当前轨道取最终值，覆盖两端、拖动中轨道宽度变化和终点回调重入。静止按拇指与缺失抬手触点保留最后请求值。数字输入按旧格式解析两端，再映射到新展示串中的分隔符同侧。测试覆盖分隔符前后、仅选分隔符，以及 SwiftUI 同时改变格式和宿主值。两种宿主通过同一真实 `UITextField` 连续退格，第一次跨过分隔符且零回调，第二次删除数字并恰好回调一次。前删仍由 UIKit 委托与编辑事件模拟。
+
+| 检查 | 实际结果 | 证据目录内路径 |
+| --- | --- | --- |
+| elements SDK 全量 | 73/73 通过 | `final/sdk.xcresult` |
+| P1 Apphost | 21/21 通过 | `final/apphost.xcresult` |
+| P1 原生 XCUITest | 7/7 通过，包含 44 个明暗页面场景、数字与日期定向页面及交互 | `final/native.xcresult` |
+| iOS 13 目标编译 | 两个 elements 模块和三个 theme 模块通过 | `ios13-final/summary.json` |
+
+证据目录为 `/tmp/sxxw-swift-p1-behavior.8GnKZl`。两批定向失败分别保留在 `sdk-red.xcresult` 和 `sdk-boundary-red.xcresult`。最终三个运行报告均为零失败、零跳过，执行参数与汇总分别保存在 `final/*.argv.txt` 和 `final/verified-summary.json`。iOS 13 仅做编译，本批原生运行范围为 iOS 27 模拟器。独立验收设备已关闭，用户使用的 Swift 预览设备仍为 Booted，见 `shutdown.json`。
+
+## 2026-12-04 Swift / 鸿蒙样式与动画对齐
+
+本轮只调整 P1 的 UIKit 绘制、SwiftUI 适配与两种宿主示例，复用原 theme。SDK iOS13、Swift tools5.9 / Swift5 language mode、example iOS15 下限不变。实际工具链仍为 Xcode27.1 / Swift6.4，实际设备为本任务 iOS27 模拟器 `222CF29D-EC5A-4260-8618-33704F50FFC2`。没有验证旧编译器、iOS13运行、实体机或完整系统候选输入会话。
+
+本机证据根为 `/tmp/sxxw-p1-align-swift-20261204`。最终构建和测试输入按 `source-manifest-rev7.json` 冻结；`source-manifest-final.json` 将60项构建/测试输入与文档SHA分列。纯文档记录在验收后补入，不据此改写已执行测试的适用源码。
+
+| 检查 | 实际结果 | 证据根内路径 |
+| --- | --- | --- |
+| 最终 elements SDK 全量 | 68/68，零失败、零跳过 | `sdk-icon-final.xcresult`、`sdk-icon-final-summary.json` |
+| 最终 P1 Apphost | 21/21，含保留的原12项及本轮9项 | `apphost-final.xcresult`、`apphost-final-summary.json` |
+| 最终 iOS13 可用性编译 | UIKit / SwiftUI 两个 elements 模块 exit0；仅编译 | `ios13/ledger.json`，记录命令、依赖模块和25项 elements 源SHA |
+| rev6 原生完整批 | 6/6；44图库、16几何、Mixed、Popup键盘/取消/选择、日期两宿主明暗展开与确认、五类示例动画按钮 | `native.xcresult`、`native-summary.json`、`native-attachments/manifest.json` |
+| 最终图标修复后定向原生 | 2/2；Number / Date / Range × 两宿主 × 明暗12页，另日期展开/取消/确认4场景 | `native-icon-final.xcresult`、`native-icon-final-summary.json`、`native-icon-final-attachments/manifest.json` |
+| 最终普通 App | 独立build、install、launch通过；SwiftUI Number / Date / Range / Mixed稳定画面已查看 | `ordinary-final-build.log`、`ordinary-final-smoke-settled.json`、`ordinary-final-*-settled.png` |
+
+44图库是在 rev6 实际跑完，之后目视检查发现 Number 图标过小和尾部拉宽。真实 Apphost 先复现：SF Symbol 的负 alignment insets 把16高约束对应的 UIImageView frame压成约1.67；UIKit动作被拉到226宽，编辑区只剩47。最终仅对可选图标正规化 alignment insets、给该分支局部横向hugging/compression；恢复文字动作时还原原priority，原编辑器和格式化流程不变。最终两宿主实际 editor229 / trailing61 / action44 / image16×16，像素断言确认三点可读。日期共享SF calendar也正规化为实际14图形，因此最终重跑了上述三类12页。其余32图库场景保留rev6适用范围，不称最终普通App或最终测试App重新全跑44页。
+
+Mixed / Slider / Progress 各有三张不同的实际绘制中间态，验证反向从当前呈现续接、动态减弱后到达终态；Date / Range 有40/80/120ms入口与中途退出记录。Circle另采150/400/700ms、减弱静态、inactive与恢复。上述为可控clock驱动的真实window绘制，不是墙钟帧率或性能测试。rev6独立复核29个相关附件、26个唯一PNG；对称中点和相同静态帧没有重复计作新增状态。记录见 `/tmp/sxxw-p1-align-swift-motion-review.md`；最终21项再次完整执行这些方法，对应图位于 `apphost-final-attachments/`。原生实际点按五类普通/反向/中途减弱入口属于rev6，相关动画和示例实现未在最终图标修复中改变。最终12页、4个日期展开场景及普通稳定画面另经原PNG复核，见 `/tmp/sxxw-p1-align-swift-final-visual-review.md`。
+
+测试App冻结为 `native-icon-final-frozen/ElementsCatalog.app`，49文件清单SHA为 `fac7e0412796cc9f2b302081f0ede9ff30bf0db6b8b3d2a8a29ec65b47ef75f3`。普通App冻结为 `ordinary-final-frozen/ElementsCatalog.app`，7文件清单SHA为 `36dfb970c4d64f661a48a0d00de7fecb7713f85662077e5026c19ca132a7e387`。两者分列：测试App含42个额外测试Framework/PlugIn文件，共有文件中debug dylib不同。普通App仅作同源独立构建与上述稳定画面检查，不继承测试二进制的全部运行结论。
+
+结束时222保持Booted，普通SwiftUI Mixed页前台，最后记录PID89159；`open -b com.apple.dt.Devices`成功。Xcode27使用DeviceHub，未拼装旧Simulator.app；当前设备窗口选择没有另用桌面自动化核实。Swift构建/设备租约已释放，未关闭或重置其它项目设备。
+
+失败证据均保留：初始SPM无应用宿主的drawHierarchy快照不可用，完整像素断言移入真实Apphost后通过；新反向测试原50ms轮询漏过60ms短态，改1ms采样且保留相同终态/卸载断言；窄宽motion行的受压intrinsic阈值已用无约束文字测量修正并实测大字换行；两次局部编译修正及Number红→绿日志均在证据根。首次普通Number的1s冷启动图为空白，未计为smoke，采用3s稳定图。
+
+Slider抬手、分隔符切换选区、连续退格的已协调后续修复仍不属于本轮。相关方法与本轮开始时逐字节核对未变。没有改Flutter、theme/token、交易组件或route，也没有执行提交推送。
+
+## 2026-12-03 及更早批次（历史）
+
+以下记录保留各批当时源码和限制，其中“当前”均指相应历史批次；不替代上表本轮结果。
 
 本轮为 UIKit 单一实现与 SwiftUI 桥接；复用既有 theme，未改变 SDK iOS13、Swift tools5.9/Swift5、example iOS15 下限。只实现通用 P1，交易、route、Toast 和 theme 扩展不纳入。
 

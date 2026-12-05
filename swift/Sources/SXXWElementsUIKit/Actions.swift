@@ -30,6 +30,7 @@ open class SXXWButton: SXXWElementControl {
     public var font: UIFont? { didSet { refreshTheme() } }
     public var cornerRadius: CGFloat? { didSet { refreshTheme() } }
     internal var visualHeightOverride: CGFloat?
+    internal var visualWidthOverride: CGFloat?
     internal var visualFillsBounds = false
     internal var visualBorderWidth: CGFloat { get { surface.layer.borderWidth } set { surface.layer.borderWidth = newValue } }
     internal var visualBorderColor: UIColor { get { surface.layer.borderColor.map(UIColor.init(cgColor:)) ?? .clear } set { surface.layer.borderColor = newValue.cgColor } }
@@ -37,6 +38,11 @@ open class SXXWButton: SXXWElementControl {
     internal var verticalPaddingOverride: CGFloat?
     internal func setContentForeground(_ color: UIColor) { titleLabel.textColor = color; icon.tintColor = color; trailingIcon.tintColor = color }
     internal var trailingImage: UIImage? { didSet { trailingIcon.image = trailingImage; trailingIcon.isHidden = trailingImage == nil; invalidateIntrinsicContentSize() } }
+    internal func setIconGeometry(size: CGFloat,spacing: CGFloat) {
+        iconWidth.constant = size; iconHeight.constant = size
+        trailingIconWidth.constant = size; trailingIconHeight.constant = size; content.spacing = spacing
+    }
+    internal func setTrailingIconColor(_ color: UIColor) { trailingIcon.tintColor = color }
     internal var recipe: ((SXXWResolvedTheme, SXXWButton) -> Void)?
     internal var styleTransitionDuration: TimeInterval = 0.2
     internal var styleTransitionCurve: SXXWMotionCurve = .linear
@@ -104,7 +110,8 @@ open class SXXWButton: SXXWElementControl {
         super.layoutSubviews()
         let d = dimensions(theme.resolve(for: traitCollection))
         let height = max(visualHeightOverride ?? d.height, content.bounds.height + (verticalPaddingOverride ?? 8))
-        surface.frame = visualFillsBounds ? bounds : CGRect(x: 0, y: max(0, (bounds.height - height) / 2), width: bounds.width, height: min(bounds.height, height))
+        let width = min(bounds.width,visualWidthOverride ?? bounds.width)
+        surface.frame = visualFillsBounds ? bounds : CGRect(x: max(0,(bounds.width-width)/2), y: max(0, (bounds.height - height) / 2), width: width, height: min(bounds.height, height))
         sxxwWithoutLayerActions { underline.frame = CGRect(x: 0, y: bounds.height - 2, width: bounds.width, height: 2) }
     }
     open override var isInteractionAvailable: Bool { isEnabled && !isLoading }

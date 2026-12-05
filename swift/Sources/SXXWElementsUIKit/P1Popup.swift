@@ -31,6 +31,7 @@ open class SXXWPopupController<Value>: SXXWThemeViewController, SXXWMotionPrefer
     private let delivery: SXXWResultDelivery<Value>
     private var pending: SXXWPresentationResult<Value>?
     private weak var anchor: UIView?
+    internal var anchorRect: ((UIView) -> CGRect)?
     private weak var originalWindow: UIWindow?
     private var displayLink: CADisplayLink?
     private lazy var follower = SXXWPopupFollower(owner: self)
@@ -54,7 +55,7 @@ open class SXXWPopupController<Value>: SXXWThemeViewController, SXXWMotionPrefer
     }
     open override func viewDidLoad() {
         super.viewDidLoad(); view.backgroundColor = .clear; pin(backdrop,in: view); backdrop.addTarget(self,action: #selector(outside),for: .touchUpInside)
-        view.layer.addSublayer(arrow); view.addSubview(body); body.layer.shadowColor = UIColor.black.cgColor; body.layer.shadowOpacity = 0.4; body.layer.shadowRadius = 12; body.layer.shadowOffset = CGSize(width: 0,height: 8)
+        view.layer.addSublayer(arrow); view.addSubview(body); body.layer.shadowColor = UIColor.black.cgColor; body.layer.shadowOpacity = appearance == .datePicker ? 0.4 : 0; body.layer.shadowRadius = 12; body.layer.shadowOffset = CGSize(width: 0,height: 8)
         pin(scroll,in: body); scroll.contentInsetAdjustmentBehavior = .never
         content.translatesAutoresizingMaskIntoConstraints = false; scroll.addSubview(content)
         contentInsets = [content.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor,constant: contentPadding),content.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor,constant: -contentPadding),content.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor,constant: contentPadding),content.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor,constant: -contentPadding)]
@@ -80,7 +81,7 @@ open class SXXWPopupController<Value>: SXXWThemeViewController, SXXWMotionPrefer
     fileprivate func followAnchor() {
         guard !isClosing else { return }
         guard let anchor,anchor.window != nil,anchor.window === originalWindow,!anchor.isHidden else { cancel(.hostRemoved,animated: false); return }
-        let frame = anchor.convert(anchor.bounds,to: view)
+        let frame = anchor.convert(anchorRect?(anchor) ?? anchor.bounds,to: view)
         if frame != lastAnchor { lastAnchor = frame; view.setNeedsLayout() }
     }
     @objc private func keyboard(_ note: Notification) {
@@ -93,7 +94,7 @@ open class SXXWPopupController<Value>: SXXWThemeViewController, SXXWMotionPrefer
         var safe = view.safeAreaLayoutGuide.layoutFrame.insetBy(dx: 12,dy: 12)
         if let keyboardTop { safe.size.height = max(0,min(safe.maxY,keyboardTop-12)-safe.minY) }
         guard safe.width > 0 && safe.height > 0 else { return }
-        let source = anchor.convert(anchor.bounds,to: view),arrowHeight: CGFloat = showsArrow ? 7 : 0
+        let source = anchor.convert(anchorRect?(anchor) ?? anchor.bounds,to: view),arrowHeight: CGFloat = showsArrow ? 7 : 0
         let natural = content.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
         let width = min(maximumWidth,safe.width,max(1,natural.width > 0 ? natural.width+contentPadding*2 : maximumWidth))
         let measured = content.systemLayoutSizeFitting(CGSize(width: max(1,width-contentPadding*2),height: 0),withHorizontalFittingPriority: .required,verticalFittingPriority: .fittingSizeLevel)

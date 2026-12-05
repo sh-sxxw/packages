@@ -23,6 +23,7 @@ Swift、Flutter、HarmonyOS 统一组件库。目标仓库：[sh-sxxw/packages](
 | [elements](docs/elements.md) | P0 通用控件范围、行为、状态、取消和无障碍 |
 | [elements 接入](docs/elements-implementation.md) / [验证](docs/elements-validation.md) | 本轮控件契约、各端入口、实际执行结果与剩余限制 |
 | [elements P1](docs/elements-p1.md) / [验证](docs/elements-p1-validation.md) | 选择、Slider、日期、Popover/Tooltip、进度/角标及输入扩展；最终与历史证据分层记录 |
+| [Swift / 鸿蒙 P1 对比对齐](docs/elements-p1-alignment.md) | 同状态视觉配方、示例结构与新一轮实际验证；Flutter另行验收 |
 | [elements 动画迁移](docs/elements-motion.md) | 用户追加的 P0 控件动效、三端适配与验证要求 |
 | [标签栏与玻璃主底栏](docs/elements-navigation-alignment.md) | 本轮新增对齐范围、SwiftUI/鸿蒙优先顺序与 Flutter 可选玻璃扩展 |
 | [route](docs/route.md) | 导航操作、结果、原生适配与生命周期 |

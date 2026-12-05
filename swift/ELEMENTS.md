@@ -54,6 +54,16 @@ SXXWDatePickerView(value: $date,initialMonth: try! .init(key: "2026-12-01"),
                   weekdayLabels: ["一","二","三","四","五","六","日"],theme: theme)
 ```
 
+数字输入的可选 `actionImage: UIImage? = nil` 只调整原 action 的图标样式；`actionTitle` 保留文字回退及可访问名称，原 `onAction`、编辑器和格式化流程不变。例如：
+
+```swift
+SXXWNumberInputView(text: $number,label: "规范数字串",
+                    actionTitle: "填入示例",actionImage: UIImage(systemName: "ellipsis"),
+                    theme: theme,onAction: { number = "9876543.2100" })
+```
+
+日期接入通常使用上面的 `SXXWDatePickerView`（区间用 `SXXWDateRangePickerView`）。示例的程序开关动画通过私有宿主适配同一个 UIKit picker，拆卸时取消呈现；没有另建日历实现或扩展公开呈现 API。
+
 Slider 默认连续，step 可选；非法配置和非有限值抛错，有限值显示时夹取并吸附到 `min+n×step` 与 max，等距选较大值。宿主仍持有原值。指针预览只在当前手势有效：start 用初始宿主规范值，change/end/cancel 用请求值；cancel 不追加 end，配置失效与卸载静默。SwiftUI 写 Binding 后回读宿主，拒绝 setter 不留下假提交。键盘与 VoiceOver 沿相邻网格移动，包含最后一个规则格点和独立的最大端点。
 
 `SXXWCivilDate` 是不带时间与时区的严格 Gregorian 日期，范围 0001…9999；key 为 `yyyy-MM-dd`，公开 ordinal 从 1 开始。`SXXWDateConstraints` 传递 min/max 与禁用日期集合；不能跨禁用日组成区间。日历与面板共用同一 UIKit 主体，点击只改 draft，确认才请求宿主；取消恢复已提交值。`onDraftChanged` 只报告实际草稿变化。倒序第二日与跨禁用日会重设 anchor。相同值换肤保留 draft，宿主新值重置 draft，新约束使 draft 失效时禁用确认。`SXXWDatePicker.dateConstraints` / `SXXWDateRangePicker.dateConstraints` 可在原面板打开时更新。

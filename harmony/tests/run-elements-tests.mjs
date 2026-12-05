@@ -15,9 +15,31 @@ try {
   // Exercise the actual private draft methods outside ArkUI. The empty theme stand-in
   // only satisfies its unused default field; this does not validate @Observed or Popup rendering.
   const calendar = await readFile(join(workspace, 'packages/elements/src/main/ets/ElementCalendar.ets'), 'utf8');
+  const motionPolicy = calendar.match(/class SxxwCalendarMotionPolicy \{[\s\S]*?\n\}/);
+  if (!motionPolicy) throw new Error('Cannot find the production calendar motion policy class');
   const draft = calendar.match(/class SxxwCalendarDraft \{[\s\S]*?\n\}\n\n@Component\nstruct SxxwCalendarPanel/);
   if (!draft) throw new Error('Cannot find the production calendar draft class');
-  await writeFile(join(directory, 'CalendarDraft.ts'), `import { SxxwPresentationSession } from './ElementModels.ts';\nimport { SxxwCivilDate, SxxwCivilDateRange, SxxwDateRangeDraft, SxxwDateConstraints } from './ElementP1Models.ts';\nclass SxxwTheme {}\n${draft[0].replace(/\n\n@Component\nstruct SxxwCalendarPanel$/, '').replace('class SxxwCalendarDraft', 'export class SxxwCalendarDraft')}\n`);
+  const inlineHooks = (name) => {
+    const block = calendar.split(`export struct ${name} {`)[1];
+    const from = block?.indexOf('  private confirmInline(): void {');
+    const to = block?.indexOf('  @Builder private panel()');
+    if (from === undefined || to === undefined || from < 0 || to < from) throw new Error('Cannot find production inline hooks: ' + name);
+    return block.slice(from, to).replaceAll('  private ', '  ');
+  };
+  // Only the ArkUI frame queue is substituted. Confirm/cancel code comes from the
+  // actual public picker structs; this does not model V1 @Prop/@Observed refresh.
+  const hosts = [['SxxwDatePicker', 'SxxwCivilDate'], ['SxxwDateRangePicker', 'SxxwCivilDateRange']].map(([name, valueType]) => `
+export class Production${name}Host {
+  draft = new SxxwCalendarDraft();
+  value: ${valueType} | undefined = undefined;
+  initialMonth = new SxxwCivilDate(2026, 12, 1);
+  isDisabled = false; inline = true; mounted = true; inlineConfirmation = 0;
+  onConfirm: (value: ${valueType}) => void = (_value) => {};
+  onCancel: (reason: SxxwDismissReason) => void = (_reason) => {};
+  getUIContext(): number { return 0; }
+${inlineHooks(name)}
+}`).join('\n');
+  await writeFile(join(directory, 'CalendarDraft.ts'), `import { SxxwPresentationSession, SxxwDismissReason } from './ElementModels.ts';\nimport { SxxwCivilDate, SxxwCivilDateRange, SxxwDateRangeDraft, SxxwDateConstraints } from './ElementP1Models.ts';\nclass SxxwTheme {}\nconst queued: Array<() => void> = [];\nfunction motionAfterFrame(_context: number, action: () => void): void { queued.push(action); }\nexport function flushInlineFrames(): void { while (queued.length) { queued.shift()?.(); } }\n${motionPolicy[0]}\n${draft[0].replace(/\n\n@Component\nstruct SxxwCalendarPanel$/, '').replace('class SxxwCalendarDraft', 'export class SxxwCalendarDraft')}\n${hosts}\n`);
   await copyFile(join(workspace, 'tests/elements-models.test.mjs'), join(directory, 'elements-models.test.mjs'));
   await copyFile(join(workspace, 'tests/elements-motion-math.test.mjs'), join(directory, 'elements-motion-math.test.mjs'));
   await copyFile(join(workspace, 'tests/elements-p1-models.test.mjs'), join(directory, 'elements-p1-models.test.mjs'));

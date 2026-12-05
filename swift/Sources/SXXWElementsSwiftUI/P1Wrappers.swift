@@ -113,16 +113,17 @@ public struct SXXWNumberInputView: UIViewRepresentable {
     @Environment(\.isEnabled) private var enabled
     @Binding public var text: String
     public var label: String?,placeholder: String?,hint: String?,error: String?,actionTitle: String?
+    public var actionImage: UIImage?
     public var numberFormat: SXXWInputNumberFormat,isReadOnly: Bool
     public var onAction: (() -> Void)?,onSubmit: ((String) -> Void)?
-    public init(text: Binding<String>,label: String? = nil,placeholder: String? = nil,hint: String? = nil,error: String? = nil,numberFormat: SXXWInputNumberFormat = .init(),isReadOnly: Bool = false,actionTitle: String? = nil,theme: SXXWUIKitTheme,onAction: (() -> Void)? = nil,onSubmit: ((String) -> Void)? = nil) {
-        precondition(SXXWInputNumberFormat.isCanonical(text.wrappedValue)); _text = text; self.label = label; self.placeholder = placeholder; self.hint = hint; self.error = error; self.numberFormat = numberFormat; self.isReadOnly = isReadOnly; self.actionTitle = actionTitle; self.theme = theme; self.onAction = onAction; self.onSubmit = onSubmit
+    public init(text: Binding<String>,label: String? = nil,placeholder: String? = nil,hint: String? = nil,error: String? = nil,numberFormat: SXXWInputNumberFormat = .init(),isReadOnly: Bool = false,actionTitle: String? = nil,actionImage: UIImage? = nil,theme: SXXWUIKitTheme,onAction: (() -> Void)? = nil,onSubmit: ((String) -> Void)? = nil) {
+        precondition(SXXWInputNumberFormat.isCanonical(text.wrappedValue)); _text = text; self.label = label; self.placeholder = placeholder; self.hint = hint; self.error = error; self.numberFormat = numberFormat; self.isReadOnly = isReadOnly; self.actionTitle = actionTitle; self.actionImage = actionImage; self.theme = theme; self.onAction = onAction; self.onSubmit = onSubmit
     }
     public final class Coordinator { var parent: SXXWNumberInputView; init(_ parent: SXXWNumberInputView) { self.parent = parent } }
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
     public func makeUIView(context: Context) -> SXXWNumberInput { SXXWNumberInput(text: text,label: label,placeholder: placeholder,numberFormat: numberFormat,theme: theme) }
     public func updateUIView(_ view: SXXWNumberInput,context: Context) {
-        context.coordinator.parent = self; view.setTheme(theme); view.prefersReducedMotion = systemMotion || hostMotion; view.semanticContentAttribute = context.environment.layoutDirection == .rightToLeft ? .forceRightToLeft : .forceLeftToRight; view.input.label = label; view.input.placeholder = placeholder; view.input.hint = hint; view.input.error = error; view.numberFormat = numberFormat; view.isEnabled = enabled; view.isReadOnly = isReadOnly; view.actionTitle = actionTitle; _ = view.setText(text)
+        context.coordinator.parent = self; view.setTheme(theme); view.prefersReducedMotion = systemMotion || hostMotion; view.semanticContentAttribute = context.environment.layoutDirection == .rightToLeft ? .forceRightToLeft : .forceLeftToRight; view.input.label = label; view.input.placeholder = placeholder; view.input.hint = hint; view.input.error = error; view.numberFormat = numberFormat; view.isEnabled = enabled; view.isReadOnly = isReadOnly; view.actionTitle = actionTitle; view.actionImage = actionImage; _ = view.setText(text)
         let c = context.coordinator; view.onTextChanged = { [weak c,weak view] next in guard let c else { return }; c.parent.text = next; _ = view?.setText(c.parent.text) }; view.onAction = { [weak c] in c?.parent.onAction?() }; view.onSubmit = { [weak c] in c?.parent.onSubmit?($0) }
     }
     @available(iOS 16.0, *) public func sizeThatFits(_ proposal: ProposedViewSize,uiView: SXXWNumberInput,context: Context) -> CGSize? { sxxwElementFittingSize(uiView,proposal: proposal) }

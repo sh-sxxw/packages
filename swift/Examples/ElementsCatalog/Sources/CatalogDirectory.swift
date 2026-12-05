@@ -143,13 +143,13 @@ final class CatalogPreviewCard: SXXWElementView {
     private let caption = UILabel()
     private let captionContainer = UIView()
     private let separator = UIView()
-    init(title: String, content: UIView, theme: SXXWUIKitTheme) {
+    init(title: String, content: UIView, theme: SXXWUIKitTheme, captionIdentifier: String? = nil) {
         super.init(theme: theme)
         let column = UIStackView(); column.axis = .vertical; column.translatesAutoresizingMaskIntoConstraints = false; addSubview(column)
         NSLayoutConstraint.activate([column.topAnchor.constraint(equalTo: topAnchor), column.bottomAnchor.constraint(equalTo: bottomAnchor), column.leadingAnchor.constraint(equalTo: leadingAnchor), column.trailingAnchor.constraint(equalTo: trailingAnchor)])
         let preview = UIView(); content.translatesAutoresizingMaskIntoConstraints = false; preview.addSubview(content)
         NSLayoutConstraint.activate([content.topAnchor.constraint(equalTo: preview.topAnchor, constant: 24), content.bottomAnchor.constraint(equalTo: preview.bottomAnchor, constant: -24), content.leadingAnchor.constraint(equalTo: preview.leadingAnchor, constant: 20), content.trailingAnchor.constraint(equalTo: preview.trailingAnchor, constant: -20)])
-        caption.numberOfLines = 0; caption.text = title; caption.translatesAutoresizingMaskIntoConstraints = false; captionContainer.addSubview(caption)
+        caption.numberOfLines = 0; caption.text = title; caption.accessibilityIdentifier = captionIdentifier; caption.translatesAutoresizingMaskIntoConstraints = false; captionContainer.addSubview(caption)
         NSLayoutConstraint.activate([caption.topAnchor.constraint(equalTo: captionContainer.topAnchor, constant: 10), caption.bottomAnchor.constraint(equalTo: captionContainer.bottomAnchor, constant: -10), caption.leadingAnchor.constraint(equalTo: captionContainer.leadingAnchor, constant: 16), caption.trailingAnchor.constraint(equalTo: captionContainer.trailingAnchor, constant: -16)])
         caption.adjustsFontForContentSizeCategory = true
         separator.heightAnchor.constraint(equalToConstant: 1).isActive = true

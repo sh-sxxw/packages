@@ -5,7 +5,7 @@ import { SxxwInput } from './ElementInputs';
 import { SxxwIconButton } from './ElementActions';
 import { SxxwElementIconKind } from './ElementIcons';
 import { SxxwTextEdit, SxxwNumberFormatOptions, SxxwNumberFormatResult, sxxwNumberDisplay, sxxwFormatNumberEdit,
-  sxxwNumberEditFromCanonical, sxxwReformatUserNumberEdit, sxxwNumberGroupingDeleteCaret } from './ElementP1Models';
+  sxxwReformatNumberEdit, sxxwReformatUserNumberEdit, sxxwNumberGroupingDeleteCaret } from './ElementP1Models';
 import { motionAfterFrame } from './ElementMotion';
 
 /** Canonical strings stay ungrouped; the same P0 TextInput is retained for every edit and theme update. */
@@ -21,10 +21,13 @@ export struct SxxwNumberInput {
   @Prop reduceMotion: boolean = false;
   @Prop clearable: boolean = true;
   @Prop clearLabel: string = 'Clear';
+  @Prop actionLabel: string = '';
+  @Prop actionIcon: SxxwElementIconKind = SxxwElementIconKind.Ellipsis;
   textController: TextInputController = new TextInputController();
   onValueChange: (canonical: string) => void = (_canonical: string): void => {};
   onSelectionChange: (start: number, end: number) => void = (_start: number, _end: number): void => {};
   onClear: () => void = (): void => {};
+  onAction: () => void = (): void => {};
   @State private display: string = '';
   private start: number = 0;
   private end: number = 0;
@@ -39,16 +42,35 @@ export struct SxxwNumberInput {
   aboutToDisappear(): void { this.mounted = false; this.generation++; }
   private externalValue(): void {
     if (this.composing) { return; }
-    if (this.requestedCanonical !== undefined && this.value === this.requestedCanonical) { this.requestedCanonical = undefined; return; }
-    this.generation++; this.editingPending = false; this.appliedFormat = this.format; this.display = sxxwNumberDisplay(this.value, this.format);
+    if (this.requestedCanonical !== undefined && this.value === this.requestedCanonical) {
+      this.requestedCanonical = undefined;
+      if (!this.hasFormatChange()) { return; }
+    }
+    this.syncHostEdit();
+  }
+  private hasFormatChange(): boolean {
+    return this.appliedFormat.groupSeparator !== this.format.groupSeparator ||
+      this.appliedFormat.decimalSeparator !== this.format.decimalSeparator;
   }
   private formatChanged(): void {
-    if (this.composing || this.editingPending || (this.appliedFormat.groupSeparator === this.format.groupSeparator && this.appliedFormat.decimalSeparator === this.format.decimalSeparator)) { return; }
-    const old: SxxwNumberFormatResult = sxxwFormatNumberEdit(new SxxwTextEdit(this.display, this.start, this.end), this.appliedFormat);
-    const next: SxxwTextEdit = sxxwNumberEditFromCanonical(this.value, old.canonicalSelectionStart, old.canonicalSelectionEnd, this.format);
-    this.generation++; this.appliedFormat = this.format; this.display = next.text;
-    const generation: number = this.generation;
-    motionAfterFrame(this.getUIContext(), (): void => { if (this.mounted && this.focused && !this.composing && !this.isDisabled && !this.isReadOnly && generation === this.generation) { this.textController.setTextSelection(next.selectionStart, next.selectionEnd); } });
+    if (!this.composing && !this.editingPending && this.hasFormatChange()) { this.syncHostEdit(); }
+  }
+  private syncHostEdit(): void {
+    const current: SxxwTextEdit = new SxxwTextEdit(this.display, this.start, this.end);
+    const next: SxxwTextEdit = sxxwReformatNumberEdit(current, this.appliedFormat, this.format, this.value).editing;
+    const generation: number = ++this.generation;
+    this.editingPending = false;
+    this.appliedFormat = this.format;
+    this.display = next.text;
+    // A second prop watcher can run before ArkUI reports the restored selection.
+    this.start = next.selectionStart;
+    this.end = next.selectionEnd;
+    if (!this.mounted || !this.focused) { return; }
+    motionAfterFrame(this.getUIContext(), (): void => {
+      if (this.mounted && this.focused && !this.composing && !this.isDisabled && !this.isReadOnly && generation === this.generation) {
+        this.textController.setTextSelection(next.selectionStart, next.selectionEnd);
+      }
+    });
   }
   private moveAcrossGroupingSeparator(forward: boolean, reportedOffset?: number): boolean {
     if (!this.mounted || !this.focused || this.composing || this.editingPending || this.isDisabled || this.isReadOnly) { return false; }
@@ -79,6 +101,9 @@ export struct SxxwNumberInput {
     return this.moveAcrossGroupingSeparator(forward);
   }
   private edit(editing: SxxwTextEdit): void {
+    // ArkUI also reports text assigned by the host. Its echo must not cancel
+    // a pending selection restore or be processed as a second user edit.
+    if (!this.composing && !editing.isComposing && editing.text === this.display) { return; }
     const previous: SxxwTextEdit | undefined = this.composing ? undefined : new SxxwTextEdit(this.display, this.start, this.end);
     this.composing = editing.isComposing; this.display = editing.text;
     const generation: number = ++this.generation;
@@ -112,7 +137,8 @@ export struct SxxwNumberInput {
   build() {
     SxxwInput({ theme: this.theme, value: this.display, label: this.label, placeholder: this.placeholder,
       isDisabled: this.isDisabled, isReadOnly: this.isReadOnly, reduceMotion: this.reduceMotion, clearable: this.clearable, clearLabel: this.clearLabel,
-      textController: this.textController, onEditingChange: (editing: SxxwTextEdit): void => { this.edit(editing); },
+      textController: this.textController, actionLabel: this.actionLabel, actionIcon: this.actionIcon, onAction: this.onAction,
+      onEditingChange: (editing: SxxwTextEdit): void => { this.edit(editing); },
       onBeforeTextDelete: (value: DeleteValue): boolean => this.beforeDelete(value),
       onBeforeTextKey: (event: KeyEvent): boolean => this.beforeKey(event),
       onSelectionChange: (start: number, end: number): void => { this.selection(start, end); },
@@ -164,7 +190,7 @@ export struct SxxwInputAction {
   onAction: () => void = (): void => {};
   build() {
     SxxwIconButton({ theme: this.theme, icon: this.icon, iconSize: 16, visualWidth: 24, visualHeight: 28, label: this.label,
-      preserveInputFocus: true, isDisabled: this.isDisabled || (this.isReadOnly && !this.allowsReadOnly), reduceMotion: this.reduceMotion,
+      preserveInputFocus: true, transitionDuration: 120, isDisabled: this.isDisabled || (this.isReadOnly && !this.allowsReadOnly), reduceMotion: this.reduceMotion,
       onAction: (): void => { if (!this.isDisabled && (!this.isReadOnly || this.allowsReadOnly)) { this.onAction(); } } })
   }
 }

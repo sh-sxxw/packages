@@ -1,6 +1,14 @@
 #if canImport(UIKit)
 import UIKit
 
+@MainActor
+private final class SXXWSliderCanvas: UIView {
+    var paint: (() -> Void)?
+    override init(frame: CGRect) { super.init(frame: frame); isOpaque = false; isUserInteractionEnabled = false; isAccessibilityElement = false }
+    required init?(coder: NSCoder) { fatalError("Use init") }
+    override func draw(_ rect: CGRect) { paint?() }
+}
+
 public struct SXXWSliderConfiguration: Equatable {
     private static let largestExactGridIndex = 9_007_199_254_740_991.0
     public let minimum: Double, maximum: Double, step: Double?
@@ -124,12 +132,15 @@ public final class SXXWSlider: SXXWElementControl {
     private var previewValue: Double?
     private var lastProposal: Double?
     private var beginPoint = CGPoint.zero
+    private var thumbMovedHorizontally = false
     private var labelButtons: [UILabel] = []
+    private let glyph = SXXWSliderCanvas()
     private var colors: [UIColor] = [], targets: [UIColor] = []
     private var backgroundToken: NSObjectProtocol?
     public init(value: Double = 0,configuration: SXXWSliderConfiguration = try! .init(),accessibleName: String,theme: SXXWUIKitTheme) throws {
         let normalized = try configuration.normalized(value); self.value = value; self.configuration = configuration; presentedFraction = configuration.fraction(normalized)
         super.init(theme: theme); isOpaque = false; accessibilityLabel = accessibleName; accessibilityTraits = .adjustable
+        addSubview(glyph); glyph.paint = { [weak self] in self?.drawGlyph() }
         backgroundToken = NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification,object: nil,queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.stopSilently() } }
         refreshTheme(); updateSemantics()
     }
@@ -159,21 +170,32 @@ public final class SXXWSlider: SXXWElementControl {
         guard isEnabled && isActive && !isUserTracking else { return false }
         gestureGeneration &+= 1; let generation = gestureGeneration
         isUserTracking = true; beginPoint = point; previewValue = effectiveValue; lastProposal = effectiveValue
+        thumbMovedHorizontally = false
         let fraction = effectiveUserInterfaceLayoutDirection == .rightToLeft ? 1-presentedFraction : presentedFraction
         draggingThumb = abs(point.x-(5+(bounds.width-10)*fraction)) <= 20
         onStart?(effectiveValue)
         guard generation == gestureGeneration && isUserTracking else { return false }
         updateScale(); return true
     }
-    internal func continueUserInteraction(at point: CGPoint) { guard isUserTracking && draggingThumb else { return }; propose(pointerValue(point),direct: true) }
+    internal func continueUserInteraction(at point: CGPoint) {
+        guard isUserTracking && draggingThumb else { return }
+        if point.x != beginPoint.x { thumbMovedHorizontally = true }
+        propose(pointerValue(point),direct: true)
+    }
     private func propose(_ next: Double,direct: Bool) {
         guard isEnabled && isActive else { return }
         previewValue = next; move(to: next,direct: direct)
         if next != lastProposal { lastProposal = next; onValueChanged?(next) }; updateSemantics()
     }
-    internal func endUserInteraction(at point: CGPoint,cancelled: Bool = false) {
+    internal func endUserInteraction(at point: CGPoint?,cancelled: Bool = false) {
         guard isUserTracking else { return }; let generation = gestureGeneration
-        if !cancelled && !draggingThumb { propose(pointerValue(point),direct: false) }
+        if !cancelled {
+            let movedAtRelease = point.map { thumbMovedHorizontally || $0.x != beginPoint.x } ?? false
+            // Preserve stationary thumb presses, and resample every real drag using the current track.
+            if !draggingThumb || movedAtRelease {
+                propose(pointerValue(point ?? beginPoint),direct: draggingThumb)
+            }
+        }
         guard generation == gestureGeneration && isUserTracking else { return }
         let last = previewValue ?? effectiveValue
         isUserTracking = false; previewValue = nil; lastProposal = nil
@@ -188,13 +210,15 @@ public final class SXXWSlider: SXXWElementControl {
     }
     public override func beginTracking(_ touch: UITouch,with event: UIEvent?) -> Bool { beginUserInteraction(at: touch.location(in: self)) }
     public override func continueTracking(_ touch: UITouch,with event: UIEvent?) -> Bool { continueUserInteraction(at: touch.location(in: self)); return isUserTracking }
-    public override func endTracking(_ touch: UITouch?,with event: UIEvent?) { endUserInteraction(at: touch?.location(in: self) ?? beginPoint) }
-    public override func cancelTracking(with event: UIEvent?) { endUserInteraction(at: beginPoint,cancelled: true) }
+    public override func endTracking(_ touch: UITouch?,with event: UIEvent?) { endUserInteraction(at: touch?.location(in: self)) }
+    public override func cancelTracking(with event: UIEvent?) { endUserInteraction(at: nil,cancelled: true) }
     public override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { stopSilently() } }
     public override func accessibilityIncrement() { keyboardStep(1) }
     public override func accessibilityDecrement() { keyboardStep(-1) }
     private func keyboardStep(_ direction: Int,endpoint: Double? = nil) {
-        guard isEnabled && isActive else { return }; let old = effectiveValue, next = endpoint ?? configuration.adjacent(old,direction: direction)
+        // Keep one active gesture even if a pointer callback invokes an accessibility action.
+        guard isEnabled && isActive && !isUserTracking else { return }
+        let old = effectiveValue, next = endpoint ?? configuration.adjacent(old,direction: direction)
         gestureGeneration &+= 1; let generation = gestureGeneration
         onStart?(old); guard generation == gestureGeneration && isActive && isEnabled else { return }
         if next != old { onValueChanged?(next) }
@@ -222,6 +246,7 @@ public final class SXXWSlider: SXXWElementControl {
     }
     public override func layoutSubviews() {
         super.layoutSubviews()
+        glyph.frame = CGRect(x: -16,y: 0,width: bounds.width+32,height: bounds.height); glyph.setNeedsDisplay()
         for (index,label) in labelButtons.enumerated() {
             let x = labelButtons.count <= 1 ? 0 : CGFloat(index)/CGFloat(labelButtons.count-1)*bounds.width
             let width = label.intrinsicContentSize.width
@@ -237,22 +262,27 @@ public final class SXXWSlider: SXXWElementControl {
         CGSize(width: 240,height: labels.isEmpty ? 44 : max(46,33+(labelButtons.map { $0.intrinsicContentSize.height }.max() ?? 12)))
     }
     public override func applyTheme(_ t: SXXWResolvedTheme) {
-        let next = [t.componentColor(.sliderTrack),t.componentColor(.sliderProgressStart),t.componentColor(.sliderProgressEnd),t.componentColor(isHovered || isUserTracking ? .sliderThumbHover : .sliderThumb)]
+        let interactive = isEnabled && isActive && (isHovered || isUserTracking)
+        let next = [t.componentColor(.sliderTrack),t.componentColor(.sliderProgressStart),t.componentColor(.sliderProgressEnd),t.componentColor(t.appearance == .dark && interactive ? .sliderThumbHover : .sliderThumb),t.componentColor(.sliderHalo)]
         if next != targets { elementMotion.sampleNow(); let from = colors.isEmpty ? next : colors; targets = next; elementMotion.animate("sliderColors",duration: 0.12) { [weak self] p in self?.colors = zip(from,next).map { sxxwMixColor($0.0,$0.1,SXXWMotionCurve.standard.value(p)) }; self?.setNeedsDisplay() } }
-        for label in labelButtons { label.font = t.font(.bodySmall).withSize(12); label.textColor = t.componentColor(.sliderLabel) }
+        for label in labelButtons { label.font = sxxwP1Font(t,.bodySmall,size: 12); label.adjustsFontForContentSizeCategory = true; label.textColor = t.componentColor(.sliderLabel) }
         alpha = isEnabled ? 1 : 0.5; updateScale(); invalidateIntrinsicContentSize(); setNeedsDisplay()
     }
-    public override func draw(_ rect: CGRect) {
-        guard colors.count == 4 else { return }
+    public override func setNeedsDisplay() { super.setNeedsDisplay(); glyph.setNeedsDisplay() }
+    private func drawGlyph() {
+        guard colors.count == 5 else { return }
+        guard let context = UIGraphicsGetCurrentContext() else { return }
+        context.saveGState(); context.translateBy(x: 16,y: 0); defer { context.restoreGState() }
         let y: CGFloat = 20, width = max(0,bounds.width-10), rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
         let fraction = rtl ? 1-presentedFraction : presentedFraction, x = 5+width*fraction
         colors[0].setFill(); UIBezierPath(roundedRect: CGRect(x: 5,y: y-1,width: width,height: 2),cornerRadius: 1).fill()
         let fill = CGRect(x: rtl ? x : 5,y: y-1,width: width*presentedFraction,height: 2)
         if let context = UIGraphicsGetCurrentContext(),let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),colors: [colors[1].cgColor,colors[2].cgColor] as CFArray,locations: [0,1]) { context.saveGState(); context.addRect(fill); context.clip(); context.drawLinearGradient(gradient,start: CGPoint(x: rtl ? bounds.width-5 : 5,y: y),end: CGPoint(x: rtl ? 5 : bounds.width-5,y: y),options: []); context.restoreGState() }
-        if showsStops { for stop in [CGFloat(0),0.25,0.5,0.75,1] { let spot = CGRect(x: 5+width*(rtl ? 1-stop : stop)-4,y: y-4,width: 8,height: 8); (presentedFraction >= stop ? colors[2] : colors[3]).setFill(); UIBezierPath(ovalIn: spot).fill(); colors[0].setStroke(); let edge = UIBezierPath(ovalIn: spot); edge.lineWidth = 0.8; edge.stroke() } }
+        if showsStops { for stop in [CGFloat(0),0.25,0.5,0.75,1] { let spot = CGRect(x: 5+width*(rtl ? 1-stop : stop)-4,y: y-4,width: 8,height: 8); let filled = presentedFraction >= stop; (filled ? colors[2] : colors[3]).setFill(); UIBezierPath(ovalIn: spot).fill(); (filled ? colors[2] : colors[0]).setStroke(); let edge = UIBezierPath(ovalIn: spot); edge.lineWidth = 0.8; edge.stroke() } }
         let thumb = CGRect(x: x-7*thumbScale,y: y-7*thumbScale,width: 14*thumbScale,height: 14*thumbScale)
+        if theme.resolve(for: traitCollection).appearance == .dark && isEnabled && isActive && (isHovered || isUserTracking) { colors[4].setFill(); UIBezierPath(ovalIn: thumb.insetBy(dx: -3,dy: -3)).fill() }
         colors[3].setFill(); UIBezierPath(ovalIn: thumb).fill(); colors[2].setStroke(); let outline = UIBezierPath(ovalIn: thumb); outline.lineWidth = 2; outline.stroke()
-        if isFocused { theme.resolve(for: traitCollection).componentColor(.sliderFocus).setStroke(); let focus = UIBezierPath(ovalIn: thumb.insetBy(dx: -3,dy: -3)); focus.lineWidth = 2; focus.stroke() }
+        if isFocused && isEnabled { theme.resolve(for: traitCollection).componentColor(.sliderFocus).setStroke(); let focus = UIBezierPath(ovalIn: CGRect(x: x-10*thumbScale,y: y-10*thumbScale,width: 20*thumbScale,height: 20*thumbScale)); focus.lineWidth = 2; focus.stroke() }
     }
 }
 #endif

@@ -1,6 +1,6 @@
 # Swift theme 与 elements SDK
 
-当前提供三个 theme product，以及 P0 `SXXWElementsUIKit`、`SXXWElementsSwiftUI`。UIKit 维护主题解析和唯一控件实现，SwiftUI 复用相同对象；route 未实现。elements 接入和契约见 [elements API](ELEMENTS.md)，原生画廊见 [ElementsCatalog](Examples/ElementsCatalog/README.md)，变更见 [CHANGELOG](ELEMENTS_CHANGELOG.md)。
+当前提供三个 theme product，以及 P0/P1 `SXXWElementsUIKit`、`SXXWElementsSwiftUI`。UIKit 维护主题解析和唯一控件实现，SwiftUI 复用相同对象；route 未实现。elements 接入和契约见 [elements API](ELEMENTS.md)，原生画廊见 [ElementsCatalog](Examples/ElementsCatalog/README.md)，变更见 [CHANGELOG](ELEMENTS_CHANGELOG.md)。
 
 SPM 清单位于仓库根；通过本地仓库路径或本仓 URL 引用，选择所需 product。清单采用 tools 5.9、Swift 5 language mode、iOS 13 SDK 产品下限。当前实际验证工具链是 Xcode 27.1 / Swift 6.4，不能据此声称已在 Swift 5.9 编译器或 iOS 13 设备运行通过。UIKit/SwiftUI 产品不支持缺少 UIKit 的系统。
 

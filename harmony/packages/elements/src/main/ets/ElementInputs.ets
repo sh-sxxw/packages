@@ -1,4 +1,4 @@
-import { FrameCallback } from '@kit.ArkUI';
+import { FrameCallback, LengthMetrics } from '@kit.ArkUI';
 import { SxxwAppearance, SxxwColorToken, SxxwComponentColorToken, SxxwTheme } from '@sxxw/theme';
 import { SxxwElementIcon, SxxwElementIconKind } from './ElementIcons';
 import { SxxwIconButton } from './ElementActions';
@@ -31,6 +31,9 @@ export struct SxxwInput {
   @Prop suffix: string = '';
   @Prop clearable: boolean = false;
   @Prop clearLabel: string = 'Clear';
+  /** Optional local trailing action; an empty label preserves the original input layout. */
+  @Prop actionLabel: string = '';
+  @Prop actionIcon: SxxwElementIconKind = SxxwElementIconKind.Ellipsis;
   @Prop @Watch('updateDecoration') isDisabled: boolean = false;
   @Prop @Watch('updateDecoration') isReadOnly: boolean = false;
   @Prop @Watch('snapDecoration') reduceMotion: boolean = false;
@@ -50,6 +53,7 @@ export struct SxxwInput {
   onFocusChange: (focused: boolean) => void = (_focused: boolean): void => {};
   onSubmitValue: (text: string) => void = (_text: string): void => {};
   onClear: () => void = (): void => {};
+  onAction: () => void = (): void => {};
   onVisibilityChange: (visible: boolean) => void = (_visible: boolean): void => {};
   @State private inputFocused: boolean = false;
   private mounted: boolean = false;
@@ -177,6 +181,14 @@ export struct SxxwInput {
         if (this.suffix.length > 0) {
           Text(this.suffix).fontSize(this.theme.scalar('font.size.s12')).fontWeight(elementWeight(this.theme))
             .fontColor(elementRole(this.theme, SxxwComponentColorToken.inputLabel))
+        }
+        if (this.actionLabel.length > 0) {
+          Row({ space: 0 }) {
+            Rect().width(1).height(12).fill(elementColor(this.theme, SxxwColorToken.borderPrimary)).margin({ left: 8, right: 8 })
+            SxxwIconButton({ theme: this.theme, icon: this.actionIcon, iconSize: 16, visualHeight: 28, visualWidth: 24,
+              label: this.actionLabel, preserveInputFocus: true, transitionDuration: 120, isDisabled: !this.editable(), reduceMotion: this.reduceMotion,
+              onAction: (): void => { if (this.editable()) { this.onAction(); } } })
+          }.margin({ start: LengthMetrics.vp(-this.theme.scalar('spacing.s4')) })
         }
         if (this.isSecure) {
           SxxwIconButton({ theme: this.theme, icon: this.passwordVisible ? SxxwElementIconKind.EyeOff : SxxwElementIconKind.Eye,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SxxwCalendarDraft } from './CalendarDraft.ts';
+import { SxxwCalendarDraft, ProductionSxxwDatePickerHost, ProductionSxxwDateRangePickerHost, flushInlineFrames } from './CalendarDraft.ts';
 import { SxxwPresentationSession } from './ElementModels.ts';
 import { SxxwPopoverViewport, sxxwPopoverContentWidth } from './ElementPopoverGeometry.ts';
 import { SxxwCheckState, nextSxxwCheckState, SxxwCivilDate, SxxwCivilDateRange, SxxwDateConstraints,
@@ -128,6 +128,78 @@ test('slider keyboard compares rounded grid candidates without skipping tiny tai
   assert.equal(huge.nextValue(0, true), 1);
 });
 
+test('slider preserves the exact local grid when its wide-domain product loses low bits', () => {
+  const minimum = -10_000_000_000_000_000n;
+  const maximum = 1n;
+  for (const step of [3n, 11n]) {
+    const slider = new SxxwSliderConfiguration(Number(minimum), Number(maximum), Number(step));
+    const lastIndex = (maximum - minimum - 1n) / step;
+    const grid = [3n, 2n, 1n, 0n].map(offset => Number(minimum + (lastIndex - offset) * step));
+    grid.push(slider.maximum);
+    for (let index = 1; index < grid.length - 1; index++) {
+      const point = grid[index];
+      assert.equal(slider.normalize(point), point);
+      assert.equal(slider.nextValue(point, false), grid[index - 1]);
+      assert.equal(slider.nextValue(point, true), grid[index + 1]);
+    }
+    assert.equal(slider.nextValue(slider.maximum, false), grid.at(-2));
+  }
+});
+
+test('slider compares real candidates across a rounded quotient and a one-ULP tail', () => {
+  const minimum = -10_000_000_000_000_000;
+  const slider = new SxxwSliderConfiguration(minimum, -1 + Number.EPSILON / 2, 3);
+  assert.equal(Math.floor((-7 - minimum) / 3), 3_333_333_333_333_330);
+  assert.equal(slider.normalize(-7), -7);
+  assert.equal(slider.nextValue(-7, false), -10);
+  assert.equal(slider.nextValue(-7, true), -4);
+  assert.equal(slider.nextValue(-4, true), -1);
+  assert.equal(slider.nextValue(-1, true), slider.maximum);
+  assert.equal(slider.nextValue(slider.maximum, false), -1);
+});
+
+function assertExactLargeSliderGrid(minimum, maximum, step) {
+  const slider = new SxxwSliderConfiguration(minimum, maximum, step);
+  // These doubles are integers, so the oracle can multiply and add before rounding to binary64.
+  const start = BigInt(minimum);
+  const end = BigInt(maximum);
+  const stride = BigInt(step);
+  const grid = [];
+  for (let tick = start; tick < end; tick += stride) {
+    const rounded = Number(tick);
+    if (rounded < maximum) grid.push(rounded);
+  }
+  grid.push(maximum);
+  assert.equal(slider.fromFraction(0), minimum);
+  assert.equal(slider.fromFraction(1), maximum);
+  for (let index = 0; index < grid.length; index++) {
+    const point = grid[index];
+    assert.equal(slider.normalize(point), point, `normalize at index ${index}`);
+    assert.equal(slider.nextValue(point, false), grid[Math.max(0, index - 1)], `previous at index ${index}`);
+    assert.equal(slider.nextValue(point, true), grid[Math.min(grid.length - 1, index + 1)], `next at index ${index}`);
+  }
+}
+
+test('slider rounds the negative same-sign grid near the double limit once', () => {
+  const limit = Number.MAX_VALUE;
+  assertExactLargeSliderGrid(-limit, -limit / 2, limit / 8);
+});
+
+test('slider rounds the positive same-sign grid near the double limit once', () => {
+  assertExactLargeSliderGrid(1.304336639952515e308, Number.MAX_VALUE, 4.0606683867193165e306);
+});
+
+test('slider keeps a tiny positive minimum that breaks a large product midpoint', () => {
+  const step = 3.511119404027963e305;
+  const lower = 1.0533358212083889e306;
+  const upper = 1.053335821208389e306;
+  assert.equal(BigInt(lower) + BigInt(upper), 6n * BigInt(step), 'the third product sits at the midpoint');
+  const slider = new SxxwSliderConfiguration(Number.MIN_VALUE, 4 * step, step);
+  assert.equal(slider.nextValue(2 * step, true), upper);
+  assert.equal(slider.nextValue(slider.maximum, false), upper);
+  assert.equal(slider.normalize(upper), upper);
+});
+
 test('slider skips representable values that are absent from a near-ULP grid', () => {
   const unit = Number.EPSILON;
   const minimum = 1.5;
@@ -202,6 +274,36 @@ test('number formatting preserves string drafts, fractional zeros, reverse selec
   assert.equal(sxxwFormatNumberEdit(composing).editing, composing);
 });
 
+test('number separator changes preserve the side of each UTF-16 endpoint', () => {
+  const source = new SxxwNumberFormatOptions();
+  const target = new SxxwNumberFormatOptions('.', ',');
+  for (const [start, end] of [[2, 2], [3, 3], [2, 3], [3, 2], [2, 6], [6, 2]]) {
+    const next = sxxwReformatNumberEdit(new SxxwTextEdit('12,345.60', start, end), source, target);
+    assert.equal(next.canonical, '12345.60');
+    assert.equal(next.editing.text, '12.345,60');
+    assert.deepEqual([next.editing.selectionStart, next.editing.selectionEnd], [start, end]);
+    const roundTrip = sxxwReformatNumberEdit(next.editing, target, source);
+    assert.deepEqual([roundTrip.editing.selectionStart, roundTrip.editing.selectionEnd], [start, end]);
+  }
+});
+
+test('number host updates preserve a selection across format changes and regroup only when the boundary exists', () => {
+  const source = new SxxwNumberFormatOptions();
+  const target = new SxxwNumberFormatOptions('.', ',');
+  const selection = new SxxwTextEdit('12,345.60', 3, 2);
+  for (const format of [source, target]) {
+    const next = sxxwReformatNumberEdit(selection, source, format, '22345.60');
+    assert.equal(next.canonical, '22345.60');
+    assert.equal(next.editing.text, format === source ? '22,345.60' : '22.345,60');
+    assert.deepEqual([next.editing.selectionStart, next.editing.selectionEnd], [3, 2]);
+  }
+  const regrouped = sxxwReformatNumberEdit(selection, source, target, '2345.60');
+  assert.equal(regrouped.editing.text, '2.345,60');
+  assert.deepEqual([regrouped.editing.selectionStart, regrouped.editing.selectionEnd], [3, 3]);
+  const composing = new SxxwTextEdit('12,345.60', 3, 2, 0, 2);
+  assert.equal(sxxwReformatNumberEdit(composing, source, target, '22345.60').editing, composing);
+});
+
 test('number Backspace crosses a regenerated grouping separator and then reaches the preceding digit', () => {
   const source = new SxxwNumberFormatOptions();
   const swapped = new SxxwNumberFormatOptions('.', ',');
@@ -246,6 +348,55 @@ test('a format change during composing preserves old display bytes, then commits
   assert.equal(result.canonical, '1234.56'); assert.equal(result.editing.text, '1.234,56');
   assert.equal(result.editing.selectionStart, 8); assert.equal(result.editing.selectionEnd, 2);
   assert.equal(result.canonicalSelectionStart, 7); assert.equal(result.canonicalSelectionEnd, 1);
+});
+
+test('production calendar retains equal constraint copies and applies real bounds and disabled-set updates without losing the draft', () => {
+  const day = d => new SxxwCivilDate(2026, 12, d), draft = new SxxwCalendarDraft();
+  draft.reset(day(7), undefined, day(1));
+  assert.equal(draft.syncConstraints(new SxxwDateConstraints()), true, 'initial empty constraints must initialize');
+  const initiallyEmpty = draft.constraints;
+  assert.equal(draft.syncConstraints(new SxxwDateConstraints()), false); assert.equal(draft.constraints, initiallyEmpty);
+  const first = new SxxwDateConstraints(day(1), day(31), [day(10), day(12)]);
+  assert.equal(draft.syncConstraints(first), true);
+  const selected = draft.single, revision = draft.revision;
+  assert.equal(draft.syncConstraints(new SxxwDateConstraints(day(1), day(31), [day(12), day(10), day(12)])), false);
+  assert.equal(draft.constraints, first, 'equal copies must not replace the observed constraints');
+  assert.equal(draft.single, selected); assert.equal(draft.revision, revision); assert.equal(draft.canConfirm(), true);
+  assert.equal(draft.syncConstraints(new SxxwDateConstraints(day(20), day(31), [day(10), day(12)])), true);
+  assert.equal(draft.canConfirm(), false); assert.equal(draft.single, selected);
+  assert.equal(draft.syncConstraints(new SxxwDateConstraints(day(1), day(31), [day(7), day(10), day(12)])), true);
+  assert.equal(draft.canConfirm(), false, 'a changed disabled set must apply');
+  draft.reset(day(31), undefined, day(1));
+  assert.equal(draft.syncConstraints(new SxxwDateConstraints(day(1), day(30), [day(10), day(12)])), true);
+  assert.equal(draft.canConfirm(), false, 'a changed maximum must apply');
+  assert.equal(draft.syncConstraints(new SxxwDateConstraints(day(1), day(31), [day(10), day(12)])), true);
+  assert.equal(draft.canConfirm(), true);
+  assert.equal(draft.syncConstraints(new SxxwDateConstraints()), true, 'removing every constraint must apply');
+  assert.equal(draft.constraints.minimum, undefined); assert.equal(draft.constraints.maximum, undefined);
+  assert.deepEqual(draft.constraints.disabledDates, []); assert.equal(draft.canConfirm(), true);
+  const cleared = draft.constraints;
+  assert.equal(draft.syncConstraints(new SxxwDateConstraints()), false); assert.equal(draft.constraints, cleared);
+});
+
+test('production calendar retains equal weekday copies and updates complete text and ordering', () => {
+  const draft = new SxxwCalendarDraft(), labels = ['一', '二', '三', '四', '五', '六', '日'];
+  assert.equal(draft.syncWeekLabels([]), true, 'initial empty labels must initialize');
+  const initiallyEmpty = draft.weekLabels;
+  assert.equal(draft.syncWeekLabels([]), false); assert.equal(draft.weekLabels, initiallyEmpty);
+  assert.equal(draft.syncWeekLabels(labels), true);
+  const retained = draft.weekLabels;
+  assert.equal(draft.syncWeekLabels([...labels]), false); assert.equal(draft.weekLabels, retained);
+  labels[0] = '宿主修改'; assert.equal(draft.weekLabels[0], '一', 'the stored labels must not alias a mutable host array');
+  assert.equal(draft.syncWeekLabels(['二', '一', '三', '四', '五', '六', '日']), true);
+  assert.deepEqual(draft.weekLabels, ['二', '一', '三', '四', '五', '六', '日']);
+  assert.equal(draft.syncWeekLabels(['二', '一', '三', '四', '五', '六', '星期日']), true);
+  assert.equal(draft.weekLabels[6], '星期日');
+  assert.equal(draft.syncWeekLabels(['a,b', 'c']), true);
+  assert.equal(draft.syncWeekLabels(['a', 'b,c']), true, 'different labels must not collide through a delimiter');
+  assert.equal(draft.syncWeekLabels([]), true, 'clearing previously nonempty labels must apply');
+  assert.deepEqual(draft.weekLabels, []);
+  const cleared = draft.weekLabels;
+  assert.equal(draft.syncWeekLabels([]), false); assert.equal(draft.weekLabels, cleared);
 });
 
 test('production calendar draft emits only changed user selections and preserves reentrant host updates', () => {
@@ -297,4 +448,75 @@ test('Popup content bounds combine public maximum, inset viewport and padding wi
   assert.equal(sxxwPopoverContentWidth(280, new SxxwPopoverViewport(240, 800).width, 12), 192);
   assert.equal(sxxwPopoverContentWidth(500, new SxxwPopoverViewport(400, 800).width, 12), 352);
   assert.equal(sxxwPopoverContentWidth(20, 10, 12), 0);
+});
+
+test('inline production calendar confirms a draft without opening a presentation and cancel restores the host value', () => {
+  const state = new SxxwCalendarDraft();
+  const committed = new SxxwCivilDate(2026, 12, 3);
+  state.inline = true;
+  state.reset(committed, undefined, committed);
+  const requested = [];
+  state.onInlineConfirm = () => requested.push(state.single.key);
+  state.onInlineCancel = () => state.reset(committed, undefined, committed);
+  state.choose(new SxxwCivilDate(2026, 12, 4));
+  assert.deepEqual(requested, []);
+  assert.equal(state.session.isPresented, false);
+  state.confirm();
+  assert.deepEqual(requested, ['2026-12-04']);
+  assert.equal(state.session.isPresented, false);
+  assert.equal(committed.key, '2026-12-03');
+  state.cancel();
+  assert.equal(state.single.key, committed.key);
+  state.constraints = new SxxwDateConstraints(new SxxwCivilDate(2026, 12, 20));
+  state.confirm();
+  assert.deepEqual(requested, ['2026-12-04']);
+});
+
+test('inline range uses the shared draft, refuses incomplete confirmation and preserves a reentrant host rewrite', () => {
+  const state = new SxxwCalendarDraft();
+  state.range = true;
+  state.inline = true;
+  const initial = new SxxwCivilDateRange(new SxxwCivilDate(2026, 12, 3), new SxxwCivilDate(2026, 12, 5));
+  state.reset(undefined, initial, initial.start);
+  const requested = [];
+  state.onInlineConfirm = () => {
+    requested.push(state.dates.complete.start.key + '/' + state.dates.complete.end.key);
+    state.reset(undefined, initial, initial.start);
+  };
+  state.choose(new SxxwCivilDate(2026, 12, 6));
+  state.confirm();
+  assert.deepEqual(requested, []);
+  state.choose(new SxxwCivilDate(2026, 12, 7));
+  state.confirm();
+  assert.deepEqual(requested, ['2026-12-06/2026-12-07']);
+  assert.equal(state.dates.start.key, initial.start.key);
+  assert.equal(state.dates.end.key, initial.end.key);
+  assert.equal(state.session.isPresented, false);
+});
+
+
+test('production inline picker hooks reconcile same-value refusal and reentrant rewrites, while newer drafts and unmount win', () => {
+  const day = d => new SxxwCivilDate(2026, 12, d), host = new ProductionSxxwDatePickerHost();
+  host.value = day(3); host.draft.reset(host.value, undefined, day(1)); host.draft.choose(day(7));
+  let requests = 0; host.onConfirm = () => requests++;
+  host.confirmInline(); assert.equal(requests, 1); assert.equal(host.draft.single.key, day(7).key);
+  flushInlineFrames(); assert.equal(host.draft.single.key, day(3).key, 'same-value refusal left uncommitted highlight');
+  host.draft.choose(day(7)); host.onConfirm = () => { host.value = day(9); }; host.confirmInline();
+  flushInlineFrames(); assert.equal(host.draft.single.key, day(9).key, 'reentrant host rewrite was not read back');
+  host.draft.choose(day(7)); host.onConfirm = () => {}; host.confirmInline(); host.draft.choose(day(8)); host.draft.choose(day(7));
+  flushInlineFrames(); assert.equal(host.draft.single.key, day(7).key, 'stale restore overwrote a newer draft with equal content');
+  host.confirmInline(); host.cancelInline(); host.draft.choose(day(8)); flushInlineFrames();
+  assert.equal(host.draft.single.key, day(8).key, 'cancel did not invalidate a queued confirmation');
+  host.confirmInline(); host.mounted = false; flushInlineFrames(); assert.equal(host.draft.single.key, day(8).key);
+});
+
+test('production inline range hook restores rejected endpoints and never restores over a newer user month', () => {
+  const day = d => new SxxwCivilDate(2026, 12, d), host = new ProductionSxxwDateRangePickerHost();
+  host.value = new SxxwCivilDateRange(day(3), day(5)); host.draft.range = true;
+  host.draft.reset(undefined, host.value, day(1)); host.draft.choose(day(6)); host.draft.choose(day(7));
+  host.confirmInline(); flushInlineFrames();
+  assert.equal(host.draft.dates.start.key, day(3).key); assert.equal(host.draft.dates.end.key, day(5).key);
+  host.draft.choose(day(6)); host.draft.choose(day(7)); host.confirmInline(); host.draft.moveMonth(1);
+  flushInlineFrames(); assert.equal(host.draft.month.month, 1); assert.equal(host.draft.month.year, 2027);
+  assert.equal(host.draft.dates.start.key, day(6).key);
 });

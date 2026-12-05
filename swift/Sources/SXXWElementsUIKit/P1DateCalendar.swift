@@ -41,7 +41,7 @@ public final class SXXWDateCalendar: SXXWElementView {
     private func configure() {
         isOpaque = false; titleLabel.textAlignment = .center; titleLabel.adjustsFontForContentSizeCategory = true; titleLabel.accessibilityTraits = .header
         addSubview(titleLabel)
-        for button in [previousButton,nextButton] { addSubview(button); button.visualHeightOverride = 22; button.horizontalPaddingOverride = 0; button.styleTransitionDuration = 0.12; button.recipe = { t,b in b.setContentForeground(t.color(.contentSecondary)); b.titleLabel.font = sxxwP1Font(t,.bodySmall,size: 16); b.visualBackgroundColor = b.isHovered ? t.componentColor(.datePickerHover) : .clear; b.visualCornerRadius = 4 } }
+        for button in [previousButton,nextButton] { addSubview(button); button.visualHeightOverride = 22; button.visualWidthOverride = 22; button.horizontalPaddingOverride = 0; button.styleTransitionDuration = 0.12; button.recipe = { t,b in b.setContentForeground(t.color(.contentSecondary)); b.titleLabel.font = sxxwP1Font(t,.bodySmall,size: 16); b.visualBackgroundColor = b.isHovered ? t.componentColor(.datePickerHover) : .clear; b.visualCornerRadius = 4; b.layer.borderWidth = 0; b.visualBorderWidth = b.isEnabled && b.isFocused ? 2 : 0; b.visualBorderColor = t.componentColor(.datePickerFocus) } }
         previousButton.accessibilityLabel = "Previous month"; nextButton.accessibilityLabel = "Next month"
         previousButton.onPress = { [weak self] in self?.moveMonth(-1) }; nextButton.onPress = { [weak self] in self?.moveMonth(1) }
         for _ in 0..<7 { let l = UILabel(); l.textAlignment = .center; l.isAccessibilityElement = false; l.adjustsFontForContentSizeCategory = true; weekdays.append(l); addSubview(l) }
@@ -51,6 +51,15 @@ public final class SXXWDateCalendar: SXXWElementView {
             day.recipe = { [weak self] day,t in self?.style(day,t) }
         }
         addSubview(cancelButton); addSubview(confirmButton)
+        for button in [cancelButton,confirmButton] {
+            button.visualHeightOverride = 32; button.horizontalPaddingOverride = 10; button.styleTransitionDuration = 0.12; button.styleTransitionCurve = .standard
+            button.recipe = { [weak self] t,b in
+                let confirming = b === self?.confirmButton
+                b.visualBackgroundColor = t.componentColor(confirming ? .datePickerEndpoint : .datePickerControl)
+                b.setContentForeground(t.componentColor(confirming ? .datePickerEndpointForeground : .datePickerValue))
+                b.titleLabel.font = sxxwP1Font(t,.bodySmall,size: 13); b.visualCornerRadius = 4; b.layer.borderWidth = 0; b.visualBorderWidth = b.isEnabled && b.isFocused ? 2 : 0; b.visualBorderColor = t.componentColor(.datePickerFocus); b.alpha = b.isEnabled ? 1 : 0.3
+            }
+        }
         cancelButton.onPress = { [weak self] in self?.cancelSelection() }; confirmButton.onPress = { [weak self] in self?.confirmSelection() }
         refreshTheme(); render()
     }
@@ -130,18 +139,18 @@ public final class SXXWDateCalendar: SXXWElementView {
     }
     private var metrics: (header: CGFloat,week: CGFloat,cell: CGFloat) {
         let t = theme.resolve(for: traitCollection)
-        return (max(22,sxxwP1Font(t,.titleSmall,size: 13).lineHeight+4),max(24,sxxwP1Font(t,.bodySmall,size: 11).lineHeight+8),max(30,sxxwP1Font(t,.bodySmall,size: 12).lineHeight+12))
+        return (max(22,sxxwP1Font(t,.titleSmall,size: 13).lineHeight+4),max(24,sxxwP1Font(t,.bodySmall,size: 11).lineHeight+6),max(30,sxxwP1Font(t,.bodySmall,size: 12).lineHeight+10))
     }
-    public override var intrinsicContentSize: CGSize { let m = metrics; return CGSize(width: 268,height: 20+m.header+8+m.week+2+m.cell*6+8+44) }
+    public override var intrinsicContentSize: CGSize { let m = metrics; return CGSize(width: 268,height: 20+m.header+8+m.week+2+m.cell*6+8+48) }
     public override func layoutSubviews() {
         super.layoutSubviews(); let m = metrics,w = max(0,bounds.width-20),rtl = effectiveUserInterfaceLayoutDirection == .rightToLeft
         titleLabel.frame = CGRect(x: 54,y: 10,width: max(0,bounds.width-108),height: m.header)
-        previousButton.frame = CGRect(x: 0,y: 10+(m.header-44)/2,width: 44,height: 44); nextButton.frame = CGRect(x: bounds.width-44,y: 10+(m.header-44)/2,width: 44,height: 44)
+        previousButton.frame = CGRect(x: -3,y: 10+(m.header-48)/2,width: 48,height: 48); nextButton.frame = CGRect(x: bounds.width-45,y: 10+(m.header-48)/2,width: 48,height: 48)
         for index in 0..<7 { weekdays[index].frame = CGRect(x: 10+w/7*CGFloat(rtl ? 6-index : index),y: 10+m.header+8,width: w/7,height: m.week) }
         let top = 10+m.header+8+m.week+2
         for (index,button) in days.enumerated() { let column = index%7; button.frame = CGRect(x: 10+w/7*CGFloat(rtl ? 6-column : column),y: top+CGFloat(index/7)*m.cell,width: w/7,height: m.cell) }
         let footer = top+m.cell*6+8
-        cancelButton.frame = CGRect(x: 10,y: footer,width: (w-8)/2,height: 44); confirmButton.frame = CGRect(x: 18+(w-8)/2,y: footer,width: (w-8)/2,height: 44)
+        cancelButton.frame = CGRect(x: 10,y: footer,width: (w-8)/2,height: 48); confirmButton.frame = CGRect(x: 18+(w-8)/2,y: footer,width: (w-8)/2,height: 48)
     }
     public override func applyTheme(_ t: SXXWResolvedTheme) {
         backgroundColor = t.componentColor(.datePickerPanel); layer.cornerRadius = t.appearance == .dark ? 8 : 6; layer.borderWidth = 1; layer.borderColor = t.componentColor(.datePickerBorder).cgColor
@@ -182,6 +191,7 @@ public final class SXXWDatePickerController: SXXWPopupController<SXXWCivilDate> 
     public init(date: SXXWCivilDate?,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),confirmTitle: String,cancelTitle: String,theme: SXXWUIKitTheme,onResult: @escaping (SXXWPresentationResult<SXXWCivilDate>) -> Void) {
         calendar = SXXWDateCalendar(date: date,initialMonth: initialMonth,constraints: constraints,confirmTitle: confirmTitle,cancelTitle: cancelTitle,theme: theme)
         super.init(content: calendar,theme: theme,onResult: onResult); appearance = .datePicker; maximumWidth = 268; contentPadding = 0; gap = 6; showsArrow = false; placement = .below
+        anchorRect = { ($0 as? SXXWButton)?.visualFrame ?? $0.bounds }
         calendar.resetsDraftAfterConfirmation = false; calendar.onDateConfirmed = { [weak self] in self?.finish(.value($0)) }; calendar.onCancelled = { [weak self] in self?.cancel(.cancelButton) }
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init") }
@@ -193,6 +203,7 @@ public final class SXXWDateRangePickerController: SXXWPopupController<SXXWDateRa
     public init(range: SXXWDateRange?,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),confirmTitle: String,cancelTitle: String,theme: SXXWUIKitTheme,onResult: @escaping (SXXWPresentationResult<SXXWDateRange>) -> Void) {
         calendar = SXXWDateCalendar(range: range,initialMonth: initialMonth,constraints: constraints,confirmTitle: confirmTitle,cancelTitle: cancelTitle,theme: theme)
         super.init(content: calendar,theme: theme,onResult: onResult); appearance = .datePicker; maximumWidth = 268; contentPadding = 0; gap = 6; showsArrow = false; placement = .below
+        anchorRect = { ($0 as? SXXWButton)?.visualFrame ?? $0.bounds }
         calendar.resetsDraftAfterConfirmation = false; calendar.onRangeConfirmed = { [weak self] in self?.finish(.value($0)) }; calendar.onCancelled = { [weak self] in self?.cancel(.cancelButton) }
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init") }

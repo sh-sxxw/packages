@@ -22,6 +22,8 @@ export struct SxxwRadioGroup {
   onReselect: (option: SxxwElementOption) => void = (_option: SxxwElementOption): void => {};
   @State private nativeValue: string = '';
   @State private paints: Map<string, number> = new Map<string, number>();
+  @State private focusedOption: string = '';
+  @State private hoveredOption: string = '';
   private motion: SxxwMotion | undefined = undefined;
   private group: string = '';
   private ignoreClick: string = '';
@@ -81,18 +83,90 @@ export struct SxxwRadioGroup {
               .onChange((selected: boolean): void => { this.nativeChange(option, selected); })
               .onClick((): void => { if (this.ignoreClick === option.id) { this.ignoreClick = ''; } else { this.activate(option); } })
               .onKeyEvent((event: KeyEvent): boolean => this.handleKey(option, event))
-            Rect().radius(999).width(16).height(16).fill('transparent').stroke(elementRole(this.theme, SxxwComponentColorToken.checkboxBorder)).strokeWidth(1.2)
+              .onFocus((): void => { this.focusedOption = option.id; })
+              .onBlur((): void => { if (this.focusedOption === option.id) { this.focusedOption = ''; } })
+            Rect().radius(999).width(16).height(16)
+              .fill(elementRole(this.theme, SxxwComponentColorToken.checkboxBackground))
+              .stroke(elementRole(this.theme, option.id === this.value ? SxxwComponentColorToken.checkboxFill : this.hoveredOption === option.id ? SxxwComponentColorToken.checkboxHoverBorder : SxxwComponentColorToken.checkboxBorder)).strokeWidth(1.2)
               .hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
+              .animation({ duration: this.reduceMotion ? 0 : 120, curve: Curve.EaseOut })
             Rect().radius(999).width(8).height(8).fill(elementRole(this.theme, SxxwComponentColorToken.checkboxFill))
               .scale({ x: this.paints.get(option.id) ?? 0, y: this.paints.get(option.id) ?? 0 })
               .hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
-          }.width(48).height(48).opacity(this.isDisabled || option.disabled ? 0.5 : 1)
-          Text(option.label).fontSize(14).fontWeight(elementWeight(this.theme)).fontColor(elementColor(this.theme, this.isDisabled || option.disabled ? SxxwColorToken.contentDisabled : SxxwColorToken.contentPrimary))
+            if (this.focusedOption === option.id && !this.isDisabled && !option.disabled) {
+              Rect().radius(999).width(22).height(22).fill('transparent')
+                .stroke(elementRole(this.theme, SxxwComponentColorToken.checkboxFocusOutline)).strokeWidth(2)
+                .hitTestBehavior(HitTestMode.None).accessibilityLevel('no')
+            }
+          }.width(16).height(16).clip(false).opacity(this.isDisabled || option.disabled ? 0.5 : 1)
+          Text(option.label).fontSize(12).fontWeight(elementWeight(this.theme)).fontColor(elementColor(this.theme, SxxwColorToken.contentPrimary))
+            .margin({ start: LengthMetrics.vp(6) }).opacity(this.isDisabled || option.disabled ? 0.5 : 1)
             .accessibilityLevel('no').onClick((): void => { this.activate(option); })
         }.width('100%').constraintSize({ minHeight: 48 })
+          .onHover((hovered: boolean): void => { this.hoveredOption = hovered && !this.isDisabled && !option.disabled ? option.id : ''; })
       }, (option: SxxwElementOption): string => sxxwOptionRenderKey(option))
     }.alignItems(HorizontalAlign.Start).accessibilityDescription(this.label).direction(this.rtl ? Direction.Rtl : Direction.Ltr)
       .onVisibleAreaChange([0, 1], (_expanding: boolean, ratio: number): void => { this.visible = ratio > 0; if (!this.visible) { this.snap(); } })
+  }
+}
+
+/** Same drawing model, hosted through API12 contentModifier so native Button's
+ * disabled alpha cannot multiply the dedicated disabled palette a second time. */
+@Observed
+class SxxwMixedVisual {
+  theme: SxxwTheme = new SxxwTheme();
+  value: SxxwCheckState = SxxwCheckState.Unchecked;
+  label: string = '';
+  isDisabled: boolean = false;
+  mark: number = 0;
+  bounce: number = 1;
+  fill: string = 'transparent';
+  line: string = 'transparent';
+  ink: string = 'transparent';
+  focused: boolean = false;
+  onHoverChanged: (hovered: boolean) => void = (_hovered: boolean): void => {};
+}
+
+class SxxwMixedButtonContent implements ContentModifier<ButtonConfiguration> {
+  state: SxxwMixedVisual;
+  constructor(state: SxxwMixedVisual) { this.state = state; }
+  applyContent(): WrappedBuilder<[ButtonConfiguration]> { return wrapBuilder(sxxwMixedButtonDrawing); }
+}
+
+@Builder
+function sxxwMixedButtonDrawing(configuration: ButtonConfiguration) {
+  SxxwMixedDrawing({ state: (configuration.contentModifier as SxxwMixedButtonContent).state,
+    onActivate: (x: number, y: number): void => { configuration.triggerClick(x, y); } })
+}
+
+@Component
+struct SxxwMixedDrawing {
+  @ObjectLink state: SxxwMixedVisual;
+  onActivate: (x: number, y: number) => void = (_x: number, _y: number): void => {};
+  private markPath(): string {
+    const scale: number = this.getUIContext().vp2px(1);
+    const x: number = 3.625, y: number = 8;
+    if (this.state.value === SxxwCheckState.Mixed) { return `M${x * scale} ${y * scale} L${(x + 8.75 * this.state.mark) * scale} ${y * scale}`; }
+    const first: number = Math.sqrt(3.5 * 3.5 * 2), second: number = Math.sqrt(6.5 * 6.5 * 2);
+    const length: number = Math.min(first + second, 14.2 * this.state.mark);
+    if (length < first) { return `M${x * scale} ${y * scale} L${(x + 3.0625 * length / first) * scale} ${(y + 3.0625 * length / first) * scale}`; }
+    return `M${x * scale} ${y * scale} L${6.6875 * scale} ${11.0625 * scale} L${(6.6875 + 5.6875 * (length - first) / second) * scale} ${(11.0625 - 5.6875 * (length - first) / second) * scale}`;
+  }
+  build() {
+    Row({ space: 6 }) {
+      Stack() {
+        Rect().width(16).height(16).radius(this.state.theme.appearance === SxxwAppearance.Dark ? 4 : 2).fill(this.state.fill).stroke(this.state.line).strokeWidth(1.2)
+        if (this.state.mark > 0) { Path().commands(this.markPath()).width(16).height(16).fill('transparent').stroke(this.state.ink).strokeWidth(1.4) }
+        if (this.state.focused && !this.state.isDisabled) { Rect().width(22).height(22).radius(this.state.theme.appearance === SxxwAppearance.Dark ? 7 : 5).fill('transparent').stroke(elementRole(this.state.theme, SxxwComponentColorToken.checkboxFocusOutline)).strokeWidth(2) }
+      }.width(16).height(16).clip(false).scale({ x: this.state.bounce, y: this.state.bounce })
+        .onMouse((event: MouseEvent): void => { this.state.onHoverChanged(!this.state.isDisabled && event.x >= 0 && event.x <= 16 && event.y >= 0 && event.y <= 16); })
+        .onHover((hovered: boolean): void => { if (!hovered) { this.state.onHoverChanged(false); } })
+      Text(this.state.label).fontSize(12).fontWeight(elementWeight(this.state.theme)).fontColor(elementColor(this.state.theme, this.state.isDisabled ? SxxwColorToken.contentDisabled : SxxwColorToken.contentPrimary))
+    }.width('100%').constraintSize({ minHeight: 48 }).accessibilityLevel('no-hide-descendants')
+      .gesture(TapGesture().onAction((event: GestureEvent): void => {
+        const point: FingerInfo | undefined = event.fingerList[0];
+        if (!this.state.isDisabled && point !== undefined) { this.onActivate(point.localX, point.localY); }
+      }))
   }
 }
 
@@ -102,74 +176,52 @@ export struct SxxwMixedCheckbox {
   @Prop @Watch('changed') value: SxxwCheckState = SxxwCheckState.Unchecked;
   @Prop @Watch('snap') reduceMotion: boolean = false;
   @Prop @Watch('paint') isDisabled: boolean = false;
-  @Prop label: string = '';
+  @Prop @Watch('syncVisual') label: string = '';
   @Prop uncheckedLabel: string = 'Unchecked';
   @Prop checkedLabel: string = 'Checked';
   @Prop mixedLabel: string = 'Mixed';
   onValueChange: (value: SxxwCheckState) => void = (_value: SxxwCheckState): void => {};
-  @State private mark: number = 0;
-  @State private bounce: number = 1;
-  @State private fill: string = 'transparent';
-  @State private line: string = 'transparent';
-  @State private ink: string = 'transparent';
-  @State private focused: boolean = false;
+  @State private visual: SxxwMixedVisual = new SxxwMixedVisual();
+  private modifier: SxxwMixedButtonContent = new SxxwMixedButtonContent(this.visual);
   @State private hovered: boolean = false;
   private motion: SxxwMotion | undefined = undefined;
   private colors: SxxwMotion | undefined = undefined;
   private visible: boolean = true;
-  aboutToAppear(): void { this.motion = new SxxwMotion(this.getUIContext()); this.colors = new SxxwMotion(this.getUIContext()); this.snap(); }
+  aboutToAppear(): void { this.visual.onHoverChanged = (hovered: boolean): void => { if (hovered !== this.hovered) { this.hovered = hovered; this.paint(); } }; this.motion = new SxxwMotion(this.getUIContext()); this.colors = new SxxwMotion(this.getUIContext()); this.snap(); }
   aboutToDisappear(): void { this.motion?.dispose(); this.colors?.dispose(); this.motion = undefined; this.colors = undefined; }
+  private syncVisual(): void { this.visual.theme = this.theme; this.visual.value = this.value; this.visual.label = this.label; this.visual.isDisabled = this.isDisabled; }
   private selected(): boolean { return this.value !== SxxwCheckState.Unchecked; }
   private targetFill(): string { return this.isDisabled ? elementColor(this.theme, SxxwColorToken.backgroundDisable) : elementRole(this.theme, this.selected() ? (this.hovered ? SxxwComponentColorToken.checkboxHoverFill : SxxwComponentColorToken.checkboxFill) : (this.hovered ? SxxwComponentColorToken.checkboxHoverBackground : SxxwComponentColorToken.checkboxBackground)); }
   private targetLine(): string { return this.isDisabled ? elementColor(this.theme, SxxwColorToken.contentDisabled) : this.selected() ? this.targetFill() : elementRole(this.theme, this.hovered ? SxxwComponentColorToken.checkboxHoverBorder : SxxwComponentColorToken.checkboxBorder); }
   private targetInk(): string { return this.isDisabled ? elementColor(this.theme, SxxwColorToken.contentDisabled) : elementRole(this.theme, SxxwComponentColorToken.checkboxMark); }
   private stateText(): string { return this.value === SxxwCheckState.Mixed ? this.mixedLabel : this.value === SxxwCheckState.Checked ? this.checkedLabel : this.uncheckedLabel; }
   private paint(): void {
-    if (this.colors === undefined || this.reduceMotion || !this.visible) { this.fill = this.targetFill(); this.line = this.targetLine(); this.ink = this.targetInk(); return; }
-    const fill: SxxwMotionColor = new SxxwMotionColor(this.fill), line: SxxwMotionColor = new SxxwMotionColor(this.line);
-    const ink: SxxwMotionColor = new SxxwMotionColor(this.ink), toInk: SxxwMotionColor = new SxxwMotionColor(this.targetInk());
+    this.syncVisual();
+    if (this.colors === undefined || this.reduceMotion || !this.visible) { this.visual.fill = this.targetFill(); this.visual.line = this.targetLine(); this.visual.ink = this.targetInk(); return; }
+    const fill: SxxwMotionColor = new SxxwMotionColor(this.visual.fill), line: SxxwMotionColor = new SxxwMotionColor(this.visual.line);
+    const ink: SxxwMotionColor = new SxxwMotionColor(this.visual.ink), toInk: SxxwMotionColor = new SxxwMotionColor(this.targetInk());
     const toFill: SxxwMotionColor = new SxxwMotionColor(this.targetFill()), toLine: SxxwMotionColor = new SxxwMotionColor(this.targetLine());
-    this.colors.run(120, (p: number): void => { this.fill = fill.towards(toFill, motionStandard(p)); this.line = line.towards(toLine, motionStandard(p)); this.ink = ink.towards(toInk, motionStandard(p)); });
+    this.colors.run(120, (p: number): void => { this.visual.fill = fill.towards(toFill, motionStandard(p)); this.visual.line = line.towards(toLine, motionStandard(p)); this.visual.ink = ink.towards(toInk, motionStandard(p)); });
   }
-  private snap(): void { this.motion?.stop(); this.colors?.stop(); this.mark = this.selected() ? 1 : 0; this.bounce = 1; this.fill = this.targetFill(); this.line = this.targetLine(); this.ink = this.targetInk(); }
+  private snap(): void { this.syncVisual(); this.motion?.stop(); this.colors?.stop(); this.visual.mark = this.selected() ? 1 : 0; this.visual.bounce = 1; this.visual.fill = this.targetFill(); this.visual.line = this.targetLine(); this.visual.ink = this.targetInk(); }
   private changed(): void {
     this.paint(); if (this.motion === undefined || this.reduceMotion || !this.visible) { this.snap(); return; }
-    const mark: number = this.mark, bounce: number = this.bounce;
+    const mark: number = this.visual.mark, bounce: number = this.visual.bounce;
     const selected: boolean = this.selected(); const duration: number = selected ? 240 : 220;
     this.motion.run(duration, (p: number): void => {
       const elapsed: number = duration * p; const delay: number = selected && mark <= 0 ? 80 : 0;
       const draw: number = motionClamp((elapsed - delay) / (selected ? 160 : 120));
-      this.mark = motionLerp(mark, selected ? 1 : 0, selected ? motionOut(draw) : motionEaseIn(draw));
+      this.visual.mark = motionLerp(mark, selected ? 1 : 0, selected ? motionOut(draw) : motionEaseIn(draw));
       const t: number = motionClamp(elapsed / 220), peak: number = selected ? 1.18 : 0.88;
-      this.bounce = t < 0.4 ? motionLerp(bounce, peak, motionOut(t / 0.4)) : motionLerp(peak, 1, motionOut((t - 0.4) / 0.6));
+      this.visual.bounce = t < 0.4 ? motionLerp(bounce, peak, motionOut(t / 0.4)) : motionLerp(peak, 1, motionOut((t - 0.4) / 0.6));
     });
   }
-  private markPath(): string {
-    const scale: number = this.getUIContext().vp2px(1);
-    const x: number = 3.625, y: number = 8;
-    if (this.value === SxxwCheckState.Mixed) { return `M${x * scale} ${y * scale} L${(x + 8.75 * this.mark) * scale} ${y * scale}`; }
-    const first: number = Math.sqrt(3.5 * 3.5 * 2), second: number = Math.sqrt(6.5 * 6.5 * 2);
-    const length: number = Math.min(first + second, 14.2 * this.mark);
-    if (length < first) { return `M${x * scale} ${y * scale} L${(x + 3.0625 * length / first) * scale} ${(y + 3.0625 * length / first) * scale}`; }
-    return `M${x * scale} ${y * scale} L${6.6875 * scale} ${11.0625 * scale} L${(6.6875 + 5.6875 * (length - first) / second) * scale} ${(11.0625 - 5.6875 * (length - first) / second) * scale}`;
-  }
   build() {
-    Button({ type: ButtonType.Normal }) {
-      Row({ space: 0 }) {
-        Stack() {
-          Rect().width(16).height(16).radius(this.theme.appearance === SxxwAppearance.Dark ? 4 : 2).fill(this.fill).stroke(this.line).strokeWidth(1.2)
-          if (this.mark > 0) { Path().commands(this.markPath()).width(16).height(16).fill('transparent').stroke(this.ink).strokeWidth(1.4) }
-          if (this.focused && !this.isDisabled) { Rect().width(22).height(22).radius(5).fill('transparent').stroke(elementRole(this.theme, SxxwComponentColorToken.checkboxFocusOutline)).strokeWidth(2) }
-        }.width(48).height(48).scale({ x: this.bounce, y: this.bounce })
-          .onMouse((event: MouseEvent): void => { const hover: boolean = !this.isDisabled && event.x >= 16 && event.x <= 32 && event.y >= 16 && event.y <= 32; if (hover !== this.hovered) { this.hovered = hover; this.paint(); } })
-          .onHover((hover: boolean): void => { if (!hover && this.hovered) { this.hovered = false; this.paint(); } })
-        Text(this.label).fontSize(12).fontWeight(elementWeight(this.theme)).fontColor(elementColor(this.theme, this.isDisabled ? SxxwColorToken.contentDisabled : SxxwColorToken.contentPrimary))
-          .margin({ start: LengthMetrics.vp(-10) })
-      }.constraintSize({ minHeight: 48 }).accessibilityLevel('no-hide-descendants')
-    }.padding(0).backgroundColor('transparent').borderRadius(4).enabled(!this.isDisabled)
+    Button({ type: ButtonType.Normal }).contentModifier(this.modifier)
+      .width('100%').constraintSize({ minHeight: 48 }).padding(0).backgroundColor('transparent').borderRadius(4).clip(false).enabled(!this.isDisabled)
       .accessibilityText(`${this.label}, ${this.stateText()}`)
       .onClick((): void => { if (!this.isDisabled) { this.onValueChange(nextSxxwCheckState(this.value)); } })
-      .onFocus((): void => { this.focused = true; }).onBlur((): void => { this.focused = false; })
+      .onFocus((): void => { this.visual.focused = true; }).onBlur((): void => { this.visual.focused = false; })
       .onVisibleAreaChange([0, 1], (_expanding: boolean, ratio: number): void => { this.visible = ratio > 0; if (!this.visible) { this.snap(); } })
   }
 }
@@ -193,7 +245,9 @@ export struct SxxwSlider {
   @State private fraction: number = 0;
   @State private nativePosition: number = 0;
   @State private trackWidth: number = 0;
+  @State private labelHeight: number = 12;
   @State private thumbScale: number = 1;
+  @State private haloOpacity: number = 0;
   @State private hovered: boolean = false;
   @State private focused: boolean = false;
   @State private track: string = 'transparent';
@@ -232,6 +286,7 @@ export struct SxxwSlider {
   private snap(): void {
     this.motion?.stop(); this.feedback?.stop(); this.colors?.stop();
     this.preview = this.configuration.normalize(this.value); this.fraction = this.configuration.fraction(this.value); this.nativePosition = this.fraction * 1000000; this.thumbScale = this.dragging && this.allowed() ? 1.2 : 1;
+    this.haloOpacity = this.theme.appearance === SxxwAppearance.Dark && this.allowed() && (this.dragging || this.hovered) ? 1 : 0;
     this.track = elementRole(this.theme, SxxwComponentColorToken.sliderTrack); this.thumb = this.targetThumb();
     this.progressStart = elementRole(this.theme, SxxwComponentColorToken.sliderProgressStart); this.progressEnd = elementRole(this.theme, SxxwComponentColorToken.sliderProgressEnd);
   }
@@ -244,8 +299,9 @@ export struct SxxwSlider {
   }
   private feedbackChanged(): void {
     this.updatePaints(); const from: number = this.thumbScale; const target: number = !this.allowed() ? 1 : this.dragging ? 1.2 : this.hovered ? 1.15 : 1;
-    if (this.feedback === undefined || this.reduceMotion || !this.visible) { this.thumbScale = target; return; }
-    this.feedback.run(120, (p: number): void => { this.thumbScale = motionLerp(from, target, motionStandard(p)); });
+    const halo: number = this.haloOpacity, targetHalo: number = this.theme.appearance === SxxwAppearance.Dark && this.allowed() && (this.dragging || this.hovered) ? 1 : 0;
+    if (this.feedback === undefined || this.reduceMotion || !this.visible) { this.thumbScale = target; this.haloOpacity = targetHalo; return; }
+    this.feedback.run(120, (p: number): void => { const t: number = motionStandard(p); this.thumbScale = motionLerp(from, target, t); this.haloOpacity = motionLerp(halo, targetHalo, t); });
   }
   private move(target: number, direct: boolean = false): void {
     const next: number = this.configuration.fraction(target); this.nativePosition = next * 1000000;
@@ -291,19 +347,25 @@ export struct SxxwSlider {
     this.begin(); this.change(next); this.finish(false); return true;
   }
   private physical(): number { return this.rtl ? 1 - this.fraction : this.fraction; }
+  private visualHeight(): number { return this.labels.length > 0 ? Math.max(46, 34 + this.labelHeight) : 40; }
   build() {
-    Column({ space: 0 }) {
-      Stack({ alignContent: Alignment.TopStart }) {
-        Rect().width(Math.max(0, this.trackWidth - 10)).height(2).fill(this.track).position({ x: 5, y: 19 }).accessibilityLevel('no')
-        Rect().width(Math.max(0, this.trackWidth - 10) * this.fraction).height(2).fill('transparent')
+    Stack({ alignContent: Alignment.TopStart }) {
+        Rect().radius(999).width(Math.max(0, this.trackWidth - 10)).height(2).fill(this.track).position({ x: 5, y: 19 }).accessibilityLevel('no')
+        Rect().radius(999).width(Math.max(0, this.trackWidth - 10) * this.fraction).height(2).fill('transparent')
           .linearGradient({ angle: this.rtl ? 270 : 90, colors: [[this.progressStart, 0], [this.progressEnd, 1]] })
           .position({ x: this.rtl ? 5 + (this.trackWidth - 10) * (1 - this.fraction) : 5, y: 19 }).accessibilityLevel('no')
         if (this.showSpots) {
           ForEach([0, 1, 2, 3, 4], (index: number) => {
-            Rect().radius(999).width(8).height(8).fill(this.fraction >= index / 4 ? this.progressEnd : this.thumb).stroke(this.track).strokeWidth(0.8)
+            Rect().radius(999).width(8).height(8).fill(this.fraction >= index / 4 ? this.progressEnd : this.thumb)
+              .stroke(this.fraction >= index / 4 ? this.progressEnd : this.track).strokeWidth(0.8)
               .position({ x: 1 + Math.max(0, this.trackWidth - 10) * (this.rtl ? 1 - index / 4 : index / 4), y: 16 }).accessibilityLevel('no')
           })
         }
+        Rect().radius(999).width(20).height(20).fill(elementRole(this.theme, SxxwComponentColorToken.sliderHalo))
+          .position({ x: 5 + Math.max(0, this.trackWidth - 10) * this.physical() - 10, y: 10 })
+          .scale({ x: this.thumbScale, y: this.thumbScale })
+          .opacity(this.theme.appearance === SxxwAppearance.Dark ? this.haloOpacity : 0)
+          .accessibilityLevel('no').hitTestBehavior(HitTestMode.None)
         Rect().radius(999).width(14).height(14).fill(this.thumb).stroke(this.progressEnd).strokeWidth(2)
           .position({ x: 5 + Math.max(0, this.trackWidth - 10) * this.physical() - 7, y: 13 }).scale({ x: this.thumbScale, y: this.thumbScale }).accessibilityLevel('no')
         if (this.focused && this.allowed()) {
@@ -322,13 +384,15 @@ export struct SxxwSlider {
           .onMouse((event: MouseEvent): void => { if (event.action === MouseAction.Press) { this.pointerObserved = true; if (this.dragging) { this.physicalGesture = true; } } else if (event.action === MouseAction.Release) { motionAfterFrame(this.getUIContext(), (): void => { this.pointerObserved = false; }); } })
           .onFocus((): void => { this.focused = true; }).onBlur((): void => { this.focused = false; })
           .onHover((hover: boolean): void => { this.hovered = hover; this.feedbackChanged(); })
-          .onKeyEvent((event: KeyEvent): boolean => this.handleKey(event))
-      }.width('100%').height(40).onAreaChange((_old: Area, area: Area): void => { this.trackWidth = Number(area.width); })
+          // Consume the step before the native Slider can also report it through onChange.
+          .onKeyPreIme((event: KeyEvent): boolean => this.handleKey(event))
       if (this.labels.length > 0) {
-        Row() { ForEach(this.labels, (text: string) => { Text(text).fontSize(12).fontWeight(400).fontColor(elementRole(this.theme, SxxwComponentColorToken.sliderLabel)) }) }
-          .width('100%').justifyContent(FlexAlign.SpaceBetween).direction(this.rtl ? Direction.Rtl : Direction.Ltr)
+        Row() { ForEach(this.labels, (text: string) => { Text(text).fontSize(12).lineHeight(12).fontWeight(400).fontColor(elementRole(this.theme, SxxwComponentColorToken.sliderLabel)) }) }
+          .width('100%').justifyContent(FlexAlign.SpaceBetween).direction(this.rtl ? Direction.Rtl : Direction.Ltr).position({ x: 0, y: 33 })
+          .onAreaChange((_old: Area, area: Area): void => { const height: number = Number(area.height); if (Math.abs(height - this.labelHeight) > 0.1) { this.labelHeight = height; } })
       }
-    }.width('100%').constraintSize({ minHeight: 48 }).opacity(this.isDisabled ? 0.5 : 1)
+    }.width('100%').height(this.visualHeight()).constraintSize({ minHeight: 48 }).opacity(this.isDisabled ? 0.5 : 1)
+      .onAreaChange((_old: Area, area: Area): void => { this.trackWidth = Number(area.width); })
       .onVisibleAreaChange([0, 1], (_expanding: boolean, ratio: number): void => { this.visible = ratio > 0; if (!this.visible) { this.cleanup(); } })
   }
 }

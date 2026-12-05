@@ -31,7 +31,7 @@ class SxxwPopoverSurface {
   session: SxxwPresentationSession = new SxxwPresentationSession();
   message: string = '';
   widthLimit: number = 280;
-  heightLimit: number = 320;
+  heightLimit: number | undefined = undefined;
   contentPadding: number = 12;
   maxContentWidth: number = 256;
   radius: number = 6;
@@ -70,8 +70,10 @@ export struct SxxwPopover {
   @Prop placement: SxxwPopoverPlacement = SxxwPopoverPlacement.Above;
   @Prop rtl: boolean = false;
   @Prop @Watch('surfaceChanged') maxWidth: number = 280;
-  @Prop @Watch('surfaceChanged') maxHeight: number = 320;
+  @Prop @Watch('surfaceChanged') maxHeight: number | undefined = undefined;
   @Prop gap: number = 4;
+  /** Optional touch expansion leaves the visible anchor and popup spacing unchanged. */
+  @Prop minimumTriggerTouchHeight: number = 0;
   @Prop @Watch('surfaceChanged') contentPadding: number = 12;
   @Prop showArrow: boolean = true;
   @Prop @Watch('surfaceChanged') message: string = '';
@@ -89,6 +91,7 @@ export struct SxxwPopover {
   @State private surface: SxxwPopoverSurface = new SxxwPopoverSurface();
   @State private offsetX: number = 0;
   @State private offsetY: number = 0;
+  @State private triggerVisualHeight: number = 32;
   private unsubscribe: (() => void) | undefined = undefined;
   private detach: (() => void) | undefined = undefined;
   private sequence: number = 0;
@@ -107,7 +110,7 @@ export struct SxxwPopover {
   private measured: Area | undefined = undefined;
   private activationPending: boolean = false;
   aboutToAppear(): void {
-    if (!Number.isFinite(this.maxWidth) || this.maxWidth <= 0 || !Number.isFinite(this.maxHeight) || this.maxHeight <= 0 || !Number.isFinite(this.gap) || this.gap < 0) { throw new Error('Popover needs finite positive bounds and a nonnegative gap'); }
+    if (!Number.isFinite(this.maxWidth) || this.maxWidth <= 0 || (this.maxHeight !== undefined && (!Number.isFinite(this.maxHeight) || this.maxHeight <= 0)) || !Number.isFinite(this.gap) || this.gap < 0) { throw new Error('Popover needs finite positive bounds and a nonnegative gap'); }
     this.mounted = true; this.anchorId = `sxxw-popover-${this.getUniqueId()}`; this.panelMotion = new SxxwMotion(this.getUIContext());
     this.observeViewport(); this.surfaceChanged();
     this.detach = this.session.attachPresenter(); this.unsubscribe = this.session.subscribe((): void => { this.sync(); }); this.sync();
@@ -150,10 +153,10 @@ export struct SxxwPopover {
     } catch (_error) {}
   }
   private surfaceChanged(): void {
-    if (!Number.isFinite(this.maxWidth) || this.maxWidth <= 0 || !Number.isFinite(this.maxHeight) || this.maxHeight <= 0 || !Number.isFinite(this.contentPadding) || this.contentPadding < 0) { throw new Error('Popover needs finite positive bounds and nonnegative content padding'); }
+    if (!Number.isFinite(this.maxWidth) || this.maxWidth <= 0 || (this.maxHeight !== undefined && (!Number.isFinite(this.maxHeight) || this.maxHeight <= 0)) || !Number.isFinite(this.contentPadding) || this.contentPadding < 0) { throw new Error('Popover needs finite positive bounds and nonnegative content padding'); }
     this.surface.theme = this.theme; this.surface.session = this.session; this.surface.message = this.message;
     this.surface.widthLimit = Math.min(this.maxWidth, this.viewport?.width ?? this.maxWidth);
-    this.surface.heightLimit = Math.min(this.maxHeight, this.viewport?.height ?? this.maxHeight);
+    this.surface.heightLimit = this.maxHeight === undefined ? this.viewport?.height : Math.min(this.maxHeight, this.viewport?.height ?? this.maxHeight);
     this.surface.maxContentWidth = sxxwPopoverContentWidth(this.maxWidth, this.viewport?.width ?? this.maxWidth, this.contentPadding);
     this.surface.contentPadding = this.contentPadding; this.surface.radius = this.cornerRadius ?? this.theme.scalar('radius.menu');
     this.surface.fill = this.surfaceColor ?? elementRole(this.theme, SxxwComponentColorToken.menuFill); this.surface.datePanel = this.motion === SxxwPopoverMotion.DatePanel;
@@ -237,15 +240,25 @@ export struct SxxwPopover {
     return { builder: (): void => { this.panel(); }, placement: this.place(), popupColor: this.motion === SxxwPopoverMotion.DatePanel ? 'transparent' : this.surfaceColor ?? elementRole(this.theme, SxxwComponentColorToken.menuFill),
       enableArrow: arrow, arrowHeight: 7, arrowWidth: 14, targetSpace: this.gap, radius: this.cornerRadius ?? this.theme.scalar('radius.menu'), offset: { x: this.offsetX, y: this.offsetY },
       mask: { color: 'transparent' }, autoCancel: true, showInSubWindow: false, backgroundBlurStyle: BlurStyle.NONE, focusable: true,
-      shadow: this.motion === SxxwPopoverMotion.DatePanel ? { radius: 0, color: 'transparent' } : ShadowStyle.OUTER_DEFAULT_MD,
+      shadow: { radius: 0, color: 'transparent' },
       transition: TransitionEffect.OPACITY.animation({ duration: 0 }), onStateChange: (state: SxxwPopupState): void => { this.stateChanged(state, sequence); },
       onWillDismiss: (action: DismissPopupAction): void => {
         this.session.cancel(action.reason === DismissReason.PRESS_BACK ? SxxwDismissReason.Back : SxxwDismissReason.Backdrop);
         if (this.motion === SxxwPopoverMotion.Immediate || this.reduceMotion) { action.dismiss(); }
       } };
   }
+  private triggerResponse(): Rectangle {
+    if (this.minimumTriggerTouchHeight <= 0) { return { x: 0, y: 0, width: '100%', height: '100%' }; }
+    const height: number = Math.max(this.triggerVisualHeight, this.minimumTriggerTouchHeight);
+    return { x: 0, y: (this.triggerVisualHeight - height) / 2, width: '100%', height: height };
+  }
   build() {
     Stack() { this.trigger() }
+      .responseRegion(this.triggerResponse())
+      .onAreaChange((_old: Area, area: Area): void => {
+        const height: number = Number(area.height);
+        if (this.minimumTriggerTouchHeight > 0 && Number.isFinite(height) && Math.abs(height - this.triggerVisualHeight) > 0.1) { this.triggerVisualHeight = height; }
+      })
       .id(this.anchorId).focusable(!this.isDisabled && !this.manual).enabled(!this.isDisabled && this.isActive)
       .accessibilityText(this.label.length > 0 ? this.label : this.message)
       .onFocus((): void => { this.onFocusChange(true); }).onBlur((): void => { this.onFocusChange(false); })

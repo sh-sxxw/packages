@@ -127,6 +127,22 @@ function adjacentSxxwFloat(value: number, forward: boolean): number {
   bytes.setUint32(0, high, false); bytes.setUint32(4, low, false); return bytes.getFloat64(0, false);
 }
 
+/** FastTwoSum residual, with the larger term subtracted from the rounded sum. */
+function sxxwSumError(first: number, second: number, sum: number): number {
+  if (Math.abs(first) >= Math.abs(second)) { return second - (sum - first); }
+  return first - (sum - second);
+}
+
+/** Preserve an inexact residual's low bit before the final round-to-nearest. */
+function sxxwOddRoundedSum(first: number, second: number): number {
+  const sum: number = first + second;
+  const error: number = sxxwSumError(first, second, sum);
+  if (error === 0) { return sum; }
+  const bits: DataView = new DataView(new ArrayBuffer(8));
+  bits.setFloat64(0, sum, false);
+  return bits.getUint32(4, false) % 2 === 0 ? adjacentSxxwFloat(sum, error > 0) : sum;
+}
+
 export class SxxwSliderConfiguration {
   readonly minimum: number;
   readonly maximum: number;
@@ -163,7 +179,35 @@ export class SxxwSliderConfiguration {
     return bounded - lower + tolerance < upper - bounded ? lower : upper;
   }
   private clamp(value: number): number { return Math.max(this.minimum, Math.min(this.maximum, value)); }
-  private gridValue(index: number, step: number): number { return this.clamp(this.minimum + index * step); }
+  private gridValue(index: number, step: number): number {
+    if (index <= 0) { return this.minimum; }
+    const product: number = index * step;
+    const candidate: number = this.minimum + product;
+    // With a finite span, either overflow can only produce the maximum after clamping.
+    if (!Number.isFinite(candidate)) { return this.maximum; }
+    const minimumMagnitude: number = -this.minimum;
+    const splitter: number = 134217729; // 2^27 + 1 splits a double into high and low parts.
+    const splitLimit: number = Number.MAX_VALUE / (splitter * 2);
+    const largeOperands: boolean = Math.max(Math.abs(this.minimum), product) > splitLimit;
+    const cancellation: boolean = minimumMagnitude > 0 && product >= minimumMagnitude / 2 && product / 2 <= minimumMagnitude;
+    if (!largeOperands && !cancellation) { return this.clamp(candidate); }
+
+    // Scale only the product split so a tiny minimum can still resolve an exact midpoint.
+    const scale: number = product > splitLimit ? 1 / 268435456 : 1;
+    const scaledStep: number = step * scale;
+    const scaledProduct: number = product * scale;
+    const splitIndex: number = index * splitter;
+    const splitStep: number = scaledStep * splitter;
+    const highIndex: number = splitIndex - (splitIndex - index);
+    const highStep: number = splitStep - (splitStep - scaledStep);
+    const lowIndex: number = index - highIndex;
+    const lowStep: number = scaledStep - highStep;
+    const productError: number = (((highIndex * highStep - scaledProduct) + lowIndex * highStep + highIndex * lowStep) + lowIndex * lowStep) / scale;
+    // Close opposing terms subtract exactly. Other extreme grids also need the sum's residual.
+    const correction: number = cancellation ? productError :
+      sxxwOddRoundedSum(sxxwSumError(this.minimum, product, candidate), productError);
+    return this.clamp(candidate + correction);
+  }
   private gridRemainder(value: number, step: number): number {
     // Reduce the operands before subtracting so a wide domain does not erase
     // the local offset when its grid index no longer fits in a double integer.
@@ -284,11 +328,7 @@ export function sxxwNumberDisplay(canonical: string, options: SxxwNumberFormatOp
 }
 
 export function sxxwFormatNumberEdit(editing: SxxwTextEdit, options: SxxwNumberFormatOptions = new SxxwNumberFormatOptions()): SxxwNumberFormatResult {
-  if (editing.isComposing) { return new SxxwNumberFormatResult(editing.text, editing); }
-  const canonical: string = canonicalNumber(editing.text, options.decimalSeparator, options.groupSeparator);
-  const startCount: number = canonicalNumber(editing.text.substring(0, editing.selectionStart), options.decimalSeparator, options.groupSeparator).length;
-  const endCount: number = canonicalNumber(editing.text.substring(0, editing.selectionEnd), options.decimalSeparator, options.groupSeparator).length;
-  return new SxxwNumberFormatResult(canonical, sxxwNumberEditFromCanonical(canonical, startCount, endCount, options), startCount, endCount);
+  return sxxwReformatNumberEdit(editing, options, options);
 }
 
 /** Maps canonical endpoints back through an explicitly chosen display format. */
@@ -305,11 +345,23 @@ export function sxxwNumberEditFromCanonical(canonical: string, startCount: numbe
   return new SxxwTextEdit(display, start, end);
 }
 
-/** Commit an old display only with its source separators, then render the latest format. */
-export function sxxwReformatNumberEdit(editing: SxxwTextEdit, source: SxxwNumberFormatOptions, display: SxxwNumberFormatOptions): SxxwNumberFormatResult {
-  const parsed: SxxwNumberFormatResult = sxxwFormatNumberEdit(editing, source);
-  if (editing.isComposing) { return parsed; }
-  return new SxxwNumberFormatResult(parsed.canonical, sxxwNumberEditFromCanonical(parsed.canonical, parsed.canonicalSelectionStart, parsed.canonicalSelectionEnd, display), parsed.canonicalSelectionStart, parsed.canonicalSelectionEnd);
+function retainGroupingSide(oldText: string, oldOffset: number, oldGroup: string,
+  newText: string, newOffset: number, newGroup: string): number {
+  // Both sides of the display-only character have the same canonical offset.
+  return oldText.charAt(oldOffset) === oldGroup && newText.charAt(newOffset - 1) === newGroup ? newOffset - 1 : newOffset;
+}
+
+/** Interpret the selection with its source separators, then render the latest format and optional host value. */
+export function sxxwReformatNumberEdit(editing: SxxwTextEdit, source: SxxwNumberFormatOptions,
+  display: SxxwNumberFormatOptions, canonicalValue?: string): SxxwNumberFormatResult {
+  if (editing.isComposing) { return new SxxwNumberFormatResult(editing.text, editing); }
+  const canonical: string = canonicalValue ?? canonicalNumber(editing.text, source.decimalSeparator, source.groupSeparator);
+  const startCount: number = canonicalNumber(editing.text.substring(0, editing.selectionStart), source.decimalSeparator, source.groupSeparator).length;
+  const endCount: number = canonicalNumber(editing.text.substring(0, editing.selectionEnd), source.decimalSeparator, source.groupSeparator).length;
+  const mapped: SxxwTextEdit = sxxwNumberEditFromCanonical(canonical, startCount, endCount, display);
+  const start: number = retainGroupingSide(editing.text, editing.selectionStart, source.groupSeparator, mapped.text, mapped.selectionStart, display.groupSeparator);
+  const end: number = retainGroupingSide(editing.text, editing.selectionEnd, source.groupSeparator, mapped.text, mapped.selectionEnd, display.groupSeparator);
+  return new SxxwNumberFormatResult(canonical, new SxxwTextEdit(mapped.text, start, end), startCount, endCount);
 }
 
 /** A single native delete can cross a presentation delimiter without changing the text. */

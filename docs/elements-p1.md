@@ -58,9 +58,9 @@
 
 | 能力 | 实际参考或明确新增配方 |
 | --- | --- |
-| MixedCheckbox | 沿原 compact checkbox：16 视觉、暗/亮圆角4/2、边1.2、横线1.6；选中240ms/取消220ms、延迟80+绘入160/擦除120、缩放峰1.18/.88。复用当前Checkbox色角色与运动系统，触控热区独立 |
+| MixedCheckbox | 沿原compact checkbox：16视觉、暗/亮圆角4/2、边1.2；mark源码stroke1.6经14/16缩放后实际1.4；选中240ms/取消220ms、延迟80+绘入160/擦除120、缩放峰1.18/.88。复用当前Checkbox角色与运动系统，触控热区独立 |
 | Slider | 轨道2、thumb14/边2、spot8，标签12/400；主体40/含标签46；拖动直接跟随，非拖动160ms cubic(.4,0,.2,1)，状态120ms、pressed1.2/hover1.15、disabled .5；颜色采用参考border/content/container角色 |
-| Date面板 | 入160ms easeOut、出120ms easeIn，opacity/y−4→0/scale .96→1；触发器32/h10/字13、圆角4，状态120ms；面板268、gap6、padding10，日格≥30/星期≥24，标题13/500、星期11/日期12，暗/亮圆角8/6；消费既有datePicker角色 |
+| Date面板 | 入160ms easeOut、出120ms easeIn，opacity/y−4→0/scale .96→1；触发器32/h10/字13、暗r8/亮r4、尾calendar14/gap6，状态120ms；面板268、gap6、padding10，header22、日格≥30/星期≥24，标题13/500、星期11/日期12，面板暗/亮圆角8/6；消费既有datePicker角色 |
 | Popup/Tooltip | maxWidth280、padding12、viewportMargin12、gap4、arrow7，menu圆角、menuFill/container.low、bodySmall/content.primary。参考直接show/hide，没有独立入退场；自然测量与触屏热区适配分别验收 |
 | Input组合 | Pair 240+8+96；局部action图16、视觉24×28、颜色120ms fastOutSlowIn；分隔线1×12/两侧8。数字分组本身不添加动画 |
 | 新Radio | 沿既有选择控件颜色/字形与移动热区，圆环/选中点状态120ms easeOut；不是参考独立Radio复用 |
@@ -68,6 +68,8 @@
 | 新Count/Dot | brand/contentInverse等既有角色，count随字形自然增长、dot为紧凑圆点；无装饰性入退场。最小几何与可访问文字缩放另按平台检查 |
 
 所有新目标从当前呈现态续接；动态减少动画、后台/停用/卸载要停止资源。P0 的已交付接口和语义继续有效，不把 UIKit/ArkUI 平台系统默认动画冒称参考配方已对齐。
+
+Swift与鸿蒙的同状态配方、示例结构与本轮实际覆盖另见[对比对齐记录](elements-p1-alignment.md)。新增Radio/Progress/Count使用明确的共同配方，不冒称参考已有同名实现。
 
 ## 验证要求
 

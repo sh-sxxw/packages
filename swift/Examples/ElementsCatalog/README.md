@@ -76,10 +76,14 @@ SwiftUI 桥接以 UIKit `systemLayoutSizeFitting` 处理提议宽度和自然高
 
 Slider 可拖动、程序更新或关闭“允许宿主更新”观察回弹。数字串可切换分隔符、填入精确示例；输入对在窄宽度整项换行。日期同时提供 inline 与组件面板，12月10日默认禁用，点击只改草稿，确认/取消各有入口。Popup 可编辑中文，退出重开保留原 content 对象；Count/Dot 独立示例允许0和超过上限。系统/亮/暗与减弱动画由宿主显式控制，不改变 theme 模块。
 
-手绘Slider、Progress、Count/Dot提供SDK自然尺寸入口，SwiftUI预览保持真实非零绘制区域；最后定向刷新四页的两宿主明暗16场景，覆盖这三类与输入对。
+Swift/鸿蒙对比页使用相同初值：Mixed 为 mixed、Slider 为3、Number 为1234.50、Pair为空、日期为12月3日/区间3…5日、Progress为25%、Count为120（99+）。“允许宿主更新 / 减弱动画 / 启用控件”仅控制相应演示，程序按钮仍可操作。Mixed、Slider、日期/区间与进度提供“播放对应动画 / 快速反向 / 中途减弱动画”，离开页面会取消延迟动作。日期内联与弹出场景分卡，线形/圆形进度同时切换不定模式，零值和Dot显隐独立控制。
+
+2026-12-04 对齐最终源SDK68/68、P1 Apphost21/21及两个elements的iOS13目标编译通过。完整44场景来自rev6，最终SF图标修复后只重跑Number/Date/Range两宿主明暗12页与日期展开/确认；普通App另行构建并检查稳定画面，两种App SHA分列。精确适用范围见 [P1验收记录](../../P1_VALIDATION.md)。
+
+手绘Slider、Progress、Count/Dot提供SDK自然尺寸入口，SwiftUI预览保持真实非零绘制区域；此前leaf自然尺寸修复批次曾定向刷新这三类与输入对的两宿主明暗16场景，该历史批次见[P1验收记录](../../P1_VALIDATION.md)。
 
 P1最初图库使用 iPhone17Pro / iOS26.2、QA `812D46F1-C136-429E-A320-D032E8A56E4C`；最终审查修复使用iOS27、QA `222CF29D-EC5A-4260-8618-33704F50FFC2`。SDK与示例仍声明iOS13 / iOS15。模型/行为、Apphost、原生交互与截图分层记录，历史P0图库不作为P1证据。
 
-最终合并源SDK67/67、定向P1 Apphost7/7、日期原生1/1与iOS13目标编译通过。7项包含受影响旧5项和新增2项，原有其它5项未在最终源重跑。当前实际测试App、源SHA、日期4图和输入法限制见 [P1验收记录](../../P1_VALIDATION.md)。
+前轮合并源SDK67/67、定向P1 Apphost7/7、日期原生1/1与iOS13目标编译通过。7项包含受影响旧5项和新增2项，原有其它5项未在该轮最终源重跑。该轮实际测试App、源SHA、日期4图和输入法限制见 [P1验收记录](../../P1_VALIDATION.md)；这些历史结果不代表本轮对齐源码已通过。
 
 P1 SwiftUI预览卡片caption使用整行backgroundPage与1pt borderPrimary分隔，和UIKit/P0保持同一分区规则。该项历史chrome批次的普通App构建和Slider明暗两图单列；leaf批次64/10/16保护当时的自然尺寸和绘制，不将其称为最终合并源全部重跑。

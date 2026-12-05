@@ -170,6 +170,8 @@ export struct SxxwIconButton {
   @Prop @Watch('updateVisuals') foreground: string | undefined = undefined;
   /** A host that already interpolates this color can bypass the second tween. */
   @Prop @Watch('snapVisuals') animateForeground: boolean = true;
+  /** Optional state-color/radius duration; generic IconButton keeps its original 200ms. */
+  @Prop transitionDuration: number = 200;
   @Prop icon: SxxwElementIconKind = SxxwElementIconKind.Glyph;
   @Prop @Watch('validateLabel') label: string = '';
   @Prop tooltip: string = '';
@@ -211,12 +213,12 @@ export struct SxxwIconButton {
     else if (next !== this.targetForeground) {
       const from: SxxwMotionColor = new SxxwMotionColor(this.presentedForeground);
       const to: SxxwMotionColor = new SxxwMotionColor(next); this.targetForeground = next;
-      this.colorMotion.run(200, (p: number): void => { this.presentedForeground = p >= 1 ? next : from.towards(to, p); });
+      this.colorMotion.run(this.transitionDuration, (p: number): void => { this.presentedForeground = p >= 1 ? next : from.towards(to, p); });
     }
     const radius: number = this.theme.scalar('radius.iconButton');
     if (radius !== this.targetRadius) {
       const from: number = this.presentedRadius; this.targetRadius = radius;
-      this.shapeMotion.run(200, (p: number): void => { this.presentedRadius = motionLerp(from, radius, p); });
+      this.shapeMotion.run(this.transitionDuration, (p: number): void => { this.presentedRadius = motionLerp(from, radius, p); });
     }
   }
   build() {

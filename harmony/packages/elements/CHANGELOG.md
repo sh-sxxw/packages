@@ -2,6 +2,12 @@
 
 ## 0.1.0 — 未发布
 
+- Calendar跨modifier复用稳定WrappedBuilder，保持内部Text身份；动画策略独立观察，等值constraints/weekLabels复制不反写Draft，真实内容变化仍更新。最终Date/Range六组真实动效通过，其中两组reduce保留原80ms早帧断言。透明外层使用静态opacity，内部120ms颜色是两端共同增强。
+
+- 对齐Swift与参考P1的Radio/三态紧凑布局与焦点、Slider标签/停止点/暗色halo、Date触发器与无间距日历、Progress24/2.4及不定配方、Count12与Dot8；不改Slider网格算法与数字格式化。
+- Date/Range增加默认关闭的 `inline` 展示模式，复用同一生产Panel/Draft；Number增加默认空的尾部局部动作并复用现有输入路径。Popup默认Above且无额外阴影，高度由可用视口约束，保留显式方向/最大高度、键盘避让和结果清理。
+- P1 catalog统一初值、中文标题/说明、控件顺序、分卡、卡外程序动作和反馈，保留草稿换肤/收约束/立即重开等扩展操作。保留内联草稿与生产hook四项轻量用例，新增两项参数等值复制、真实改变与清空回归，当前52/52；本轮构建、图库与原生结果按来源分账，见平台P1验收记录。
+
 - 修复分组数字的原生退格：首次跨展示分隔符，第二次删除数字且只回调一次；组合态保留。修复Slider端点、短尾段和密集网格的相邻刻度；不可用Popover结算程序打开请求。最终模型46项及API26三个原生定向场景通过，历史图库/动效按各自源码单列。
 - 新增P1通用控件：RadioGroup、三态Checkbox、单值Slider、纯日期/区间、锚定Popover/Tooltip、线形/确定Progress、Count/Dot Badge和数字串/输入对/局部动作，保持P0接口与API12声明。
 - 复用现有theme角色；日期268面板160/120ms、三态真实裁短勾线和横线、Slider/Progress160ms，普通Popup/Tooltip直接显隐，不套用Menu动画。

@@ -3,6 +3,23 @@ import XCTest
 @testable import SXXWElementsUIKit
 
 final class P1ControlTests: XCTestCase {
+    @MainActor func testNumberActionImageChangesOnlyTheExistingActionAndKeepsEditor() throws {
+        let number = SXXWNumberInput(text: "1234.50",theme: SXXWUIKitTheme()),editor = number.input.textField,button = number.actionButton
+        var calls = 0; number.onAction = { calls += 1 }; number.actionTitle = "Fill example"
+        let textHugging = button.contentHuggingPriority(for: .horizontal),textCompression = button.contentCompressionResistancePriority(for: .horizontal)
+        number.frame = CGRect(x: 0,y: 0,width: 320,height: 60); number.layoutIfNeeded()
+        number.actionImage = UIImage(systemName: "ellipsis"); number.layoutIfNeeded(); button.layoutIfNeeded()
+        XCTAssertTrue(number.input.textField === editor); XCTAssertTrue(number.actionButton === button)
+        XCTAssertTrue(button.titleLabel.isHidden); XCTAssertEqual(button.accessibilityLabel,"Fill example")
+        XCTAssertLessThan(button.visualFrame.width,button.bounds.width); XCTAssertGreaterThanOrEqual(button.bounds.width,44)
+        button.activate(); XCTAssertEqual(calls,1); XCTAssertEqual(number.text,"1234.50")
+        number.actionTitle = "  "; XCTAssertEqual(button.accessibilityLabel,"Input action"); XCTAssertTrue(number.input.textField === editor); number.actionTitle = "Fill example"
+        number.actionImage = nil; number.layoutIfNeeded()
+        XCTAssertEqual(button.contentHuggingPriority(for: .horizontal),textHugging); XCTAssertEqual(button.contentCompressionResistancePriority(for: .horizontal),textCompression)
+        XCTAssertFalse(button.titleLabel.isHidden); XCTAssertEqual(button.title,"Fill example"); XCTAssertTrue(number.input.textField === editor)
+        number.isEnabled = false; button.activate(); XCTAssertEqual(calls,1)
+    }
+
     @MainActor func testManualP1LeavesKeepNaturalSizeThroughUIKitFitting() throws {
         let theme = SXXWUIKitTheme(),slider = try SXXWSlider(value: 3,configuration: .init(minimum: 0,maximum: 10,step: 3),accessibleName: "Slider",theme: theme)
         slider.labels = ["0","2.5","5","7.5","10"]
@@ -81,6 +98,83 @@ final class P1ControlTests: XCTestCase {
         try slider.setValue(9); XCTAssertEqual(events,["start:3.0"]); slider.setConfiguration(try .init(minimum: 0,maximum: 20)); XCTAssertEqual(events,["start:3.0"])
     }
 
+    @MainActor func testSliderThumbReleaseSamplesBothEndpointsAfterLastMove() throws {
+        let configuration = try SXXWSliderConfiguration(minimum: 0,maximum: 10,step: 3)
+        for (initial, interim, endpoint) in [(3.0,6.0,10.0), (6.0,3.0,0.0)] {
+            let slider = try SXXWSlider(value: initial,configuration: configuration,accessibleName: "Slider",theme: SXXWUIKitTheme())
+            slider.frame = CGRect(x: 0,y: 0,width: 300,height: 46)
+            func point(_ value: Double) -> CGPoint { CGPoint(x: 5+290*configuration.fraction(value),y: 20) }
+            var events: [String] = []
+            slider.onStart = { events.append("start:\($0)") }
+            slider.onValueChanged = { events.append("change:\($0)") }
+            slider.onEnd = { events.append("end:\($0)") }
+            slider.onCancel = { events.append("cancel:\($0)") }
+
+            XCTAssertTrue(slider.beginUserInteraction(at: point(initial)))
+            slider.continueUserInteraction(at: point(interim))
+            slider.endUserInteraction(at: point(endpoint))
+
+            XCTAssertEqual(events,["start:\(initial)","change:\(interim)","change:\(endpoint)","end:\(endpoint)"])
+            XCTAssertEqual(slider.value,initial)
+            XCTAssertFalse(slider.isUserTracking)
+        }
+    }
+
+    @MainActor func testSliderStationaryThumbAndMissingReleaseKeepLastRequest() throws {
+        let configuration = try SXXWSliderConfiguration(minimum: 0,maximum: 10)
+        let slider = try SXXWSlider(value: 3,configuration: configuration,accessibleName: "Slider",theme: SXXWUIKitTheme())
+        slider.frame = CGRect(x: 0,y: 0,width: 300,height: 46)
+        var events: [String] = []
+        slider.onValueChanged = { events.append("change:\($0)") }
+        slider.onEnd = { events.append("end:\($0)") }
+        let insideThumb = CGPoint(x: 104,y: 20)
+        XCTAssertTrue(slider.beginUserInteraction(at: insideThumb))
+        slider.endUserInteraction(at: insideThumb)
+        XCTAssertEqual(events,["end:3.0"])
+
+        events.removeAll()
+        XCTAssertTrue(slider.beginUserInteraction(at: CGPoint(x: 92,y: 20)))
+        slider.continueUserInteraction(at: CGPoint(x: 150,y: 20))
+        slider.endTracking(nil,with: nil)
+        XCTAssertEqual(events,["change:5.0","end:5.0"])
+    }
+
+    @MainActor func testSliderThumbReleaseUsesCurrentTrackWidth() throws {
+        let slider = try SXXWSlider(value: 3,configuration: .init(minimum: 0,maximum: 10,step: 3),accessibleName: "Slider",theme: SXXWUIKitTheme())
+        slider.frame = CGRect(x: 0,y: 0,width: 300,height: 46)
+        var changes: [Double] = [], ends: [Double] = []
+        slider.onValueChanged = { changes.append($0) }
+        slider.onEnd = { ends.append($0) }
+        let release = CGPoint(x: 179,y: 20)
+        XCTAssertTrue(slider.beginUserInteraction(at: CGPoint(x: 92,y: 20)))
+        slider.continueUserInteraction(at: release)
+        slider.frame.size.width = 184
+        slider.endUserInteraction(at: release)
+        XCTAssertEqual(changes,[6,10])
+        XCTAssertEqual(ends,[10])
+    }
+
+    @MainActor func testSliderThumbReleaseCannotBeInterruptedByNestedAccessibilityStep() throws {
+        let slider = try SXXWSlider(value: 3,configuration: .init(minimum: 0,maximum: 10,step: 3),accessibleName: "Slider",theme: SXXWUIKitTheme())
+        slider.frame = CGRect(x: 0,y: 0,width: 300,height: 46)
+        var events: [String] = []
+        slider.onStart = { events.append("start:\($0)") }
+        slider.onValueChanged = { [weak slider] value in
+            events.append("change:\(value)")
+            if value == 10 { slider?.accessibilityIncrement() }
+        }
+        slider.onEnd = { events.append("end:\($0)") }
+        XCTAssertTrue(slider.beginUserInteraction(at: CGPoint(x: 92,y: 20)))
+        slider.continueUserInteraction(at: CGPoint(x: 179,y: 20))
+        slider.endUserInteraction(at: CGPoint(x: 295,y: 20))
+        XCTAssertEqual(events,["start:3.0","change:6.0","change:10.0","end:10.0"])
+        XCTAssertFalse(slider.isUserTracking)
+
+        events.removeAll()
+        slider.accessibilityIncrement()
+        XCTAssertEqual(events,["start:3.0","change:6.0","end:6.0"])
+    }
+
     @MainActor func testProgressClampingAndCountModesDoNotOwnBusinessState() throws {
         let theme = SXXWUIKitTheme(),progress = try SXXWValueProgress(value: 2,accessibleName: "Progress",theme: theme)
         XCTAssertEqual(progress.value,1); XCTAssertEqual(progress.accessibilityValue,"100%")
@@ -107,6 +201,30 @@ final class P1ControlTests: XCTestCase {
         XCTAssertEqual(backwards.baseOffset,6); XCTAssertEqual(backwards.extentOffset,1)
         field.text = "12345,60"; number.editingChanged(); XCTAssertEqual(number.text,"12345.60"); XCTAssertEqual(number.input.text,"12.345,60"); XCTAssertEqual(events,["12345.60"])
         number.isReadOnly = true; number.editingChanged(); XCTAssertEqual(events,["12345.60"])
+    }
+
+    @MainActor func testNumberLocaleUpdatePreservesBothSidesOfGroupingSeparator() throws {
+        let number = SXXWNumberInput(text: "1234.50",theme: SXXWUIKitTheme())
+        let field = number.input.textField
+        var events: [String] = []
+        number.onTextChanged = { events.append($0) }
+        for range in [NSRange(location: 1,length: 0), NSRange(location: 2,length: 0), NSRange(location: 1,length: 1)] {
+            let start = try XCTUnwrap(field.position(from: field.beginningOfDocument,offset: range.location))
+            let end = try XCTUnwrap(field.position(from: field.beginningOfDocument,offset: NSMaxRange(range)))
+            field.selectedTextRange = try XCTUnwrap(field.textRange(from: start,to: end))
+            number.numberFormat = .init(groupSeparator: ".",decimalSeparator: ",")
+            XCTAssertEqual(field.text,"1.234,50")
+            XCTAssertEqual(number.input.selectedOffsets,range)
+            number.numberFormat = .init()
+            XCTAssertEqual(field.text,"1,234.50")
+            XCTAssertEqual(number.input.selectedOffsets,range)
+        }
+        XCTAssertTrue(number.setText("2234.50"))
+        XCTAssertEqual(field.text,"2,234.50")
+        XCTAssertEqual(number.input.selectedOffsets,NSRange(location: 1,length: 1))
+        XCTAssertTrue(number.input.textField === field)
+        XCTAssertEqual(number.text,"2234.50")
+        XCTAssertTrue(events.isEmpty)
     }
 
     @MainActor func testDateDraftObserverReportsOnlyChangesAndSameDayRangeCompletes() throws {

@@ -2,6 +2,8 @@
 
 记录日期为 2026-12-03。三端已实现十组 P1 能力及交互示例，Swift 提供 UIKit 与 SwiftUI 两种接入。最终源码的定向验收和 Flutter 普通示例巡检均通过。范围与配方见 [P1 契约](elements-p1.md)，历史结果见 [P0 验证](elements-validation.md)。
 
+本页统计对应下表平台提交。2026-12-04开始的Swift/鸿蒙视觉与示例对齐另见[对齐记录](elements-p1-alignment.md)；本页旧统计不能替代该轮改动后的新源码验证。
+
 基线为 `00f67a7`，只读参考为 `a_packages@3c256f1dc2d470e3b9d7fe788f2d295528708e25`。既有 theme/token 源码保持不变；Swift SDK iOS13/tools5.9/Swift5、example iOS15，Flutter >=3.41/Dart >=3.11，Harmony API12 声明均未提高。交易、Toast/a_toast、route 与主题专项检查不纳入。
 
 ## 平台提交

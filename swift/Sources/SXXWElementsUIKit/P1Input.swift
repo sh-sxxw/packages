@@ -90,7 +90,11 @@ public final class SXXWNumberInput: SXXWElementView {
     private var lastFormattedSelection: NSRange?
     public var isEnabled = true { didSet { updateInteraction() } }
     public var isReadOnly = false { didSet { updateInteraction() } }
-    public var actionTitle: String? { didSet { actionButton.title = actionTitle ?? ""; actionButton.isHidden = actionTitle?.isEmpty != false } }
+    public var actionTitle: String? { didSet { updateAction() } }
+    /// Optional icon style; the title remains the readable action name.
+    public var actionImage: UIImage? { didSet { updateAction() } }
+    private let actionSeparator = UIView(),actionSeparatorLine = UIView()
+    private var textActionHugging = UILayoutPriority.defaultLow,textActionCompression = UILayoutPriority.defaultHigh
     public var onTextChanged: ((String) -> Void)?
     public var onAction: (() -> Void)?
     public var onSubmit: ((String) -> Void)?
@@ -104,8 +108,13 @@ public final class SXXWNumberInput: SXXWElementView {
         super.init(theme: theme); pin(input,in: self)
         input.textField.keyboardType = .numbersAndPunctuation
         actionButton.isHidden = true; actionButton.visualHeightOverride = 28; actionButton.horizontalPaddingOverride = 0
+        textActionHugging = actionButton.contentHuggingPriority(for: .horizontal); textActionCompression = actionButton.contentCompressionResistancePriority(for: .horizontal)
         actionButton.styleTransitionDuration = 0.12; actionButton.styleTransitionCurve = .standard
-        actionButton.recipe = { t,b in b.visualBackgroundColor = .clear; b.visualBorderWidth = 0; b.setContentForeground(t.componentColor(.inputValue)); b.titleLabel.font = sxxwP1Font(t,.bodySmall,size: 13) }
+        actionButton.recipe = { t,b in b.visualBackgroundColor = .clear; b.visualBorderWidth = 0; b.setContentForeground(t.componentColor(.inputValue)); b.titleLabel.font = sxxwP1Font(t,.bodySmall,size: 13); b.setIconGeometry(size: 16,spacing: 0) }
+        actionSeparator.addSubview(actionSeparatorLine); actionSeparatorLine.translatesAutoresizingMaskIntoConstraints = false
+        let separatorWidth = actionSeparator.widthAnchor.constraint(equalToConstant: 17); separatorWidth.priority = .defaultHigh
+        NSLayoutConstraint.activate([separatorWidth,actionSeparatorLine.centerXAnchor.constraint(equalTo: actionSeparator.centerXAnchor),actionSeparatorLine.centerYAnchor.constraint(equalTo: actionSeparator.centerYAnchor),actionSeparatorLine.widthAnchor.constraint(equalToConstant: 1),actionSeparatorLine.heightAnchor.constraint(equalToConstant: 12)])
+        actionSeparator.isHidden = true; input.trailingView.addArrangedSubview(actionSeparator)
         input.trailingView.addArrangedSubview(actionButton)
         actionButton.onPress = { [weak self] in guard let self, self.isEnabled && !self.isReadOnly else { return }; self.onAction?() }
         editor.onSelectionChanged = { [weak self] in self?.recordSelection() }
@@ -114,6 +123,18 @@ public final class SXXWNumberInput: SXXWElementView {
         refreshTheme()
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init") }
+    private func updateAction() {
+        let hasImage = actionImage != nil
+        let readableTitle = actionTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
+        actionButton.image = actionImage?.withAlignmentRectInsets(.zero); actionButton.title = hasImage && (readableTitle?.isEmpty ?? true) ? "Input action" : actionTitle ?? ""
+        actionButton.titleLabel.isHidden = hasImage
+        actionButton.isHidden = !hasImage && actionTitle?.isEmpty != false
+        actionButton.visualWidthOverride = hasImage ? 24 : nil
+        actionButton.setContentHuggingPriority(hasImage ? .required : textActionHugging,for: .horizontal)
+        actionButton.setContentCompressionResistancePriority(hasImage ? .required : textActionCompression,for: .horizontal)
+        actionSeparator.isHidden = !hasImage
+        actionButton.setNeedsLayout(); invalidateIntrinsicContentSize()
+    }
     @discardableResult public func setText(_ canonical: String) -> Bool {
         precondition(SXXWInputNumberFormat.isCanonical(canonical))
         guard input.textField.markedTextRange == nil else { return false }
@@ -128,18 +149,31 @@ public final class SXXWNumberInput: SXXWElementView {
             recordSelection()
             return
         }
-        let oldDisplay = input.text as NSString,selection = input.selectedOffsets
+        let oldDisplay = input.text as NSString, newDisplay = display as NSString
         // selectionAffinity is optional UITextInput protocol API; UITextField
         // on the supported runtime does not necessarily implement its selectors.
         let supportsAffinity = input.textField.responds(to: NSSelectorFromString("selectionAffinity")) && input.textField.responds(to: NSSelectorFromString("setSelectionAffinity:"))
         let affinity: UITextStorageDirection? = supportsAffinity ? input.textField.selectionAffinity : nil
-        func oldOffset(_ offset: Int) -> Int { appliedFormat.canonicalize(oldDisplay.substring(to: min(max(0,offset),oldDisplay.length))).utf16.count }
-        let begin = selection.map { oldOffset($0.location) },end = selection.map { oldOffset(min($0.location,oldDisplay.length)+min($0.length,max(0,oldDisplay.length-min($0.location,oldDisplay.length)))) }
-        text = canonical; _ = input.setText(display)
-        if let begin,let end {
-            let from = numberFormat.displayOffset(in: display,canonicalOffset: begin),to = numberFormat.displayOffset(in: display,canonicalOffset: end)
-            restoreSelection(NSRange(location: from,length: max(0,to-from)))
+        func remap(_ oldOffset: Int) -> Int {
+            let canonicalOffset = appliedFormat.canonicalize(oldDisplay.substring(to: oldOffset)).utf16.count
+            let mapped = numberFormat.displayOffset(in: display,canonicalOffset: canonicalOffset)
+            // Both sides of a grouping separator share the same canonical offset.
+            if oldOffset < oldDisplay.length,
+               oldDisplay.character(at: oldOffset) == appliedFormat.groupSeparator.utf16.first,
+               mapped > 0,
+               newDisplay.character(at: mapped-1) == numberFormat.groupSeparator.utf16.first {
+                return mapped-1
+            }
+            return mapped
         }
+        let selection = input.selectedOffsets.map { range in
+            let start = min(max(0,range.location),oldDisplay.length)
+            let end = start+min(max(0,range.length),oldDisplay.length-start)
+            let from = remap(start), to = remap(end)
+            return NSRange(location: from,length: max(0,to-from))
+        }
+        text = canonical; _ = input.setText(display)
+        if let selection { restoreSelection(selection) }
         if let affinity { input.textField.selectionAffinity = affinity }
         appliedFormat = numberFormat
         formattedDisplay = display
@@ -183,7 +217,7 @@ public final class SXXWNumberInput: SXXWElementView {
         if let begin = field.position(from: field.beginningOfDocument,offset: min(count,range.location)),let end = field.position(from: field.beginningOfDocument,offset: min(count,range.location+range.length)) { field.selectedTextRange = field.textRange(from: begin,to: end) }
     }
     private func updateInteraction() { input.isEnabled = isEnabled; input.isReadOnly = isReadOnly; actionButton.isEnabled = isEnabled && !isReadOnly }
-    public override func applyTheme(_ t: SXXWResolvedTheme) { input.setTheme(theme); actionButton.setTheme(theme); input.prefersReducedMotion = prefersReducedMotion; invalidateIntrinsicContentSize() }
+    public override func applyTheme(_ t: SXXWResolvedTheme) { input.setTheme(theme); actionButton.setTheme(theme); actionSeparatorLine.backgroundColor = t.color(.borderPrimary); input.prefersReducedMotion = prefersReducedMotion; invalidateIntrinsicContentSize() }
     public override var intrinsicContentSize: CGSize { input.intrinsicContentSize }
 }
 

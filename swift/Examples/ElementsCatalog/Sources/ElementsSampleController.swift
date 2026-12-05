@@ -3,7 +3,7 @@ import SXXWElementsUIKit
 
 @MainActor
 final class CatalogLabel: SXXWElementView {
-    enum Style: Equatable { case title, section, body, caption }
+    enum Style: Equatable { case title, section, body, caption, detail, state, small }
     let label = UILabel()
     private let style: Style
     var text: String {
@@ -31,9 +31,10 @@ final class CatalogLabel: SXXWElementView {
         case .title: label.font = t.font(.headlineSmall)
         case .section: label.font = t.font(.titleMedium)
         case .body: label.font = t.font(.bodyMedium)
-        case .caption: label.font = t.font(.bodySmall)
+        case .caption, .small: label.font = t.font(.bodySmall)
+        case .detail, .state: label.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: t.font(.bodySmall).withSize(13))
         }
-        label.textColor = t.color(style == .caption ? .contentSecondary : .contentPrimary)
+        label.textColor = t.color(style == .caption || style == .detail ? .contentSecondary : .contentPrimary)
     }
     override var intrinsicContentSize: CGSize { label.intrinsicContentSize }
 }

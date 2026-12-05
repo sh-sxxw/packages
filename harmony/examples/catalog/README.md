@@ -56,6 +56,10 @@ P1页使用本页`@State previewTheme`订阅其已有的`SxxwThemeController`，
 
 独立P1目录提供Radio、三态Checkbox、Slider、单日日期、日期区间、Popover、Tooltip、Progress、Count/Dot、Input组合十组。所有组保留明暗切换、禁用、减少动画和宿主接受请求开关。日期页可先点“下一次草稿时换肤”，再实际选择一天：只发草稿预览，面板和未提交选择随主题更新；确认后才修改已提交值。“确认后立即重开一次”检查局部session关闭通知中的重入，不把旧轮结果交给新草稿。输入页可切窄宽度，观察两项保持原文本和原生编辑节点，按240/96首选宽度换行。
 
+2026-12-04 对齐版按“允许宿主更新 / 减弱动画 / 启用控件”排列页内控制，程序动作位于卡片外并在预览禁用时仍可用。共同初值为Mixed混合态、Slider3/0…10步长3、日期12月3日/区间3至5日、25%进度、count120/99+、number1234.50和空输入对；日期约束11月1日至次年2月28日，12月10日禁用。日期和区间各有trigger与inline两卡，inline仍使用生产Panel/Draft；Number尾部三点“填入示例”填9876543.2100，输入对在同页另一卡，原草稿换肤/收约束/重开与独立动作放在扩展操作。三项动画按钮以28高视觉、8间距的自适应换行放在对应目标卡紧邻上方；动画首次从Mixed→Unchecked，保留真实擦除与快速反向检查；圆环需要独立帧检查，线形样本不能证明圆环周期。
+
+对齐图库先从新启动的 App 拍共同初值。返回目录保留手动状态。对齐批次的 52 项 Node、HAR/HAP 与原生分组见 [P1 验收记录](../../P1_VALIDATION.md)。26 个目标场景分为沿用的 18 个场景和最终对齐包的 Date/Range 8 个场景，后者包含 6 个唯一 PNG。
+
 首次启动可直接指定P1入口（仅作用于这个example Ability）：
 
 ```sh
@@ -66,9 +70,9 @@ python3 tests/run-native-p1.py --hdc "$HDC" --target "$TARGET" \
   --artifacts /tmp/sxxw-elements-p1-new
 ```
 
-从`harmony/`目录执行测试；`--checks`可选实际受影响分组，要求全新产物目录。Date/Range帧先用API12的`UIContext.getFilteredInspectorTree(['id'])`解析当前窗口真实Popup之Scroll ID，再用`getFrameNodeByUniqueId`只采该面板的geometry/opacity/paint；不会把页面根下其它节点变化当作Popup动效。Inspector结构只用于定位，不将整树写入帧记录。模型、HAR/HAP、真实原生交互/呈现帧分别验收，当前状态见 [P1 验收记录](../../P1_VALIDATION.md)。截图或Node中组合区间测试不等于已验证真实中文拼音预编辑、实体键盘或读屏。
+从`harmony/`目录执行测试；`--checks`可选实际受影响分组，要求全新产物目录。大跨度离散 Slider、同号极值 Slider 和数字分隔符选区分别使用 `--checks slider-wide-discrete`、`--checks slider-same-sign`、`--checks input-selection`。Date/Range帧先用API12的`UIContext.getFilteredInspectorTree(['id'])`解析当前窗口真实Popup之Scroll ID，再用`getFrameNodeByUniqueId`只采该面板的geometry/opacity/paint；不会把页面根下其它节点变化当作Popup动效。Inspector结构只用于定位，不将整树写入帧记录。模型、HAR/HAP、真实原生交互/呈现帧分别验收，当前状态见 [P1 验收记录](../../P1_VALIDATION.md)。截图或Node中组合区间测试不等于已验证真实中文拼音预编辑、实体键盘或读屏。
 
-2026-12-03 P1按CLI26 / API26 ARM64 phone模拟器分层验收。最终合并源模型46/46（Node，非ArkUI）、HAR/HAP构建通过；最终HAP `595aaa56…11177` 的三项原生检查保护分组符两次实际退格（同编辑器、规范1345.60、一次事件）、Slider精确端点和禁用Popover结算/启用重开/Back。当前84项构建/测试源与冻结构建副本逐字节一致。最终产物位于鸿蒙 P1 验收记录列出的冻结目录，工作区build目录仍是旧产物。
+2026-12-03历史：P1按CLI26 / API26 ARM64 phone分层验收。模型46/46（Node，非ArkUI）、HAR/HAP构建通过；HAP `595aaa56…11177` 的三项原生检查保护实际分组退格、Slider精确端点和禁用Popover结算/重开/Back。当时84项构建/测试源与冻结副本匹配；这是历史产物范围。2026-12-04的93项生产输入、最终测试层和新HAP见P1验收记录。
 
 此前40项模型、Radio/三态/Slider、日期草稿/确认/取消/关闭重入、数字输入/换肤/分隔符、局部动作、Progress/Badge及键盘避让Popup/Tooltip各有对应批次。五类控件15条normal/reverse/reduce动效采用9+5+1分批实际目标帧，20张十页明暗PNG已逐张查看中文和布局。它们绑定各自历史HAP，未在最终595aaa批次全部重跑。Date/Radio已绑定标准easeOut；旧采样空档失败保留，收尾Date/reduce要求80ms内两次真实帧达到终态并保持稳定。
 
