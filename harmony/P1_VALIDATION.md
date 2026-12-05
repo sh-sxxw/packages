@@ -1,5 +1,13 @@
 # 鸿蒙 elements P1 验收
 
+## 分组符单字符选区删除
+
+删除只包含一个分组符的选区时，光标按删除方向折叠到分组符相应一侧，展示文本和规范值保持。选区包含数字时由原生编辑器删除相应内容。新增一项模型回归覆盖正向与反向选区、前删与退格、小数点和组合态，该用例在远端基线复现失败。修复后 Elements 60/60、Theme 16/16 通过，HAR 与 catalog HAP 构建成功。
+
+本机证据目录为 `/tmp/sxxw-harmony-standalone.rLDzDPZb/linear-final/`。`source-inputs.json` 固定 93 项输入，清单 SHA-256 为 `3ad9cc08a3bbb861fee9c0208067cf2acd4b923323dbdd268ab208169f5eb031`。HAR SHA-256 为 `09233711b33ed8be84c4212270ff87d6148ec35bcec1994e23bf74c1258b15c5`，HAP SHA-256 为 `23cebb13514e57b56e350eb5f14c8e0835571317d0d38dfb50eb99c6a96ccf2d`。
+
+API 26 模拟器的数字选区和连续退格各通过一项。选区用例验证切换格式后保留同一编辑器与焦点，首次前删保持分组显示和回调计数，下一次前删删除数字并增加一次回调。两项使用同一 HAP。合跑的退格用例继承切换后的格式，初值准备失败，改为全新启动单独复验后通过。见 `native-number/summary.json` 中的选区通过记录和 `native-backspace-fresh/summary.json`。
+
 ## 2026-12-05 Slider 同号极值刻度
 
 极值离散网格计算保留乘积和加法各自的舍入残差，最后将刻度舍入至 binary64。仅在分解乘积时按 2 的整数次幂缩放，极小的起点仍能决定中点的舍入方向。 [奇数舍入算法论文](https://guillaume.melquiond.fr/doc/08-tc.pdf)
@@ -40,9 +48,9 @@ Slider 原生 3/3。离散 `[-1e16, 1]`、步长 `3` 由实拖到上限，随后
 
 本机证据根为 `/tmp/sxxw-p1-align-harmony-native-20261204-r1/`。
 
-- `source-r30.json` 与 `frozen-inputs-r30/` 固定 93 项构建、配置及测试输入。当前生产 SDK/example/Probe 与该版本逐字节一致。
+- `source-r30.json` 与 `frozen-inputs-r30/` 固定对齐批次的 93 项构建、配置及测试输入。当时的生产 SDK/example/Probe 与该版本逐字节一致。
 - `source-r32-final-tests.json` 固定最终测试层；相对生产快照仅 `elements-p1-models.test.mjs` 增加清空边界断言，以及 `run-native-p1.py` 修正有界小步定位。生产冻结记录未被覆盖。
-- 最终 P1 runner SHA-256 为 `94650a2bea8aa227a154d87075fb75016dad739532b2c6607b457cfdf5d4e13b`；总索引还逐项核对复用批次所消费的 SDK 文件，以及未变的 example 预览方法和初值。
+- 对齐批次 P1 runner 的 SHA-256 为 `94650a2bea8aa227a154d87075fb75016dad739532b2c6607b457cfdf5d4e13b`。该批总索引还逐项核对复用批次所消费的 SDK 文件、example 预览方法和初值。
 - HAR SHA-256：`d7a874b11431edd10705408f4caa640aa80dee5f3fa4416163ef181e8733b380`。
 - HAP SHA-256：`14940a23a3a6df1d5b22ebfdb4629e640a32def8af76b814b941540b6826f3b1`。
 - `elements-r30.har`、`catalog-r30.hap` 是实际冻结产物；构建日志为 `elements-har-r30.log`、`catalog-hap-r30.log`，清单为 `build-products-r30.json`。

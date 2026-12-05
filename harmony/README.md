@@ -61,7 +61,7 @@ dispose 后停止通知、拒绝修改并忽略迟到恢复；释放前已经接
 - `node scripts/build-native.mjs har`：检查 SDK/Hvigor/OHPM，准备依赖后构建真实 HAR。
 - `node scripts/build-native.mjs catalog`：构建依赖 HAR 的原生 catalog HAP。
 - `node scripts/build-native.mjs glass-preview`：仅显式构建 API26 系统 Tabs 材质预览；独立 bundle `site.sxxw.elementsglasspreview`。
-- `node tests/run-elements-tests.mjs` 执行 elements 实际 P0/P1 模型、动效与玻璃数学。当前 59 项通过，新增 3 项回归覆盖 Slider 的同号极值网格及中点舍入。提取测试覆盖无框架逻辑，设备交互验证 ArkUI 行为。构建和设备验收见 [P1 验收记录](P1_VALIDATION.md)。
+- `node tests/run-elements-tests.mjs` 执行 elements 实际 P0/P1 模型、动效与玻璃数学。当前 60 项通过，覆盖 Slider 同号极值及数字输入的分组符选区。提取测试覆盖无框架逻辑，设备交互验证 ArkUI 行为。构建和设备验收见 [P1 验收记录](P1_VALIDATION.md)。
 - `python3 tests/run-native-p1.py --help`：列出P1真实HDC交互/键盘/呈现帧检查的明确target、HAP和新产物目录参数。只对本任务选定设备运行；历史报告不能替代本次结果。
 - `node scripts/build-native.mjs local-test`：通过 Hvigor 执行 HAR 的 Local Test。设备 UI 用例位于 catalog 的 `src/ohosTest/ets/test`，需按实际 DevEco Instrument Test 配置安装并启动示例后运行；5.0.3.403 起的 DevEco 会生成默认测试能力及 runner，因此没有提交旧版模板的 testability/testrunner 目录。
 

@@ -366,7 +366,13 @@ export function sxxwReformatNumberEdit(editing: SxxwTextEdit, source: SxxwNumber
 
 /** A single native delete can cross a presentation delimiter without changing the text. */
 export function sxxwNumberGroupingDeleteCaret(editing: SxxwTextEdit, format: SxxwNumberFormatOptions, forward: boolean): number | undefined {
-  if (editing.isComposing || editing.selectionStart !== editing.selectionEnd) { return undefined; }
+  if (editing.isComposing) { return undefined; }
+  const start: number = Math.min(editing.selectionStart, editing.selectionEnd);
+  const end: number = Math.max(editing.selectionStart, editing.selectionEnd);
+  if (start !== end) {
+    if (end - start !== 1 || editing.text.charAt(start) !== format.groupSeparator) { return undefined; }
+    return forward ? end : start;
+  }
   const caret: number = editing.selectionStart;
   const separator: number = forward ? caret : caret - 1;
   return editing.text.charAt(separator) === format.groupSeparator ? (forward ? caret + 1 : caret - 1) : undefined;

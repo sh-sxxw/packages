@@ -891,9 +891,10 @@ class NativeP1(p0.NativeCatalog):
         self.control('p1-number-format')
         focused_text('1.234,50')
         assert self.find(node_id='p1-number-state')['text'] == '规范串 1234.50 · 输入事件 4 · 局部动作 0'
-        key('2071')  # Forward Delete replaces only the selected separator.
+        key('2071')  # Forward Delete collapses the separator-only selection without editing the value.
         self.dump('number-selection-deletes-only-delimiter', screenshot=True)
         focused_text('1.234,50')
+        assert self.find(node_id='p1-number-state')['text'] == '规范串 1234.50 · 输入事件 4 · 局部动作 0'
         key('2071')
         self.dump('number-selection-next-forward-delete-reaches-digit')
         focused_text('134,50')

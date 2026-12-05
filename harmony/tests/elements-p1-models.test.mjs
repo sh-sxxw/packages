@@ -321,7 +321,7 @@ test('number Backspace crosses a regenerated grouping separator and then reaches
   assert.equal(sxxwReformatUserNumberEdit(new SxxwTextEdit('12,345', 3), composing, source, source).editing, composing);
 });
 
-test('native single deletion crosses only a collapsed grouping boundary in either direction', () => {
+test('native single deletion crosses collapsed grouping boundaries and leaves digit selections to the editor', () => {
   const text = '12.345,60';
   const format = new SxxwNumberFormatOptions('.', ',');
   assert.equal(sxxwNumberGroupingDeleteCaret(new SxxwTextEdit(text, 3), format, false), 2);
@@ -329,8 +329,20 @@ test('native single deletion crosses only a collapsed grouping boundary in eithe
   assert.equal(sxxwNumberGroupingDeleteCaret(new SxxwTextEdit(text, 2), format, false), undefined);
   assert.equal(sxxwNumberGroupingDeleteCaret(new SxxwTextEdit(text, 3), format, true), undefined);
   assert.equal(sxxwNumberGroupingDeleteCaret(new SxxwTextEdit(text, 7), format, false), undefined);
-  assert.equal(sxxwNumberGroupingDeleteCaret(new SxxwTextEdit(text, 3, 2), format, false), undefined);
+  assert.equal(sxxwNumberGroupingDeleteCaret(new SxxwTextEdit(text, 4, 2), format, false), undefined);
   assert.equal(sxxwNumberGroupingDeleteCaret(new SxxwTextEdit(text, 3, 3, 1, 4), format, false), undefined);
+});
+
+test('deleting a selection containing only the grouping separator moves to the intended side', () => {
+  const text = '12.345,60';
+  const format = new SxxwNumberFormatOptions('.', ',');
+  for (const [start, end] of [[2, 3], [3, 2]]) {
+    const selected = new SxxwTextEdit(text, start, end);
+    assert.equal(sxxwNumberGroupingDeleteCaret(selected, format, false), 2);
+    assert.equal(sxxwNumberGroupingDeleteCaret(selected, format, true), 3);
+  }
+  assert.equal(sxxwNumberGroupingDeleteCaret(new SxxwTextEdit(text, 6, 7), format, true), undefined);
+  assert.equal(sxxwNumberGroupingDeleteCaret(new SxxwTextEdit(text, 2, 3, 1, 4), format, false), undefined);
 });
 
 test('progress and count badges validate states without inferring completion or mutating host content', () => {

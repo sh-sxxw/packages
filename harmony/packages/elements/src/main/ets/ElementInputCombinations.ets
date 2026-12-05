@@ -75,16 +75,18 @@ export struct SxxwNumberInput {
   private moveAcrossGroupingSeparator(forward: boolean, reportedOffset?: number): boolean {
     if (!this.mounted || !this.focused || this.composing || this.editingPending || this.isDisabled || this.isReadOnly) { return false; }
     const start: number = this.start;
-    const target: number | undefined = sxxwNumberGroupingDeleteCaret(new SxxwTextEdit(this.display, start, this.end), this.appliedFormat, forward);
+    const end: number = this.end;
+    const target: number | undefined = sxxwNumberGroupingDeleteCaret(new SxxwTextEdit(this.display, start, end), this.appliedFormat, forward);
     if (target === undefined) { return false; }
-    // Native versions can report the original caret or the deleted code unit for Backspace.
-    if (reportedOffset !== undefined && reportedOffset !== start && (forward || reportedOffset !== target)) { return false; }
+    // Native versions can report a selection endpoint or the deleted code unit for Backspace.
+    if (reportedOffset !== undefined && reportedOffset !== start && reportedOffset !== end &&
+        (forward || reportedOffset !== target)) { return false; }
     const generation: number = this.generation;
     // Defer the caret update until ArkUI returns from its deletion dispatch. Since
     // the text stays identical, a layout frame is not guaranteed after this event.
     setTimeout((): void => {
       if (this.mounted && this.focused && !this.composing && !this.isDisabled && !this.isReadOnly &&
-          this.generation === generation && this.start === start && this.end === start) {
+          this.generation === generation && this.start === start && this.end === end) {
         this.textController.caretPosition(target);
       }
     }, 0);
