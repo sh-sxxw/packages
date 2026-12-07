@@ -65,7 +65,7 @@ enum CatalogSection: String, CaseIterable {
         case .checkbox, .toggle, .segmented, .tabBar: return "受控值、程序同步与用户变化分开处理。"
         case .dialog, .sheet, .menu: return "明确的提交与取消，呈现结果只交付一次。"
         case .skeleton: return "同组动画，加载时保留内容实例并隔离交互。"
-        case .liquidGlassTabBar: return "按压、拖动与玻璃材质；页面选择由宿主持有。"
+        case .liquidGlassTabBar: return "系统标签栏与默认玻璃外观，宿主控制页面切换。"
         case .overlay: return "局部层级和背景点击请求，不拥有页面路由。"
         default: return "同源设计值、明暗主题和可组合的原生内容。"
         }

@@ -89,7 +89,9 @@ Progress `nil` 表示不定、有限值夹取 0…1、非有限值拒绝；减�
 | 对话框 / 底部与选项面板 | `SXXWDialogController<Value>`、`SXXWSheetController<Value>`、`SXXWChoiceSheetController<Value>` | 同一个 `SXXWModalHost<Value>`，factory 选择 UIKit controller，update 修改同一实例 |
 | 菜单 | `SXXWMenu<Value>`、`SXXWMenuButton<Value>` | `SXXWMenuView<Value>` |
 | 顶部 / 标签栏 | `SXXWAppBar`、`SXXWTabBar<Value>` | `SXXWAppBarView`、`SXXWTabBarView<Value>` |
-| 玻璃主底栏 | `SXXWLiquidGlassTabBar`、`SXXWLiquidGlassTab` | `SXXWLiquidGlassTabBarView` |
+| 原生导航栏样式 | `SXXWNavigationBarStyle` | `sxxwNavigationBarStyle(_:)` |
+| 原生主底栏 | `SXXWMainTabBarController<ID>`、`SXXWMainTab<ID>` | `SXXWMainTabView<ID, Page>` |
+| 独立玻璃栏兼容入口 | `SXXWLiquidGlassTabBar`、`SXXWLiquidGlassTab` | `SXXWLiquidGlassTabBarView` |
 | 蒙层 / 局部层级 | `SXXWOverlay`、`SXXWLayers` | `SXXWOverlayView`、`SXXWLayerStackView` |
 
 另有 `SXXWUIKitElement<Native>` 可组合已有 UIKit 容器。内容 factory 对稳定 SwiftUI 身份只运行一次，update 闭包更新原对象；不要在 update 中替换用户正在编辑的内容。
@@ -119,9 +121,73 @@ Card 默认无边框，UIKit 的 `showsBorder` 与 SwiftUI 同名参数可显式
 
 所有泛型选项保留 `Hashable` 原值。重复值在正式构建也拒绝；空列表有效并收起；当前值缺失不擅自选择首项。`onValueChanged` 只报告用户新选择，`onReselect` 单独报告重选。AppBar 不拥有导航栈，TabBar 不创建内容页。TabBar 默认 `isScrollable=true`、`showDivider=true`，没有额外项间距；图标与标签使用相同状态色，内容间距16h/8v。可切换等宽布局；禁用时选中线使用禁用角色。
 
-## 玻璃主底栏
+## 原生导航栏样式
 
-`ALiquidGlassTabBar` 对应 `SXXWLiquidGlassTabBar`，没有另建 MainTabBar 或内容导航器。宿主传入图标、标签与选中索引，并处理 `onSelected`；重选仍报告，程序更新不报告。SwiftUI 包装把同一次请求写入 Binding 并回读当前值，拒绝 setter 会让指示器返回已提交项。禁止空 tabs、失效索引和空的可访问名称，`setTabs(_:selectedIndex:)` 原子校验后更新。
+`SXXWNavigationBarStyle` 为现有系统导航栏提供 `.inline` 和 `.large` 标题样式。页面继续提供标题、系统工具栏操作与导航路由。背景、玻璃及滚动边缘效果采用系统默认。
+
+UIKit 可以通过 `SXXWNavigationBarStyle.inline.apply(to: navigationItem, in: navigationBar)` 配置单页。SwiftUI 从 iOS 14 起可在现有导航栈的页面上使用 `.sxxwNavigationBarStyle(.inline)`。Memoria 的纪念日首页与事件详情、Harbor 的资源库首页与演示合集使用这一样式。
+
+## 原生主底栏
+
+UIKit 和 SwiftUI 均使用 `SXXWMainTabBarController`，由系统 `UITabBarController` 管理布局、安全区与交互。iOS 26 起采用系统 Liquid Glass，iPhone 的底栏浮于页面上方。早期支持版本沿用各自的原生外观，iPad 栏的位置随平台及尺寸类别适配。通透度、阴影和选中样式由系统控制。
+
+每个宿主提供 1–5 个目的地，包含稳定 ID、本地化标题及页面。普通图标、选中图标和无障碍标识均为可选项。接入参考 Memoria 的枚举与动态显示，以及 Harbor 的有序目的地、稳定标识和每页独立的导航状态。库示例独立编写页面，图标选自 SF Symbols。
+
+```swift
+import UIKit
+import SXXWElementsUIKit
+
+enum MainSection: CaseIterable {
+    case home, profile
+
+    @MainActor var tab: SXXWMainTab<MainSection> {
+        switch self {
+        case .home:
+            return .init(id: self, title: "首页", image: UIImage(systemName: "house"),
+                         accessibilityIdentifier: "mainTab.home")
+        case .profile:
+            return .init(id: self, title: "我的", image: UIImage(systemName: "person"),
+                         accessibilityIdentifier: "mainTab.profile")
+        }
+    }
+}
+
+@MainActor
+func makeMainTabs(home: UIViewController, profile: UIViewController) throws
+    -> SXXWMainTabBarController<MainSection> {
+    try .init(tabs: [(tab: MainSection.home.tab, page: home),
+                     (tab: MainSection.profile.tab, page: profile)], selectedID: .home)
+}
+```
+
+UIKit 的 `selectedID` 提供当前值。`select(_:)` 程序化切换，ID 不存在时返回 `false`。`onSelectionRequested` 在用户点击或重选时回调，返回 `false` 保留当前页。`setTabs(_:selectedID:)` 在更新之前校验 ID、标题、控制器与选中项。继续使用同一个页面控制器以保留其状态。
+
+```swift
+import SwiftUI
+import SXXWElementsSwiftUI
+
+@MainActor
+struct MainView: View {
+    @State private var selection = MainSection.home
+
+    var body: some View {
+        SXXWMainTabView(tabs: MainSection.allCases.map(\.tab), selection: $selection) { section in
+            switch section {
+            case .home: Text("首页内容")
+            case .profile: Text("我的内容")
+            }
+        }
+    }
+}
+```
+
+SwiftUI 为每个持续可见的 ID 保留页面宿主。点击和重选写入 `Binding`，`onSelected` 报告用户请求，随后回读宿主确认结果。宿主拒绝写入时保留已提交页。程序更新不触发 `onSelected`。若当前 ID 暂时不可见，显示列表首项且保留原 Binding 值，该 ID 恢复显示时可还原选择。需要跨移除保留的页面状态由宿主持有。
+
+包装向页面传递 `locale`、`layoutDirection`、`sxxwTheme`、`sxxwReducedMotion` 和启用状态。其他自定义环境对象及 SwiftData 容器应在页面构建闭包中显式注入。
+
+## 独立玻璃栏兼容入口
+
+已有使用 `ALiquidGlassTabBar` 样式的宿主可继续接入 `SXXWLiquidGlassTabBar`。该独立视图只呈现标签和自绘指示器，页面由宿主承载。宿主传入图标、标签与选中索引，并处理 `onSelected`。重选仍报告，程序更新不报告。SwiftUI 包装把同一次请求写入 Binding 并回读当前值，拒绝 setter 会让指示器返回已提交项。校验非空 tabs、有效索引和非空可访问名称，`setTabs(_:selectedIndex:)` 原子校验后更新。
 
 ```swift
 SXXWLiquidGlassTabBarView(

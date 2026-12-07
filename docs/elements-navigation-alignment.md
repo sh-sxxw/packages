@@ -1,6 +1,6 @@
 # 标签栏与玻璃主底栏对齐
 
-状态：本轮对齐已完成并按 SwiftUI、鸿蒙、Flutter 顺序完成所列定向验收；Flutter 按授权复用相关参考代码。P0 动画结果、系统材质差异与未覆盖范围见[验证记录](elements-validation.md)，交易组件、route 和其余 P1 不纳入。本次提到的 MainTabBar 已由用户确认指向 `ALiquidGlassTabBar`，是主底栏使用场景。
+本文记录 `ALiquidGlassTabBar` 的三端历史对齐。P0 动画、系统材质差异与当时的验收范围见[验证记录](elements-validation.md)。Swift 当前主底栏采用系统 `UITabBarController`，以下 Swift 玻璃配方对应独立玻璃栏兼容入口。现行接入见 [Swift 原生主底栏](../swift/ELEMENTS.md#原生主底栏)。
 
 ## 参考与边界
 
@@ -47,17 +47,17 @@ ArkUI API 12 的动态组合标签采用全局、只读取 `$$` 上下文的 `@B
 
 内容缩放取决于指示器到每项的距离：在 .52 至 .88 个项距之间做 smoothstep 衰减，将按压强度控制的 1…1.15 放大作用于邻近的选中图文层。未选层只显示在指示器形状外，选中层只显示在其内部，两层采用同一运动形状的反向/正向裁切，避免文字叠显。触摸取消时，已开始的拖动按最近项结束；进入后台或宿主卸载仅清理瞬态，不新增选择事件。参考的 onTapDown 经过 Flutter 点击识别超时，并非原始指针按下事件；平台手势识别时机与底层材质能力的差异需在实际验证结果中说明。
 
-原生 UIKit/ArkUI 采用参考 hybrid 分支已有的提交时机：按下立即预览指示器与按压反馈，抬起或结束拖动时提交一次选择。这样长按后再拖动不会先报告起点重选、再报告终点。Flutter standard 分支仍按上游点击识别回调提交，平台之间不声称逐事件时间点相同。普通触摸取消只结束预览，已经形成拖动的取消按最近项结束，生命周期取消不新增提交。UIKit 只在底栏区域协调自身横向手势与宿主导航返回，不全局禁用页面返回。
+UIKit 兼容入口和 ArkUI 实现采用参考 hybrid 分支已有的提交时机：按下立即预览指示器与按压反馈，抬起或结束拖动时提交一次选择。这样长按后再拖动不会先报告起点重选、再报告终点。Flutter standard 分支仍按上游点击识别回调提交，平台之间不声称逐事件时间点相同。普通触摸取消只结束预览，已经形成拖动的取消按最近项结束，生命周期取消不新增提交。UIKit 兼容入口只在底栏区域协调自身横向手势与宿主导航返回，不全局禁用页面返回。
 
-示例提供真实受控主底栏、可滚动背景、明暗切换和重选反馈，使用中性页面文案，不迁移交易页面。安全区和正文避让由宿主组合，分别核对单次留白，避免重复计算。
+历史示例提供真实受控主底栏、可滚动背景、明暗切换和重选反馈，使用中性页面文案，不迁移交易页面。自定义栏的安全区和正文避让由宿主组合，分别核对单次留白，避免重复计算。
 
 ## 平台与兼容配置
 
-- Swift SDK iOS 13 / tools 5.9 保持；原生 [UIGlassEffect](https://developer.apple.com/documentation/uikit/uiglasseffect) 按实际 SDK 可用性分支使用，旧系统保留兼容材质。几何和交互与参考一致性、原生材质差异分别验收，不把 Flutter 的光学参数直接等同为 UIKit 可配置参数。
+- Swift SDK iOS 13 / tools 5.9 保持。独立玻璃栏兼容入口按实际 SDK 可用性使用 [UIGlassEffect](https://developer.apple.com/documentation/uikit/uiglasseffect)，旧系统采用兼容材质。现行原生主底栏采用系统材质和平台交互。
 - Harmony 默认 API 12 HAR/HAP 保持。API 12 实现兼容材质及共同几何/动效；官方[沉浸光感](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/arkts-immersive-light-sense-enable/)需要 API 26 且宿主 targetSdk 至少 26，单独运行时判断不足以开启。[独立原生预览](../harmony/examples/native-glass-preview/README.md)使用显式 product 与不同 bundle，默认目标不随之改变；实际能力与降级结果单独记录。
 - `liquid_glass_widgets 1.17.2` 的 Dart/Flutter 下限满足本库，但其 iOS plugin 要求 iOS 15。Flutter 玻璃能力放入可选 `sxxw_elements_glass` 扩展包，core `sxxw_elements` 不强制引入该 plugin。现有 catalog 已为 iOS 15，可显式消费扩展；启动前等待玻璃初始化，检查首帧背景，不开启性能监控。
 
-## 验收与交付顺序
+## 历史验收与交付顺序
 
 先验 SwiftUI 真实 Binding、稳定 UIKit 实例、字体、标签动画与玻璃主底栏，再验 ArkUI 原生交互/材质分支；Flutter 源码适配可轻量并行，构建和原生验收放最后。均需检查中间/终态、受控拒绝/重选、拖动取消与快速反向、主题/减少动画、资源释放和当前 example。
 

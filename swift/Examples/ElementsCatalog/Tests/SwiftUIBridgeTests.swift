@@ -52,6 +52,37 @@ private struct GlassHarness: View {
     }
 }
 
+@MainActor
+private final class MainTabBridgeModel: ObservableObject {
+    @Published var ids = ["home", "time", "settings"]
+    @Published var selection = "home"
+    @Published var acceptsSelection = true
+    var requests: [String] = []
+}
+
+private struct MainTabHarness: View {
+    @ObservedObject var model: MainTabBridgeModel
+    let theme: SXXWUIKitTheme
+
+    var body: some View {
+        SXXWMainTabView(tabs: model.ids.map { SXXWMainTab(id: $0, title: $0.capitalized) },
+                       selection: Binding(get: { model.selection }, set: { if model.acceptsSelection { model.selection = $0 } }),
+                       onSelected: { model.requests.append($0) }) { id in
+            MainTabStatePage(id: id, theme: theme)
+        }
+    }
+}
+
+private struct MainTabStatePage: View {
+    let id: String
+    let theme: SXXWUIKitTheme
+    @State private var count = 0
+
+    var body: some View {
+        SXXWButtonView("\(id): \(count)", theme: theme) { count += 1 }
+    }
+}
+
 private struct ModalHarness: View {
     @ObservedObject var model: BridgeModel
     let theme: SXXWUIKitTheme
@@ -236,6 +267,47 @@ final class SwiftUIBridgeTests: XCTestCase {
         bar.cancelInteraction(); XCTAssertEqual(bar.contentScales,[1,1,1,1])
         window.isHidden = true; window.rootViewController = nil
     }
+    @MainActor func testMainTabsRetainSwiftUIPageStateWhenSelectionAndVisibilityChange() async throws {
+        let model = MainTabBridgeModel()
+        let host = UIHostingController(rootView: MainTabHarness(model: model, theme: SXXWUIKitTheme()))
+        let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+
+        func findTabs(in parent: UIViewController) -> SXXWMainTabBarController<String>? {
+            if let tabs = parent as? SXXWMainTabBarController<String> { return tabs }
+            return parent.children.lazy.compactMap { findTabs(in: $0) }.first
+        }
+
+        await requireEventually { findTabs(in: host)?.selectedID == "home" }
+        let tabs = try XCTUnwrap(findTabs(in: host))
+        let home = try XCTUnwrap(tabs.selectedViewController)
+        await requireEventually { self.findButton("home: 0", in: home.view) != nil }
+        try XCTUnwrap(findButton("home: 0", in: home.view)).activate()
+        await requireEventually { self.findButton("home: 1", in: home.view) != nil }
+
+        model.selection = "time"
+        await requireEventually { tabs.selectedID == "time" }
+        model.ids = ["settings", "home"]
+        await requireEventually { tabs.selectedID == "settings" }
+        XCTAssertEqual(model.selection, "time")
+        XCTAssertTrue(tabs.viewControllers?.last === home)
+        model.ids = ["settings", "time", "home"]
+        await requireEventually { tabs.selectedID == "time" }
+        XCTAssertTrue(model.requests.isEmpty)
+
+        model.acceptsSelection = false
+        model.selection = "home"
+        await requireEventually { tabs.selectedID == "home" }
+        XCTAssertTrue(tabs.selectedViewController === home)
+        await requireEventually { self.findButton("home: 1", in: home.view) != nil }
+
+        let settings = try XCTUnwrap(tabs.viewControllers?.first)
+        XCTAssertEqual(tabs.delegate?.tabBarController?(tabs, shouldSelect: settings), false)
+        XCTAssertEqual(model.requests, ["settings"])
+        XCTAssertEqual(model.selection, "home")
+        XCTAssertEqual(tabs.selectedID, "home")
+    }
+
     @MainActor func testGlassLongPressThenDragCommitsOnlyFinalRequest() async throws {
         let theme = SXXWUIKitTheme(), host = UIViewController(), window = mount(host)
         let bar = try SXXWLiquidGlassTabBar(tabs: ["Home","Discover","Inbox","Profile"].map { SXXWLiquidGlassTab(icon: UIImage(),label: $0) },selectedIndex: 2,theme: theme)

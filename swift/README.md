@@ -4,6 +4,16 @@
 
 SPM 清单位于仓库根；通过本地仓库路径或本仓 URL 引用，选择所需 product。清单采用 tools 5.9、Swift 5 language mode、iOS 13 SDK 产品下限。当前实际验证工具链是 Xcode 27.1 / Swift 6.4，不能据此声称已在 Swift 5.9 编译器或 iOS 13 设备运行通过。UIKit/SwiftUI 产品不支持缺少 UIKit 的系统。
 
+## SwiftPM 版本接入
+
+原生主底栏与原生导航栏样式从 `v0.0.1` 起可用。宿主可以通过精确版本选取此标签。
+
+```swift
+.package(url: "https://github.com/sh-sxxw/packages.git", exact: "0.0.1")
+```
+
+在 Xcode 添加依赖时选 Exact Version `0.0.1`，并为目标选择 `SXXWElementsUIKit` 或 `SXXWElementsSwiftUI`。
+
 ## UIKit 接入
 
 ```swift

@@ -148,10 +148,7 @@ final class ElementsSampleController: SXXWThemeViewController {
         case .menu: menuPage()
         case .appBar: appBarPage()
         case .tabBar: tabPage()
-        case .liquidGlassTabBar:
-            let scene = LiquidGlassUIKitScene(theme: theme)
-            scene.heightAnchor.constraint(equalToConstant: 600).isActive = true
-            stack.addArrangedSubview(scene)
+        case .liquidGlassTabBar: break // The catalog opens a dedicated tab container.
         case .overlay: overlayPage()
         }
         refreshTheme()

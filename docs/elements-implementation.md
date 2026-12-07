@@ -41,7 +41,7 @@
 | TabBar | 受控标签、等宽/滚动、下划线 | 空列表收起，变化与重选分开，不拥有内容页 |
 | Overlay / Layers | 局部蒙层、背景点击和层级 | 不自行关闭，不改变系统窗口或页面路由 |
 
-用户追加的 `ALiquidGlassTabBar` 主底栏在上述 P0 基线之外单列，三端都由宿主持有当前项，支持点击/重选、拖动与拒绝更新后的复位，不创建页面路由。完整视觉、运动和兼容分支见[导航外观对齐](elements-navigation-alignment.md)；“20 组”仍指原 P0 基线，不代表新增玻璃场景已经验收。
+主底栏在上述 P0 基线之外单列。Swift 当前使用 `SXXWMainTabBarController` 承载宿主提供的顶级页面，SwiftUI 包装共享同一个 UIKit 实现。旧版独立玻璃栏和其他平台的视觉、运动和兼容分支见[导航外观对齐](elements-navigation-alignment.md)。现行接入见 [Swift 原生主底栏](../swift/ELEMENTS.md#原生主底栏)。
 
 ## 共同状态与呈现规则
 

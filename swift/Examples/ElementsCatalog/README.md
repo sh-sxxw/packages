@@ -1,6 +1,6 @@
 # ElementsCatalog · UIKit 与 SwiftUI
 
-独立 iOS 示例，消费本仓 `SXXWElementsUIKit` / `SXXWElementsSwiftUI`，复用既有 theme。两种宿主均提供 P0 的20组控件目录与专页，并提供用户指定的玻璃主底栏全屏场景；新增 P1 的11组通用控件页；交易组件和route没有入口或占位实现。
+独立 iOS 示例，消费本仓 `SXXWElementsUIKit` / `SXXWElementsSwiftUI`，复用既有 theme。两种宿主均提供 P0 的 20 组控件、P1 的 11 组通用控件和原生主底栏场景。交易组件和 route 没有入口或占位实现。
 
 目录与页面的信息结构参考 a_elements 的 component catalog、SamplePage、SpecPreviewFrame、UIKitPreviewCard 及对应控件示例：目录 → 标题/说明 → 状态调节 → 分组预览 → 下方 caption。手机使用原生列表与 push 替代网页侧栏；正文上限 820pt，窄屏水平 20pt、顶部 24pt，预览卡片 r8、1pt 边框、预览区 24v/20h、caption 10v/16h。UIKit 与 SwiftUI 页面中的控件均为同一 UIKit 实现，SwiftUI 只组合宿主内容和包装器。
 
@@ -45,7 +45,7 @@ xcrun simctl launch '<DEVICE_ID>' org.sxxw.packages.ElementsCatalog --page butto
 xcrun simctl launch '<DEVICE_ID>' org.sxxw.packages.ElementsCatalog --page input --swiftui
 ```
 
-玻璃主底栏可用 `--page liquidGlassTabBar --swiftui` 打开，隐藏外层宿主选择栏，实际底栏浮于滚动背景上；页面支持点击/重选、拖动、允许/拒绝切换、程序更新、减弱动画和兼容材质。
+原生主底栏可用 `--page liquidGlassTabBar` 打开 UIKit 入口，加 `--swiftui` 打开 SwiftUI 入口。演示会隐藏外层宿主选择栏，两个入口均通过 `SXXWMainTabBarController` 承载首页、发现、动态和我的。点击或重选标签、“允许切换”开关、程序化按钮和明暗切换可用于检查选择状态。各页有独立滚动内容，iOS 26 起可观察系统 Liquid Glass。
 
 若 App 已运行，先关闭该 App 再启动，新的 launch arguments 才会生效。可用页面 ID 为 `button`、`iconButton`、`input`、`searchInput`、`secureInput`、`checkbox`、`toggle`、`segmented`、`card`、`badge`、`divider`、`state`、`skeleton`、`progress`、`dialog`、`sheet`、`menu`、`appBar`、`tabBar`、`liquidGlassTabBar`、`overlay`。不传 page 时显示目录；两种宿主均通过同一 UIKit 导航容器 push 页面，未实现 route 模块。
 
@@ -63,7 +63,7 @@ SwiftUI 桥接以 UIKit `systemLayoutSizeFitting` 处理提议宽度和自然高
 
 基础版本（动画迁移前）于2026-12-01 在 Xcode 27.1 / Swift 6.4、独立 iOS 26.2 模拟器上，SDK 19 项通过，App-host 5 项通过；原生 8 项基线（包含 40 页）通过，之后骨架修复定向 1 项通过。Badge 的局部圆角修复另外在两个宿主查看新截图，确认四种 pill 底色恢复。最终两个 elements 模块均以 `arm64-apple-ios13.0-simulator` 重新 emit-module 通过，这只证明 API 可用性编译，不是 iOS 13 运行结果。精确批次、日志和限制见[本轮验证记录](../../../docs/elements-validation.md)。
 
-动画与玻璃底栏当前版本于2026-12-02完成定向复验：SDK42项通过（基础21、动画9、Glass12）。最后增加同目标拖动→释放回归：旧guard真实产生位置/速度两处断言失败，修补后沿用同一断言通过，释放时切换到350ms/.15弹簧且位置、速度连续；双宿主Glass原生UI1条在最终源码重新通过。App-host15项是此前冻结点通过，本次未重复运行。原生其它范围共7条：Menu、Choice/Dialog、两宿主输入、Skeleton和两宿主Tab在native3通过；该批整体曾因Glass drag触发宿主返回而失败，局部横向pan修复后Glass定向复验通过。后续真实长按复现了提前tap加drag重复提交，按参考hybrid分支改为按下即时预览、抬起/拖动结束一次提交，其红绿回归通过。没有重新运行旧40页作为本次新增能力的证明。
+动画与自绘玻璃栏的历史版本于2026-12-02完成定向复验：SDK42项通过（基础21、动画9、Glass12）。最后增加同目标拖动→释放回归：旧guard真实产生位置/速度两处断言失败，修补后沿用同一断言通过，释放时切换到350ms/.15弹簧且位置、速度连续；双宿主Glass原生UI1条在最终源码重新通过。App-host15项是此前冻结点通过，本次未重复运行。原生其它范围共7条：Menu、Choice/Dialog、两宿主输入、Skeleton和两宿主Tab在native3通过；该批整体曾因Glass drag触发宿主返回而失败，局部横向pan修复后Glass定向复验通过。后续真实长按复现了提前tap加drag重复提交，按参考hybrid分支改为按下即时预览、抬起/拖动结束一次提交，其红绿回归通过。没有重新运行旧40页作为本次新增能力的证明。
 
 最终SDK两个模块以Swift5语言、`arm64-apple-ios13.0-simulator`再次emit-module通过；每条命令的实际exitCode、输入SHA和输出SHA保存在本次审计ledger。普通App另行build通过，测试与普通预览副本分开。实际日志、批次和剩余限制仍以仓库的[验证记录](../../../docs/elements-validation.md)为准。
 

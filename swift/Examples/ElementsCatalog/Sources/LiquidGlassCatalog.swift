@@ -2,29 +2,98 @@ import UIKit
 import SwiftUI
 import SXXWElementsSwiftUI
 
-@MainActor
-private enum GlassCatalogTabs {
-    static let labels = ["首页", "发现", "动态", "我的"]
-    static var items: [SXXWLiquidGlassTab] {
-        zip(["house", "magnifyingglass", "bell", "person"], labels).map {
-            SXXWLiquidGlassTab(icon: UIImage(systemName: $0.0)!, label: $0.1)
+private enum GlassCatalogTab: String, CaseIterable {
+    case home, discover, activity, profile
+
+    var title: String {
+        switch self {
+        case .home: return "首页"
+        case .discover: return "发现"
+        case .activity: return "动态"
+        case .profile: return "我的"
         }
+    }
+
+    var symbol: String {
+        switch self {
+        case .home: return "house"
+        case .discover: return "magnifyingglass"
+        case .activity: return "bell"
+        case .profile: return "person"
+        }
+    }
+
+    var contentTitle: String {
+        switch self {
+        case .home: return "推荐内容"
+        case .discover: return "探索主题"
+        case .activity: return "最新消息"
+        case .profile: return "我的收藏"
+        }
+    }
+
+    var next: Self {
+        switch self {
+        case .home: return .discover
+        case .discover: return .activity
+        case .activity: return .profile
+        case .profile: return .home
+        }
+    }
+
+    @MainActor var tab: SXXWMainTab<Self> {
+        SXXWMainTab(id: self, title: title, image: UIImage(systemName: symbol),
+                    accessibilityIdentifier: "elements-main-tab-\(rawValue)")
     }
 }
 
-/// A complete bottom-bar scene lets the material sample the scrolling content.
+private struct GlassCatalogState {
+    private(set) var selected: GlassCatalogTab = .home
+    private(set) var acceptsChanges = true
+    private var events = 0
+    private var note = "选择标签；滚动查看内容经过底栏时的效果。"
+
+    var status: String { "\(selected.title) · 选择事件：\(events)\n\(note)" }
+
+    mutating func acceptChanges(_ accepts: Bool) {
+        acceptsChanges = accepts
+        note = accepts ? "允许切换页面" : "已关闭标签切换"
+    }
+
+    @discardableResult
+    mutating func requestSelection(_ tab: GlassCatalogTab) -> Bool {
+        events += 1
+        guard acceptsChanges else {
+            note = "本次切换未提交"
+            return false
+        }
+        note = tab == selected ? "再次选择当前页" : "已切换页面"
+        selected = tab
+        return true
+    }
+
+    mutating func selectNext() {
+        selected = selected.next
+        note = "程序更新不产生选择事件"
+    }
+}
+
 /// The catalog's UIKit/SwiftUI host selector is hidden while this page is pushed.
 @MainActor
 final class LiquidGlassCatalogController: SXXWThemeViewController {
     private let usesSwiftUI: Bool
     private let titleLabel = UILabel()
-    private var contentController: UIViewController?
+    private var state = GlassCatalogState()
+    private var pages: [LiquidGlassPage] = []
+    private weak var tabController: SXXWMainTabBarController<GlassCatalogTab>?
+    private weak var hiddenCatalogTabs: UITabBarController?
 
     init(theme: SXXWUIKitTheme, usesSwiftUI: Bool) {
         self.usesSwiftUI = usesSwiftUI
         super.init(theme: theme)
         hidesBottomBarWhenPushed = true
     }
+
     required init?(coder: NSCoder) { fatalError("Use init") }
 
     override func viewDidLoad() {
@@ -39,31 +108,79 @@ final class LiquidGlassCatalogController: SXXWThemeViewController {
         appearance.accessibilityLabel = "切换预览明暗"
         appearance.accessibilityIdentifier = "elements-glass-theme-toggle"
         navigationItem.rightBarButtonItem = appearance
+
         if usesSwiftUI {
-            let child = UIHostingController(rootView: LiquidGlassSwiftUIExample(theme: theme))
-            addChild(child)
-            view.addSubview(child.view)
-            child.view.translatesAutoresizingMaskIntoConstraints = false
-            NSLayoutConstraint.activate([
-                child.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                child.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-                child.view.topAnchor.constraint(equalTo: view.topAnchor),
-                child.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            ])
-            child.didMove(toParent: self)
-            contentController = child
+            embed(UIHostingController(rootView: LiquidGlassSwiftUIExample(theme: theme)))
         } else {
-            let scene = LiquidGlassUIKitScene(theme: theme)
-            scene.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(scene)
-            NSLayoutConstraint.activate([
-                scene.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                scene.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-                scene.topAnchor.constraint(equalTo: view.topAnchor),
-                scene.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            ])
+            installUIKitTabs()
         }
         refreshTheme()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // The navigation controller already manages the outer bar on iPhone.
+        if #available(iOS 18.0, *), let tabs = tabBarController,
+           tabs.traitCollection.userInterfaceIdiom == .pad, !tabs.isTabBarHidden {
+            hiddenCatalogTabs = tabs
+            tabs.setTabBarHidden(true, animated: false)
+        }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if #available(iOS 18.0, *) {
+            hiddenCatalogTabs?.setTabBarHidden(false, animated: false)
+            hiddenCatalogTabs = nil
+        }
+    }
+
+    private func installUIKitTabs() {
+        let tabs = GlassCatalogTab.allCases.map { tab -> (tab: SXXWMainTab<GlassCatalogTab>, page: UIViewController) in
+            let controller = LiquidGlassPageController(tab: tab, theme: theme)
+            let content = controller.content
+            content.onAcceptChanges = { [weak self] accepts in
+                guard let self else { return }
+                self.state.acceptChanges(accepts)
+                self.updatePages()
+            }
+            content.onNext = { [weak self] in
+                guard let self, self.tabController?.select(self.state.selected.next) == true else { return }
+                self.state.selectNext()
+                self.updatePages()
+            }
+            pages.append(content)
+            return (tab.tab, controller)
+        }
+        let controller = try! SXXWMainTabBarController(tabs: tabs, selectedID: state.selected)
+        controller.onSelectionRequested = { [weak self] tab in
+            guard let self else { return false }
+            let accepted = self.state.requestSelection(tab)
+            self.updatePages()
+            return accepted
+        }
+        controller.tabBar.accessibilityIdentifier = "elements-glass-bar"
+        tabController = controller
+        updatePages()
+        embed(controller)
+    }
+
+    private func updatePages() {
+        for page in pages { page.update(from: state) }
+    }
+
+    private func embed(_ child: UIViewController) {
+        addChild(child)
+        let childView = child.view!
+        childView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(childView)
+        NSLayoutConstraint.activate([
+            childView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            childView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            childView.topAnchor.constraint(equalTo: view.topAnchor),
+            childView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ])
+        child.didMove(toParent: self)
     }
 
     @objc private func toggleAppearance() {
@@ -81,37 +198,45 @@ final class LiquidGlassCatalogController: SXXWThemeViewController {
 }
 
 @MainActor
-final class LiquidGlassUIKitScene: SXXWElementView {
-    private let scroll = UIScrollView()
-    private let column = UIStackView()
-    private let bar: SXXWLiquidGlassTabBar
-    private let status = UILabel()
-    private let acceptsChanges: SXXWCheckbox
-    private let reducedMotion: SXXWCheckbox
-    private let compatibility: SXXWCheckbox
-    private var selected = 0
-    private var events = 0
-    private var accepts = true
-    private var note = "点击或拖动底栏，切换页面"
+private final class LiquidGlassPageController: UIViewController {
+    let content: LiquidGlassPage
 
-    override init(theme: SXXWUIKitTheme) {
-        bar = try! SXXWLiquidGlassTabBar(tabs: GlassCatalogTabs.items, selectedIndex: 0, theme: theme)
-        acceptsChanges = SXXWCheckbox(value: true, label: "允许切换", theme: theme)
-        reducedMotion = SXXWCheckbox(value: false, label: "减弱动画", theme: theme)
-        compatibility = SXXWCheckbox(value: false, label: "兼容材质", theme: theme)
+    init(tab: GlassCatalogTab, theme: SXXWUIKitTheme) {
+        content = LiquidGlassPage(tab: tab, theme: theme)
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("Use init") }
+
+    override func loadView() { view = content }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        setContentScrollView(content.scroll, for: .bottom)
+    }
+}
+
+@MainActor
+private final class LiquidGlassPage: SXXWElementView {
+    let scroll = UIScrollView()
+    var onAcceptChanges: ((Bool) -> Void)?
+    var onNext: (() -> Void)?
+
+    private let status = UILabel()
+    private let acceptance: SXXWCheckbox
+
+    init(tab: GlassCatalogTab, theme: SXXWUIKitTheme) {
+        acceptance = SXXWCheckbox(value: true, label: "允许切换", theme: theme)
         super.init(theme: theme)
+
         scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.accessibilityIdentifier = "elements-glass-background"
-        scroll.contentInset.bottom = SXXWLiquidGlassTabBar.extent
-        scroll.scrollIndicatorInsets.bottom = SXXWLiquidGlassTabBar.extent
         addSubview(scroll)
+        let column = UIStackView()
         column.axis = .vertical
         column.spacing = 16
         column.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(column)
-        bar.translatesAutoresizingMaskIntoConstraints = false
-        bar.accessibilityIdentifier = "elements-glass-bar"
-        addSubview(bar)
         NSLayoutConstraint.activate([
             scroll.leadingAnchor.constraint(equalTo: leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
@@ -122,33 +247,27 @@ final class LiquidGlassUIKitScene: SXXWElementView {
             column.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 24),
             column.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -24),
             column.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -40),
-            bar.leadingAnchor.constraint(equalTo: leadingAnchor),
-            bar.trailingAnchor.constraint(equalTo: trailingAnchor),
-            bar.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor),
-            bar.heightAnchor.constraint(equalToConstant: SXXWLiquidGlassTabBar.extent),
         ])
-        column.addArrangedSubview(CatalogLabel("主页面切换", theme: theme, style: .title))
-        column.addArrangedSubview(CatalogLabel("按压、拖动和再次选择；滚动背景观察玻璃材质。", theme: theme, style: .caption))
+
+        let heading = CatalogLabel(tab.title, theme: theme, style: .title)
+        heading.label.accessibilityIdentifier = "elements-glass-page-\(tab.rawValue)"
+        column.addArrangedSubview(heading)
         status.numberOfLines = 0
         status.adjustsFontForContentSizeCategory = true
         status.accessibilityIdentifier = "elements-glass-status"
         status.setContentCompressionResistancePriority(.required, for: .vertical)
         column.addArrangedSubview(status)
-        column.addArrangedSubview(acceptsChanges)
-        column.addArrangedSubview(reducedMotion)
-        column.addArrangedSubview(compatibility)
+
+        acceptance.onValueChanged = { [weak self] in self?.onAcceptChanges?($0) }
+        column.addArrangedSubview(acceptance)
         let next = SXXWButton("程序化切换下一页", variant: .tonal, theme: theme)
         next.accessibilityIdentifier = "elements-glass-programmatic"
-        next.onPress = { [weak self] in
-            guard let self else { return }
-            self.selected = (self.selected + 1) % GlassCatalogTabs.labels.count
-            self.bar.selectedIndex = self.selected
-            self.note = "程序更新不产生选择事件"
-            self.updateStatus()
-        }
+        next.onPress = { [weak self] in self?.onNext?() }
         column.addArrangedSubview(next)
-        for index in 0..<8 {
-            let label = CatalogLabel("内容卡片 \(index + 1)\n滚动查看底栏下方的内容。", theme: theme)
+
+        for index in 1...8 {
+            let label = CatalogLabel("\(tab.contentTitle) \(index)", theme: theme)
+            label.label.accessibilityIdentifier = "elements-glass-card-\(tab.rawValue)-\(index)"
             let card = SXXWCard(content: label, theme: theme)
             card.heightAnchor.constraint(greaterThanOrEqualToConstant: 112).isActive = true
             card.configureStyle = { panel, resolved in
@@ -156,41 +275,14 @@ final class LiquidGlassUIKitScene: SXXWElementView {
             }
             column.addArrangedSubview(card)
         }
-        acceptsChanges.onValueChanged = { [weak self] value in
-            guard let self else { return }
-            self.accepts = value
-            self.acceptsChanges.value = value
-            self.note = value ? "允许切换页面" : "宿主拒绝切换，指示器返回当前页"
-            self.updateStatus()
-        }
-        reducedMotion.onValueChanged = { [weak self] value in
-            guard let self else { return }
-            self.reducedMotion.value = value
-            self.bar.prefersReducedMotion = value
-        }
-        compatibility.onValueChanged = { [weak self] value in
-            guard let self else { return }
-            self.compatibility.value = value
-            self.bar.materialMode = value ? .compatible : .automatic
-        }
-        bar.onSelected = { [weak self] index in
-            guard let self else { return }
-            self.events += 1
-            if !self.accepts { self.note = "本次切换未提交" }
-            else {
-                self.note = index == self.selected ? "再次选择当前页" : "已切换页面"
-                self.selected = index
-                self.bar.selectedIndex = index
-            }
-            self.updateStatus()
-        }
-        updateStatus()
         refreshTheme()
     }
+
     required init?(coder: NSCoder) { fatalError("Use init") }
 
-    private func updateStatus() {
-        status.text = "\(GlassCatalogTabs.labels[selected]) · 选择事件：\(events)\n\(note)"
+    func update(from state: GlassCatalogState) {
+        status.text = state.status
+        acceptance.value = state.acceptsChanges
     }
 
     override func applyTheme(_ resolved: SXXWResolvedTheme) {
@@ -200,72 +292,37 @@ final class LiquidGlassUIKitScene: SXXWElementView {
     }
 }
 
-struct LiquidGlassSwiftUIExample: View {
+@MainActor
+private struct LiquidGlassSwiftUIExample: View {
     @ObservedObject var theme: SXXWUIKitTheme
-    @State private var selected = 0
-    @State private var events = 0
-    @State private var acceptsChanges = true
-    @State private var reducedMotion = false
-    @State private var compatibility = false
-    @State private var note = "点击或拖动底栏，切换页面"
-
-    private var selection: Binding<Int> {
-        Binding(get: { selected }, set: { if acceptsChanges { selected = $0 } })
-    }
+    @State private var state = GlassCatalogState()
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Color(theme.dynamicColor(.backgroundPage)).edgesIgnoringSafeArea(.bottom)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    label("主页面切换", style: .title)
-                    label("按压、拖动和再次选择；滚动背景观察玻璃材质。", style: .caption)
-                    label("\(GlassCatalogTabs.labels[selected]) · 选择事件：\(events)\n\(note)", identifier: "elements-glass-status")
-                    SXXWCheckboxView("允许切换", value: $acceptsChanges, theme: theme)
-                    SXXWCheckboxView("减弱动画", value: $reducedMotion, theme: theme)
-                    SXXWCheckboxView("兼容材质", value: $compatibility, theme: theme)
-                    SXXWButtonView("程序化切换下一页", variant: .tonal, theme: theme) {
-                        selected = (selected + 1) % GlassCatalogTabs.labels.count
-                        note = "程序更新不产生选择事件"
-                    }
-                    .accessibilityIdentifier("elements-glass-programmatic")
-                    ForEach(0..<8, id: \.self) { index in
-                        label("内容卡片 \(index + 1)\n滚动查看底栏下方的内容。")
-                            .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
-                            .padding(.horizontal, 16)
-                            .background(Color(theme.dynamicColor(.brandDefault)).opacity(index.isMultiple(of: 2) ? 0.10 : 0.04))
-                            .cornerRadius(8)
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 24)
-                .padding(.bottom, SXXWLiquidGlassTabBar.extent + 24)
-            }
-            .accessibilityIdentifier("elements-glass-background")
-            SXXWLiquidGlassTabBarView(
-                tabs: GlassCatalogTabs.items,
-                selectedIndex: selection,
-                materialMode: compatibility ? .compatible : .automatic,
-                theme: theme,
-                onSelected: { _ in
-                    events += 1
-                    note = acceptsChanges ? "已选择页面，重选同样报告事件" : "本次切换未提交"
-                }
-            )
-            .environment(\.sxxwReducedMotion, reducedMotion)
-            .frame(height: SXXWLiquidGlassTabBar.extent)
-            .accessibilityIdentifier("elements-glass-bar")
+        SXXWMainTabView(tabs: GlassCatalogTab.allCases.map(\.tab),
+                        selection: Binding(get: { state.selected }, set: { state.requestSelection($0) })) { tab in
+            LiquidGlassHostedPage(tab: tab, theme: theme, state: state,
+                                  onAcceptChanges: { state.acceptChanges($0) }, onNext: { state.selectNext() })
+                .ignoresSafeArea(.container, edges: .bottom)
         }
+        .ignoresSafeArea(.container, edges: .bottom)
+    }
+}
+
+private struct LiquidGlassHostedPage: UIViewControllerRepresentable {
+    let tab: GlassCatalogTab
+    let theme: SXXWUIKitTheme
+    let state: GlassCatalogState
+    let onAcceptChanges: (Bool) -> Void
+    let onNext: () -> Void
+
+    func makeUIViewController(context: Context) -> LiquidGlassPageController {
+        LiquidGlassPageController(tab: tab, theme: theme)
     }
 
-    private func label(_ text: String, style: CatalogLabel.Style = .body, identifier: String? = nil) -> some View {
-        SXXWUIKitElement<CatalogLabel>(theme: theme,
-                         make: {
-                             let value = CatalogLabel(text, theme: $0, style: style)
-                             value.label.accessibilityIdentifier = identifier
-                             return value
-                         },
-                         update: { $0.text = text })
-            .fixedSize(horizontal: false, vertical: true)
+    func updateUIViewController(_ controller: LiquidGlassPageController, context: Context) {
+        controller.content.setTheme(theme)
+        controller.content.update(from: state)
+        controller.content.onAcceptChanges = onAcceptChanges
+        controller.content.onNext = onNext
     }
 }

@@ -128,27 +128,60 @@ final class ElementsCatalogUITests: XCTestCase {
             app.terminate()
         }
     }
-    @MainActor func testGlassBottomBarSwiftUIAndUIKitTapDragAndHostControl() {
-        for wrapper in [true,false] {
+    @MainActor func testNativeMainTabSwiftUIAndUIKitSelectionAndHostControl() {
+        for wrapper in [true, false] {
             let app = launch("liquidGlassTabBar",swiftUI: wrapper)
-            let status = app.staticTexts["elements-glass-status"]
+            let status = app.staticTexts["elements-glass-status"].firstMatch
             XCTAssertTrue(status.waitForExistence(timeout: 10))
-            let discover = app.buttons["发现"].firstMatch
-            XCTAssertTrue(discover.waitForExistence(timeout: 5)); XCTAssertTrue(discover.isHittable)
-            discover.tap(); waitForLabel(status,containing: "发现 · 选择事件：1")
-            discover.tap(); waitForLabel(status,containing: "发现 · 选择事件：2")
-            app.buttons["允许切换"].tap()
-            app.buttons["我的"].firstMatch.tap(); waitForLabel(status,containing: "发现 · 选择事件：3")
-            app.buttons["elements-glass-programmatic"].tap(); waitForLabel(status,containing: "动态 · 选择事件：3")
-            app.buttons["允许切换"].tap()
-            let active = app.buttons["动态"].firstMatch, last = app.buttons["我的"].firstMatch
-            XCTAssertTrue(active.isHittable); XCTAssertTrue(last.isHittable)
-            active.press(forDuration: 0.05,thenDragTo: last)
-            waitForLabel(status,containing: "我的 · 选择事件：4")
-            app.buttons["减弱动画"].tap()
-            app.buttons["elements-glass-theme-toggle"].tap()
-            XCTAssertTrue(last.isSelected)
-            capture(app,(wrapper ? "swiftui-" : "uikit-")+"glass-dark-selected")
+
+            func tapTab(_ id: String, titled title: String) {
+                let elements = app.descendants(matching: .any)
+                let identified = elements.matching(identifier: "elements-main-tab-\(id)").firstMatch
+                let matchingTitle = NSPredicate(format: "label == %@ AND identifier != %@", title, "elements-glass-page-\(id)")
+                let tab = identified.exists && identified.isHittable
+                    ? identified
+                    : elements.matching(matchingTitle).firstMatch
+                XCTAssertTrue(tab.waitForExistence(timeout: 5), "Missing native tab \(title)")
+                tab.tap()
+            }
+
+            func expectPage(_ id: String, title: String, events: Int, file: StaticString = #filePath, line: UInt = #line) {
+                let heading = app.descendants(matching: .any).matching(identifier: "elements-glass-page-\(id)").firstMatch
+                XCTAssertTrue(heading.waitForExistence(timeout: 5), "Missing page \(title)", file: file, line: line)
+                waitForLabel(status, containing: "\(title) · 选择事件：\(events)")
+            }
+
+            expectPage("home", title: "首页", events: 0)
+            let hostTabs = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label IN %@", ["UIKit 原生", "SwiftUI 封装"]))
+            XCTAssertFalse(hostTabs.allElementsBoundByIndex.contains { $0.isHittable },
+                           "Catalog host tabs must be hidden while showing the main tabs")
+            tapTab("discover", titled: "发现")
+            expectPage("discover", title: "发现", events: 1)
+            tapTab("discover", titled: "发现")
+            expectPage("discover", title: "发现", events: 2)
+
+            let acceptsChanges = app.buttons["允许切换"].firstMatch
+            acceptsChanges.tap()
+            tapTab("profile", titled: "我的")
+            expectPage("discover", title: "发现", events: 3)
+
+            app.buttons["elements-glass-programmatic"].firstMatch.tap()
+            expectPage("activity", title: "动态", events: 3)
+            acceptsChanges.tap()
+            tapTab("profile", titled: "我的")
+            expectPage("profile", title: "我的", events: 4)
+
+            let host = wrapper ? "swiftui" : "uikit"
+            capture(app, host + "-native-main-tab-light-selected")
+            app.buttons["elements-glass-theme-toggle"].firstMatch.tap()
+            expectPage("profile", title: "我的", events: 4)
+            capture(app, host + "-native-main-tab-dark-selected")
+
+            app.navigationBars.buttons["BackButton"].firstMatch.tap()
+            XCTAssertTrue(hostTabs.firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(hostTabs.allElementsBoundByIndex.contains { $0.isHittable },
+                          "Catalog host tabs must return when leaving the main tabs")
             app.terminate()
         }
     }

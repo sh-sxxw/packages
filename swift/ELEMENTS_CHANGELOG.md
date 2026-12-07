@@ -1,7 +1,10 @@
 # Swift elements changelog
 
-## 0.1.0 — 未发布
+## 0.0.1
 
+- 新增 UIKit 和 SwiftUI 共用的原生导航栏标题样式，沿用系统背景与玻璃，保留宿主的导航栈和工具栏操作。
+- 新增基于系统 `UITabBarController` 的 `SXXWMainTabBarController` 和 `SXXWMainTabView`，以稳定 ID 承载独立页面。UIKit 和 SwiftUI 目录的主底栏切换到系统样式，旧版独立玻璃栏作为兼容入口保留。
+- 拒绝把祖先控制器设置为标签页。更新栏目标题、图标或无障碍标识时保留原生标签项的角标与启用状态。
 - 按 Swift/鸿蒙共同基线对齐 P1 选择图形、Slider 装饰、日期触发器/面板、普通 Popup 阴影；选择图形使用可溢出绘制区域保留焦点环及弹跳。日期按视觉按钮表面计算面板间距。
 - 两种宿主统一 P1 初值、状态开关、分卡和反馈位置，增加普通/快速反向/中途减弱动画入口并取消卸载后的延迟动作；数字输入增加可选 actionImage 样式，继续复用同一 action 和编辑器。
 - 修复可选图标动作被尾部布局拉宽与SF Symbol alignment insets导致的图形过小；图标分支保持44触控宽和16图形，文字回退恢复原布局priority；日期共用calendar图形也按14实际尺寸显示。

@@ -173,7 +173,7 @@ struct ElementsSwiftUISample: View {
                 SXXWButtonView("切换底部分隔线",variant: .tonal,theme: theme) { tabDivider.toggle() }
             })
         case .liquidGlassTabBar:
-            return AnyView(LiquidGlassSwiftUIExample(theme: theme).frame(height: 600))
+            return AnyView(EmptyView()) // The catalog opens a dedicated tab container.
         case .overlay:
             return AnyView(VStack(spacing: 24) {
                 preview("蒙层只报告点击，不自动关闭") { SXXWOverlayView(theme: theme) { record("蒙层点击请求") }.frame(height: 72) }
