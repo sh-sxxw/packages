@@ -2,7 +2,7 @@
 import UIKit
 
 /// The host supplies localized labels and monochrome template icons.
-public struct SXXWLiquidGlassTab {
+public struct SXXWLiquidGlassTab: Equatable {
     public let icon: UIImage
     /// An alternate template image for the committed selection.
     public let selectedIcon: UIImage?
@@ -16,6 +16,10 @@ public struct SXXWLiquidGlassTab {
         self.selectedIcon = selectedIcon
         self.label = label
         self.accessibleName = accessibleName
+    }
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.label == rhs.label && lhs.accessibleName == rhs.accessibleName &&
+            lhs.icon.isEqual(rhs.icon) && lhs.selectedIcon == rhs.selectedIcon
     }
 }
 
@@ -43,16 +47,14 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         didSet {
             precondition(tabs.indices.contains(selectedIndex), "selectedIndex must address a tab")
             guard selectedIndex != oldValue, !updatingTabs else { return }
+            pendingPresentation = nil
             updateAccessibility()
-            let time = sampleMotion()
-            moveIndicator(to: physicalAlignment(for: selectedIndex), interactive: dragging, at: time)
-            transitionIcons(at: time)
-            reconcileIntensity(at: time)
-            if !canAnimate { render() }
+            retargetToCommittedSelection()
         }
     }
     /// Reports every activation, including reselection. The host commits the value.
     public var onSelected: ((Int) -> Void)?
+    public var pendingPresentationIndex: Int? { pendingPresentation?.index }
     public var isEnabled = true { didSet { if !isEnabled { cancelInteraction() }; updateAccessibility() } }
     /// Hosts hiding a retained ancestor can stop this element explicitly.
     public var isActive = true { didSet { if !isActive { cancelInteraction() }; updateAccessibility() } }
@@ -77,6 +79,20 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         let sway: CGFloat
         let iconFractions: [CGFloat]
     }
+    private final class PendingPresentation {
+        let index: Int
+        let origin: RenderState?
+        let onFirstFrame: (Int) -> Void
+        var cueRendered = false
+        var deliveryDeferred = false
+
+        init(index: Int, origin: RenderState?, onFirstFrame: @escaping (Int) -> Void) {
+            self.index = index
+            self.origin = origin
+            self.onFirstFrame = onFirstFrame
+        }
+    }
+    private var pendingPresentation: PendingPresentation?
     private var renderedState: RenderState?
     private var needsItemLayout = true
     private var items: [SXXWGlassTabButton] = []
@@ -95,6 +111,7 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
     private var lastDirection: UIUserInterfaceLayoutDirection?
     private var alignmentTarget: CGFloat = 0
     private var alignmentIsInteractive = false
+    private var iconSelectionTarget: Int?
     private var intensityTarget: CGFloat = 0
     private var swayTarget: CGFloat = 0
     internal private(set) var indicatorAlignment: CGFloat = 0
@@ -137,6 +154,7 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
             guard let self else { return }
             self.reconcileIntensity(at: time)
             self.render()
+            self.publishChangedPresentation()
         }
         let center = NotificationCenter.default
         tokens.append(center.addObserver(forName: UIApplication.willResignActiveNotification,object: nil,queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.inactive = true; self?.cancelInteraction() } })
@@ -163,11 +181,8 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
     /// Atomically updates the immutable list and its authoritative selection.
     public func setTabs(_ tabs: [SXXWLiquidGlassTab], selectedIndex: Int) throws {
         try Self.validate(tabs, selectedIndex: selectedIndex)
-        let unchanged = self.tabs.count == tabs.count && zip(self.tabs, tabs).allSatisfy { old, new in
-            old.label == new.label && old.accessibleName == new.accessibleName &&
-                old.icon.isEqual(new.icon) && old.selectedIcon == new.selectedIcon
-        }
-        if unchanged { self.selectedIndex = selectedIndex; return }
+        if self.tabs == tabs { self.selectedIndex = selectedIndex; return }
+        pendingPresentation = nil
         down = false; dragging = false
         updatingTabs = true; self.tabs = tabs
         // Set list and selection together before any accessibility/layout work.
@@ -190,7 +205,8 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
             items[index].index = index; items[index].content.configure(tab)
             selectedItems[index].configure(tab)
         }
-        selectedIconFractions = committedIconFractions()
+        selectedIconFractions = iconFractions(for: selectedIndex)
+        iconSelectionTarget = selectedIndex
         renderedState = nil
         needsItemLayout = true
         updateAccessibility(); invalidateIntrinsicContentSize()
@@ -209,6 +225,115 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
     internal func activateTab(at index: Int) {
         guard isEnabled, isActive, tabs.indices.contains(index) else { return }
         onSelected?(index)
+    }
+
+    /// Starts the visual transition before the host commits its selection.
+    /// Once a visible cue has been drawn, let it stand for a display interval
+    /// before calling `onFirstFrame`. Commit `selectedIndex` in the callback to
+    /// keep the transition. New requests replace the pending callback. If a
+    /// frame isn't needed, the callback runs synchronously.
+    public func presentSelection(_ index: Int, onFirstFrame: @escaping (Int) -> Void) {
+        guard tabs.indices.contains(index), isEnabled, isActive, !inactive, !isHidden else { return }
+        let previous = pendingPresentation
+        let origin = renderedState
+        let request = PendingPresentation(index: index, origin: origin, onFirstFrame: onFirstFrame)
+        pendingPresentation = request
+        guard canAnimate, hasVisibleTrack, let origin, !isAtTarget(index, state: origin) else {
+            snapSelection(to: index)
+            render()
+            publish(request)
+            return
+        }
+
+        let time = sampleMotion()
+        if previous?.index != index {
+            // A newer request begins at the last applied pose, including its
+            // velocity and icon blend. Silent samples were never visible.
+            elementMotion.cancel("glass.position")
+            elementMotion.cancel("glass.icons")
+            indicatorAlignment = origin.alignment
+            alignmentVelocity = origin.velocity
+            selectedIconFractions = origin.iconFractions
+        }
+        moveIndicator(to: physicalAlignment(for: index), interactive: false, at: time)
+        transitionIcons(to: index, at: time)
+        reconcileIntensity(at: time)
+    }
+
+    /// Discards the pending callback and returns to the host's selection.
+    public func cancelPendingPresentation() {
+        guard pendingPresentation != nil else { return }
+        pendingPresentation = nil
+        retargetToCommittedSelection()
+    }
+
+    private var visualSelectionIndex: Int { pendingPresentationIndex ?? selectedIndex }
+    private var hasVisibleTrack: Bool { track.bounds.width > 8 && track.bounds.height > 0 }
+
+    private func retargetToCommittedSelection() {
+        let time = sampleMotion()
+        let target = physicalAlignment(for: selectedIndex)
+        let interactive = alignmentTarget == target && elementMotion.contains("glass.position") ? alignmentIsInteractive : dragging
+        moveIndicator(to: target, interactive: interactive, at: time)
+        transitionIcons(to: selectedIndex, at: time)
+        reconcileIntensity(at: time)
+        if !canAnimate { render() }
+    }
+
+    private func isAtTarget(_ index: Int, state: RenderState) -> Bool {
+        state.alignment == physicalAlignment(for: index) && state.iconFractions == iconFractions(for: index)
+    }
+
+    private func publishChangedPresentation() {
+        guard let request = pendingPresentation, !request.deliveryDeferred,
+              let origin = request.origin, let state = renderedState else { return }
+        if request.cueRendered || !hasVisibleTrack {
+            deferPublication(request)
+            return
+        }
+
+        let alignment = physicalAlignment(for: request.index)
+        // Measure travel of the indicator center. Pressure, sway and velocity
+        // can change the bounds without moving selection toward its target.
+        let rowWidth = trackRow.width
+        let pointsPerAlignmentUnit = (rowWidth - rowWidth / CGFloat(tabs.count)) / 2
+        let positionProgress = (abs(origin.alignment - alignment) - abs(state.alignment - alignment)) * pointsPerAlignmentUnit
+        let targetFractions = iconFractions(for: request.index)
+        let iconMovedTowardTarget = targetFractions.indices.contains { index in
+            let target = Float(targetFractions[index])
+            let progress = abs(Float(origin.iconFractions[index]) - target) - abs(Float(state.iconFractions[index]) - target)
+            return progress >= 0.03
+        }
+        guard positionProgress >= 1 || iconMovedTowardTarget || isAtTarget(request.index, state: state) else { return }
+        request.cueRendered = true
+        // A completed short transition may have no further display sample.
+        if !hasActiveMotion { deferPublication(request) }
+    }
+
+    private var hasActiveMotion: Bool {
+        elementMotion.contains("glass.position") || elementMotion.contains("glass.icons") ||
+            elementMotion.contains("glass.intensity") || elementMotion.contains("glass.sway")
+    }
+
+    private func deferPublication(_ request: PendingPresentation) {
+        guard !request.deliveryDeferred else { return }
+        request.deliveryDeferred = true
+        // Run the host update after the animation render returns. Only the
+        // current request may publish on the next main-queue turn.
+        DispatchQueue.main.async { [weak self, weak request] in
+            if let request { self?.publish(request) }
+        }
+    }
+
+    private func publish(_ request: PendingPresentation) {
+        guard pendingPresentation === request else { return }
+        pendingPresentation = nil
+        request.onFirstFrame(request.index)
+        // A synchronous host may have refused, replaced or superseded the
+        // proposal during delivery. Only an unhandled refusal needs rollback.
+        if pendingPresentation == nil && selectedIndex != request.index {
+            retargetToCommittedSelection()
+        }
     }
 
     private var scaledBarHeight: CGFloat {
@@ -243,7 +368,7 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         if lastDirection != direction {
             lastDirection = direction
             let time = sampleMotion()
-            moveIndicator(to: physicalAlignment(for: selectedIndex), interactive: false, at: time)
+            moveIndicator(to: physicalAlignment(for: visualSelectionIndex), interactive: false, at: time)
             reconcileIntensity(at: time)
         }
         render()
@@ -289,10 +414,15 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         if elapsed > 0 { pointerVelocity = (point.x-previousPoint.x)/CGFloat(elapsed) }
         let delta = point.x-previousPoint.x
         previousPoint = point; previousTime = now
+        let supersedesPresentation = !dragging && pendingPresentation != nil
         if !dragging && abs(point.x-startPoint.x) >= 3 { dragging = true }
         guard dragging else { return }
         dragTarget = alignment(at: point)
         elementMotion.step(at: now, presentsFrame: false)
+        if supersedesPresentation {
+            pendingPresentation = nil
+            transitionIcons(to: selectedIndex, at: now)
+        }
         moveIndicator(to: dragTarget, interactive: true, at: now)
         setSway(abs(delta) > 4 ? min(0.75,max(-0.75,delta*0.08)) : 0, at: now)
         if !canAnimate { render() }
@@ -322,26 +452,34 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
     }
     private func completeInteraction(at index: Int) {
         activateTab(at: index)
-        // The callback may accept, refuse, or replace the proposed tab. End
-        // drag preview at the selection that the host actually committed.
+        // The callback may defer commitment until the first visual frame.
+        // Honor the preview while that request is pending.
         let time = sampleMotion()
-        moveIndicator(to: physicalAlignment(for: selectedIndex), interactive: false, at: time)
+        moveIndicator(to: physicalAlignment(for: visualSelectionIndex), interactive: false, at: time)
         setSway(0, at: time)
         reconcileIntensity(at: time)
         if !canAnimate { render() }
     }
     /// Cancels transient feedback without creating a user selection.
     public func cancelInteraction() {
+        pendingPresentation = nil
         down = false; dragging = false
         settleImmediately()
         render()
     }
     private func settleImmediately() {
         elementMotion.finishAll()
-        indicatorAlignment = physicalAlignment(for: selectedIndex); alignmentTarget = indicatorAlignment; alignmentIsInteractive = false; alignmentVelocity = 0
+        snapSelection(to: selectedIndex)
         pressIntensity = 0; intensityTarget = 0; intensityVelocity = 0
         sway = 0; swayTarget = 0; swayVelocity = 0
-        selectedIconFractions = committedIconFractions()
+    }
+    private func snapSelection(to index: Int) {
+        elementMotion.cancel("glass.position")
+        elementMotion.cancel("glass.icons")
+        indicatorAlignment = physicalAlignment(for: index)
+        alignmentTarget = indicatorAlignment; alignmentIsInteractive = false; alignmentVelocity = 0
+        selectedIconFractions = iconFractions(for: index)
+        iconSelectionTarget = index
     }
     private func sampleMotion() -> CFTimeInterval {
         let time = elementMotion.timeSource()
@@ -366,7 +504,7 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
     }
     private var canAnimate: Bool { isActive && !inactive && elementMotion.canAnimate }
     private func reconcileIntensity(at time: CFTimeInterval) {
-        let target: CGFloat = canAnimate && (down || dragging || abs(indicatorAlignment - physicalAlignment(for: selectedIndex)) > 0.05) ? 1 : 0
+        let target: CGFloat = canAnimate && (down || dragging || abs(indicatorAlignment - physicalAlignment(for: visualSelectionIndex)) > 0.05) ? 1 : 0
         guard target != intensityTarget else { return }
         intensityTarget = target
         let spring = SXXWGlassSpring(from: pressIntensity,to: target,velocity: intensityVelocity,response: 0.3,bounce: 0.15)
@@ -385,12 +523,14 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
             self.sway = sample.value; self.swayVelocity = sample.velocity
         }
     }
-    private func committedIconFractions() -> [CGFloat] {
-        tabs.indices.map { index in index == selectedIndex && tabs[index].selectedIcon != nil ? 1 : 0 }
+    private func iconFractions(for selected: Int) -> [CGFloat] {
+        tabs.indices.map { index in index == selected && tabs[index].selectedIcon != nil ? 1 : 0 }
     }
-    private func transitionIcons(at time: CFTimeInterval) {
+    private func transitionIcons(to index: Int, at time: CFTimeInterval) {
+        if iconSelectionTarget == index && elementMotion.contains("glass.icons") { return }
+        iconSelectionTarget = index
         let from = selectedIconFractions
-        let targets = committedIconFractions()
+        let targets = iconFractions(for: index)
         if !canAnimate || from == targets {
             elementMotion.cancel("glass.icons")
             selectedIconFractions = targets
@@ -405,12 +545,14 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         if window == nil || inactive || !isActive { cancelInteraction() }
         else if !elementMotion.canAnimate {
             // Keep a live pointer usable while ending all nonessential feedback.
-            indicatorAlignment = dragging ? dragTarget : physicalAlignment(for: selectedIndex)
-            alignmentTarget = indicatorAlignment; alignmentIsInteractive = false; alignmentVelocity = 0
+            snapSelection(to: visualSelectionIndex)
+            if dragging { indicatorAlignment = dragTarget; alignmentTarget = dragTarget }
             pressIntensity = 0; intensityTarget = 0; intensityVelocity = 0
             sway = 0; swayTarget = 0; swayVelocity = 0
-            selectedIconFractions = committedIconFractions()
             render()
+            // SwiftUI can change this preference while updating the
+            // representable. Don't publish its binding inside that update.
+            if let request = pendingPresentation { deferPublication(request) }
         }
     }
     internal override func motionPreferenceDidChange() { motionAvailabilityChanged() }

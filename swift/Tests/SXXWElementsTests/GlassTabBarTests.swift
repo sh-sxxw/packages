@@ -133,6 +133,119 @@ final class GlassTabBarTests: XCTestCase {
         XCTAssertEqual(requested, [3, 0])
     }
 
+    @MainActor func testPresentedSelectionDeliversAfterCapsuleAndIconsRender() async throws {
+        let bar = try SXXWLiquidGlassTabBar(tabs: makeTabs(withAlternateIcons: true), selectedIndex: 0, materialMode: .opaque, theme: SXXWUIKitTheme())
+        let window = mount(bar)
+        defer { bar.removeFromSuperview(); window.isHidden = true }
+        let clock = bar.elementMotion
+        clock.finishAll()
+        clock.automaticallyTicks = false
+        clock.reducedMotionOverride = false
+        var now: CFTimeInterval = 0
+        clock.timeSource = { now }
+        let initialFrame = bar.indicatorFrame
+        let initialIcons = bar.selectedIconFractions
+        var delivered: [Int] = []
+
+        bar.presentSelection(2) { index in
+            delivered.append(index)
+            XCTAssertNil(bar.pendingPresentationIndex)
+            XCTAssertEqual(bar.selectedIndex, 0)
+            XCTAssertGreaterThan(bar.indicatorFrame.minX, initialFrame.minX)
+            XCTAssertLessThan(bar.selectedIconFractions[0], initialIcons[0])
+            XCTAssertGreaterThan(bar.selectedIconFractions[2], initialIcons[2])
+            bar.selectedIndex = index
+        }
+        XCTAssertEqual(bar.pendingPresentationIndex, 2)
+        clock.sampleNow()
+        XCTAssertTrue(delivered.isEmpty)
+        XCTAssertEqual(bar.indicatorFrame, initialFrame)
+        XCTAssertEqual(bar.selectedIconFractions, initialIcons)
+
+        now = 0.0001
+        clock.sampleNow()
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        XCTAssertTrue(delivered.isEmpty)
+
+        now = 0.045
+        let rendersBeforeCue = bar.animationRenderCount
+        clock.sampleNow()
+        XCTAssertEqual(bar.animationRenderCount - rendersBeforeCue, 1)
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        XCTAssertTrue(delivered.isEmpty)
+        let firstFrame = bar.indicatorFrame
+        let firstIcons = bar.selectedIconFractions
+        XCTAssertGreaterThan(firstFrame.midX - initialFrame.midX, 1)
+        XCTAssertGreaterThan(firstIcons[2], 0.03)
+        XCTAssertLessThan(firstIcons[2], 1)
+
+        now = 0.061
+        let rendersBeforeDelivery = bar.animationRenderCount
+        clock.sampleNow()
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        XCTAssertEqual(delivered, [2])
+        XCTAssertEqual(bar.selectedIndex, 2)
+        XCTAssertEqual(bar.animationRenderCount - rendersBeforeDelivery, 1)
+        XCTAssertGreaterThan(bar.indicatorFrame.minX, firstFrame.minX)
+        XCTAssertGreaterThan(bar.selectedIconFractions[2], firstIcons[2])
+
+        now = 0.105
+        clock.sampleNow()
+        XCTAssertEqual(delivered, [2])
+    }
+
+    @MainActor func testPresentedSelectionReplacesPendingTargetAndCanBeCancelledMidflight() async throws {
+        let bar = try SXXWLiquidGlassTabBar(tabs: makeTabs(withAlternateIcons: true), selectedIndex: 0, theme: SXXWUIKitTheme())
+        let window = mount(bar)
+        defer { bar.removeFromSuperview(); window.isHidden = true }
+        let clock = bar.elementMotion
+        clock.finishAll()
+        clock.automaticallyTicks = false
+        clock.reducedMotionOverride = false
+        var now: CFTimeInterval = 0
+        clock.timeSource = { now }
+        var delivered: [Int] = []
+        let accept: (Int) -> Void = { index in
+            delivered.append(index)
+            bar.selectedIndex = index
+        }
+
+        bar.presentSelection(3, onFirstFrame: accept)
+        now = 0.045
+        clock.sampleNow()
+        now = 0.061
+        clock.sampleNow()
+        let firstRequestFrame = bar.indicatorFrame
+        let firstRequestIcons = bar.selectedIconFractions
+        bar.presentSelection(1, onFirstFrame: accept)
+        XCTAssertEqual(bar.pendingPresentationIndex, 1)
+        XCTAssertEqual(bar.indicatorFrame, firstRequestFrame)
+        XCTAssertEqual(bar.selectedIconFractions, firstRequestIcons)
+        XCTAssertEqual(bar.selectedIndex, 0)
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        XCTAssertTrue(delivered.isEmpty)
+        now = 0.115
+        clock.sampleNow()
+        now = 0.131
+        clock.sampleNow()
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        XCTAssertEqual(delivered, [1])
+        XCTAssertLessThan(bar.selectedIconFractions[3], firstRequestIcons[3])
+        let beforeRetarget = bar.indicatorFrame
+        let beforeRetargetIcons = bar.selectedIconFractions
+
+        bar.presentSelection(0, onFirstFrame: accept)
+        XCTAssertEqual(bar.indicatorFrame, beforeRetarget)
+        XCTAssertEqual(bar.selectedIconFractions, beforeRetargetIcons)
+        bar.cancelPendingPresentation()
+        XCTAssertNil(bar.pendingPresentationIndex)
+        now = 2
+        clock.sampleNow()
+        XCTAssertEqual(delivered, [1])
+        XCTAssertEqual(bar.selectedIndex, 1)
+        XCTAssertEqual(bar.selectedIconFractions, [0, 1, 0, 0])
+    }
+
     @MainActor func testMovingPillPressProximityAndVelocityContinuousReversal() throws {
         let bar = try SXXWLiquidGlassTabBar(tabs: makeTabs(),selectedIndex: 0,theme: SXXWUIKitTheme())
         let window = mount(bar); defer { bar.removeFromSuperview(); window.isHidden = true }
@@ -388,8 +501,11 @@ final class GlassTabBarTests: XCTestCase {
     }
     #endif
 
-    @MainActor private func makeTabs() -> [SXXWLiquidGlassTab] {
-        ["首页","发现","消息","我的"].map { SXXWLiquidGlassTab(icon: UIImage(),label: $0) }
+    @MainActor private func makeTabs(withAlternateIcons: Bool = false) -> [SXXWLiquidGlassTab] {
+        let selectedIcon = withAlternateIcons ? UIImage(systemName: "circle.fill") : nil
+        return ["首页", "发现", "消息", "我的"].map {
+            SXXWLiquidGlassTab(icon: UIImage(), label: $0, selectedIcon: selectedIcon)
+        }
     }
     @MainActor private func mount(_ bar: SXXWLiquidGlassTabBar) -> UIWindow {
         let window = UIWindow(frame: CGRect(x: 0,y: 0,width: 390,height: 844)), controller = UIViewController()

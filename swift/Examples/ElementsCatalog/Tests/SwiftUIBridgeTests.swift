@@ -280,6 +280,78 @@ final class SwiftUIBridgeTests: XCTestCase {
         bar.cancelInteraction(); XCTAssertEqual(bar.contentScales,[1,1,1,1])
         window.isHidden = true; window.rootViewController = nil
     }
+
+    @MainActor func testGlassWrapperPublishesLatestSelectionAfterFirstRenderedFrame() async throws {
+        let model = BridgeModel()
+        let host = UIHostingController(rootView: GlassHarness(model: model, theme: SXXWUIKitTheme()))
+        let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { (self.find(SXXWLiquidGlassTabBar.self, in: host.view)?.barFrame.width ?? 0) > 8 }
+        let bar = try XCTUnwrap(find(SXXWLiquidGlassTabBar.self, in: host.view))
+        let clock = bar.elementMotion
+        clock.finishAll()
+        clock.automaticallyTicks = false
+        clock.reducedMotionOverride = false
+        var now: CFTimeInterval = 0
+        clock.timeSource = { now }
+
+        bar.activateTab(at: 1)
+        XCTAssertEqual(bar.pendingPresentationIndex, 1)
+        bar.activateTab(at: 0)
+        XCTAssertNil(bar.pendingPresentationIndex)
+        XCTAssertTrue(model.events.isEmpty)
+
+        bar.activateTab(at: 2)
+        bar.activateTab(at: 3)
+        XCTAssertEqual(bar.pendingPresentationIndex, 3)
+        XCTAssertEqual(model.tabIndex, 0)
+        XCTAssertEqual(bar.selectedIndex, 0)
+        XCTAssertTrue(model.events.isEmpty)
+
+        model.callbackLabel = "latest"
+        model.acceptsChanges = false
+        await requireEventually { bar.materialMode == .opaque }
+        XCTAssertEqual(bar.pendingPresentationIndex, 3)
+        model.acceptsChanges = true
+        await requireEventually { bar.materialMode == .automatic }
+
+        let initialCapsuleCenter = bar.indicatorFrame.midX
+        let rendersBeforeFrame = bar.animationRenderCount
+        now = 0.05
+        clock.sampleNow()
+        XCTAssertEqual(bar.animationRenderCount - rendersBeforeFrame, 1)
+        XCTAssertGreaterThan(abs(bar.indicatorFrame.midX - initialCapsuleCenter), 1)
+        await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+        XCTAssertEqual(bar.pendingPresentationIndex, 3)
+        XCTAssertEqual(model.tabIndex, 0)
+        XCTAssertEqual(bar.selectedIndex, 0)
+        XCTAssertTrue(model.events.isEmpty)
+
+        now = 0.07
+        clock.sampleNow()
+        await requireEventually { model.tabIndex == 3 }
+        XCTAssertEqual(model.events, ["latest:3"])
+        XCTAssertEqual(bar.selectedIndex, 3)
+
+        bar.activateTab(at: 1)
+        XCTAssertEqual(bar.pendingPresentationIndex, 1)
+        model.tabIndex = 2
+        await requireEventually { bar.selectedIndex == 2 }
+        XCTAssertNil(bar.pendingPresentationIndex)
+        now = 0.1
+        clock.sampleNow()
+        XCTAssertEqual(model.tabIndex, 2)
+        XCTAssertEqual(model.events, ["latest:3"])
+
+        bar.activateTab(at: 1)
+        XCTAssertEqual(bar.pendingPresentationIndex, 1)
+        clock.reducedMotionOverride = nil
+        model.reducedMotion = true
+        await requireEventually { model.tabIndex == 1 }
+        XCTAssertNil(bar.pendingPresentationIndex)
+        XCTAssertEqual(model.events, ["latest:3", "latest:1"])
+    }
+
     @MainActor func testMainTabsRetainSwiftUIPageStateWhenSelectionAndVisibilityChange() async throws {
         let model = MainTabBridgeModel()
         let host = UIHostingController(rootView: MainTabHarness(model: model, theme: SXXWUIKitTheme()))

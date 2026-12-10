@@ -27,12 +27,43 @@ public struct SXXWLiquidGlassTabBarView: UIViewRepresentable {
         var parent: SXXWLiquidGlassTabBarView
         weak var nativeView: SXXWLiquidGlassTabBar?
         init(_ parent: SXXWLiquidGlassTabBarView) { self.parent = parent }
+
         func selected(_ index: Int) {
-            parent.selectedIndex = index; parent.onSelected?(index)
-            // SwiftUI may update the representable on a later turn. Read the
-            // Binding back now so accepting/rejecting setters both settle onto
-            // the current host value without an intermediate stale return.
-            if let view = nativeView, view.tabs.indices.contains(parent.selectedIndex) { view.selectedIndex = parent.selectedIndex }
+            guard let view = nativeView else { return }
+            let committed = parent.selectedIndex
+            let hadPendingSelection = view.pendingPresentationIndex != nil
+            synchronizeSelection(on: view)
+
+            if index == committed {
+                if hadPendingSelection {
+                    view.cancelPendingPresentation()
+                    return
+                }
+                publishSelection(index, on: view)
+                return
+            }
+
+            view.presentSelection(index) { [weak self, weak view] requested in
+                guard let self, let view, self.nativeView === view else { return }
+                // The binding may change before SwiftUI calls updateUIView.
+                guard self.parent.selectedIndex == committed else {
+                    self.synchronizeSelection(on: view)
+                    return
+                }
+                self.publishSelection(requested, on: view)
+            }
+        }
+
+        private func publishSelection(_ index: Int, on view: SXXWLiquidGlassTabBar) {
+            parent.selectedIndex = index
+            parent.onSelected?(index)
+            if nativeView === view { synchronizeSelection(on: view) }
+        }
+
+        fileprivate func synchronizeSelection(on view: SXXWLiquidGlassTabBar) {
+            let committed = parent.selectedIndex
+            guard view.tabs.indices.contains(committed), view.selectedIndex != committed else { return }
+            view.selectedIndex = committed
         }
     }
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -45,12 +76,23 @@ public struct SXXWLiquidGlassTabBarView: UIViewRepresentable {
     public func updateUIView(_ view: SXXWLiquidGlassTabBar,context: Context) {
         context.coordinator.parent = self
         context.coordinator.nativeView = view
-        view.prefersReducedMotion = systemReducedMotion || hostReducedMotion
-        view.semanticContentAttribute = layoutDirection == .rightToLeft ? .forceRightToLeft : .forceLeftToRight
-        view.isEnabled = isEnabled; view.isActive = isActive
-        view.reduceTransparency = reduceTransparency; view.materialMode = materialMode
-        try! view.setTabs(tabs,selectedIndex: selectedIndex)
-        view.setTheme(theme)
+        if view.tabs == tabs {
+            context.coordinator.synchronizeSelection(on: view)
+        } else {
+            try! view.setTabs(tabs,selectedIndex: selectedIndex)
+        }
+        if view.isEnabled != isEnabled { view.isEnabled = isEnabled }
+        if view.isActive != isActive { view.isActive = isActive }
+        let direction: UISemanticContentAttribute = layoutDirection == .rightToLeft ? .forceRightToLeft : .forceLeftToRight
+        if view.semanticContentAttribute != direction {
+            view.semanticContentAttribute = direction
+            view.setNeedsLayout()
+        }
+        if view.reduceTransparency != reduceTransparency { view.reduceTransparency = reduceTransparency }
+        if view.materialMode != materialMode { view.materialMode = materialMode }
+        if view.theme !== theme { view.setTheme(theme) }
+        let prefersReducedMotion = systemReducedMotion || hostReducedMotion
+        if view.prefersReducedMotion != prefersReducedMotion { view.prefersReducedMotion = prefersReducedMotion }
     }
     @available(iOS 16.0, *)
     public func sizeThatFits(_ proposal: ProposedViewSize,uiView: SXXWLiquidGlassTabBar,context: Context) -> CGSize? {
@@ -58,7 +100,8 @@ public struct SXXWLiquidGlassTabBarView: UIViewRepresentable {
     }
     public static func dismantleUIView(_ view: SXXWLiquidGlassTabBar,coordinator: Coordinator) {
         coordinator.nativeView = nil
-        view.onSelected = nil; view.isActive = false; view.cancelInteraction()
+        view.onSelected = nil
+        view.isActive = false
     }
 }
 #endif

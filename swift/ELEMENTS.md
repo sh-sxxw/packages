@@ -187,7 +187,7 @@ SwiftUI 为每个持续可见的 ID 保留页面宿主。点击和重选写入 `
 
 ## 独立玻璃栏兼容入口
 
-已有使用 `ALiquidGlassTabBar` 样式的宿主可继续接入 `SXXWLiquidGlassTabBar`。该独立视图只呈现标签和自绘指示器，页面由宿主承载。宿主传入图标、标签与选中索引，并处理 `onSelected`。重选仍报告，程序更新不报告。SwiftUI 包装把同一次请求写入 Binding 并回读当前值，拒绝 setter 会让指示器返回已提交项。校验非空 tabs、有效索引和非空可访问名称，`setTabs(_:selectedIndex:)` 原子校验后更新。
+已有使用 `ALiquidGlassTabBar` 样式的宿主可继续接入 `SXXWLiquidGlassTabBar`。该独立视图呈现标签和自绘指示器，页面由宿主承载。宿主传入图标、标签与选中索引，通过 `onSelected` 接收用户请求和重选。程序更新不报告。校验非空 tabs、有效索引和非空可访问名称，`setTabs(_:selectedIndex:)` 原子校验后更新。
 
 ```swift
 SXXWLiquidGlassTabBarView(
@@ -204,7 +204,7 @@ SXXWLiquidGlassTabBarView(
 
 标准栏体高 64pt，左右和顶部留白 20pt，底部留白 4pt，总高 88pt。宿主可读取 `horizontalPadding`、`verticalPadding`（顶部）和 `bottomPadding` 对齐自己的内容。UIKit 和 SwiftUI 共用随 Dynamic Type 变化的实际高度，`extent` 为标准高度。图标为 24pt，标签默认 11pt。可选的 `selectedIcon` 在已选项变更时随指示器同步交叉淡化。省略时沿用 `icon`。
 
-按压时指示器横向扩张 12pt、纵向扩张 8pt，内容最多放大到 1.15 倍，放大程度取决于按压和指示器距离。普通点击在抬手并由宿主提交选中后开始滑动。拖动过程中预览指示器位置，释放时提交一次。指示器从当前速度续接，支持拖动、甩动和重选。宿主取消、进入后台或卸载时取消选择请求。
+按压时指示器横向扩张 12pt、纵向扩张 8pt，内容最多放大到 1.15 倍，放大程度取决于按压和指示器距离。滑动从当前绘制位置和速度续接，拖动时即时预览。胶囊或图标朝选中项出现可见变化后，SwiftUI 包装在下一次刷新时写入 Binding 并回读宿主确认值。交付前的连续请求以最后一个为准，Binding 拒绝更新时指示器返回已提交项。UIKit 宿主可用 `presentSelection(_:onFirstFrame:)` 采用相同的交付时机，并在回调内通过 `selectedIndex` 提交选择。开启「减少动态效果」时直接绘出目标状态再交付。宿主取消、进入后台或卸载时清除待交付的请求。
 
 `.automatic` 在编译器支持且 iOS 26 起使用 Clear Liquid Glass 底板，底板按明暗模式使用透明度为 0.28 的黑或白色，选中指示器使用半透明填色。开启系统「增强对比度」时使用常规玻璃底板。旧系统和 `.compatible` 采用 `.systemThinMaterial`。`.opaque`、系统「降低透明度」或 `reduceTransparency=true` 使用不透明主题底色。主题提供基础色、文字色和选中色。可用 `isActive=false` 暂停仍挂载但被宿主隐藏的底栏。SwiftUI 复用 UIKit 的材质、交互和减少动态效果处理。
 

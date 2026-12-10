@@ -1,5 +1,9 @@
 # Swift elements changelog
 
+## 0.0.4
+
+- SwiftUI 独立玻璃栏会先让胶囊滑动、选中图标渐变，再更新页面选择。交付前连续点击只提交最新目标。UIKit 宿主可通过 `presentSelection(_:onFirstFrame:)` 接入同一交付时机。
+
 ## 0.0.3
 
 - 独立玻璃栏的标准高为 88pt，底部留白 4pt，Clear Liquid Glass 底板 tint 的 alpha 为 0.28。
