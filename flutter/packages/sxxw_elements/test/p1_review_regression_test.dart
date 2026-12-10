@@ -16,9 +16,13 @@ Widget dateAnchor(Widget child) => Align(
 );
 
 void main() {
-  for (final editingChangesCanonical in [false, true]) {
-    testWidgets('review numeric separator change waits for composition '
-        '${editingChangesCanonical ? 'with' : 'without'} a canonical edit', (
+  for (final (scenario, draftText, hostDraft, hostCommit, display) in [
+    ('unchanged IME draft', '1,234.56', false, false, '1.234,56'),
+    ('IME draft and commit', '1,234.567', false, false, '1.234,567'),
+    ('controller draft and IME commit', '1,234.567', true, false, '1.234,567'),
+    ('controller draft and commit', '1,234.567', true, true, '1.234,5678'),
+  ]) {
+    testWidgets('number separator change waits for composition: $scenario', (
       tester,
     ) async {
       final controller = TextEditingController(text: '1,234.56');
@@ -52,14 +56,14 @@ void main() {
       await tester.tap(find.byType(TextField));
       await tester.pump();
       final editor = tester.state<EditableTextState>(find.byType(EditableText));
-      final composing = TextEditingValue(
-        text: editingChangesCanonical ? '1,234.567' : '1,234.56',
-        selection: const TextSelection(
+      const composing = TextEditingValue(
+        text: '1,234.56',
+        selection: TextSelection(
           baseOffset: 6,
           extentOffset: 2,
           isDirectional: true,
         ),
-        composing: const TextRange(start: 2, end: 6),
+        composing: TextRange(start: 2, end: 6),
       );
       tester.testTextInput.updateEditingValue(composing);
       await tester.pump();
@@ -75,14 +79,28 @@ void main() {
       );
       expect(focus.hasFocus, isTrue);
 
-      tester.testTextInput.updateEditingValue(
-        composing.copyWith(composing: TextRange.empty),
-      );
+      final draft = composing.copyWith(text: draftText);
+      if (hostDraft) {
+        controller.value = draft;
+      } else {
+        tester.testTextInput.updateEditingValue(draft);
+      }
       await tester.pump();
-      expect(
-        controller.text,
-        editingChangesCanonical ? '1.234,567' : '1.234,56',
+      expect(controller.value, draft);
+      expect(requests, isEmpty);
+
+      final committed = draft.copyWith(
+        text: hostCommit ? '1,234.5678' : draft.text,
+        composing: TextRange.empty,
       );
+      if (hostCommit) {
+        controller.value = committed;
+      } else {
+        tester.testTextInput.updateEditingValue(committed);
+      }
+      await tester.pump();
+      final editingChangesCanonical = draftText != composing.text;
+      expect(controller.text, display);
       expect(controller.selection.baseOffset, 6);
       expect(controller.selection.extentOffset, 2);
       expect(controller.selection.isDirectional, isTrue);
@@ -92,7 +110,10 @@ void main() {
         same(editor),
       );
       expect(focus.hasFocus, isTrue);
-      expect(requests, editingChangesCanonical ? ['1234.567'] : isEmpty);
+      expect(
+        requests,
+        !hostCommit && editingChangesCanonical ? ['1234.567'] : isEmpty,
+      );
     });
   }
 

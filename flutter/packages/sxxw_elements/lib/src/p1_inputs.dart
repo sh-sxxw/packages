@@ -202,8 +202,11 @@ class _SxxwNumberInputState extends State<SxxwNumberInput> {
   final _defaultFormat = SxxwInputNumberFormat();
   TextEditingController? _owned;
   bool _formatting = false;
+  bool _syncScheduled = false;
+  bool _hasActiveComposition = false;
   late SxxwInputNumberFormat _appliedFormat;
   late String _lastCanonical;
+  String? _textBeforeFormatChange;
   TextEditingValue? _pendingUserValue;
   String? _pendingUserCanonical;
   TextEditingValue? _lastSynchronizedValue;
@@ -212,6 +215,9 @@ class _SxxwNumberInputState extends State<SxxwNumberInput> {
   );
   TextEditingController get _controller => widget.controller ?? _owned!;
   SxxwInputNumberFormat get _format => widget.numberFormat ?? _defaultFormat;
+  bool get _hasPendingFormat =>
+      _appliedFormat.groupSeparator != _format.groupSeparator ||
+      _appliedFormat.decimalSeparator != _format.decimalSeparator;
   @override
   void initState() {
     super.initState();
@@ -223,22 +229,44 @@ class _SxxwNumberInputState extends State<SxxwNumberInput> {
         text: _format.display(widget.initialValue ?? ''),
       );
     _lastCanonical = _appliedFormat.canonicalize(_controller.text);
-    _sync();
     _controller.addListener(_sync);
+    _scheduleSync();
+  }
+
+  void _scheduleSync() {
+    if (_syncScheduled) return;
+    _syncScheduled = true;
+    // The host may listen to its controller above this widget. Formatting
+    // during build would notify that listener before it can rebuild safely.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncScheduled = false;
+      if (mounted) _sync();
+    });
   }
 
   void _sync() {
     if (_formatting) return;
     final value = _controller.value;
-    if (value.composing.isValid && !value.composing.isCollapsed) return;
+    final wasComposing = _hasActiveComposition;
+    _hasActiveComposition =
+        value.composing.isValid && !value.composing.isCollapsed;
+    if (_hasActiveComposition) return;
+    // A host replacement after a widget update uses the new format. An
+    // active draft and its commitment still use the old display's separators.
+    if (!wasComposing &&
+        _textBeforeFormatChange != null &&
+        value.text != _textBeforeFormatChange) {
+      _appliedFormat = _format;
+      _lastSynchronizedValue = null;
+    }
+    _textBeforeFormatChange = null;
     // Controller listeners also receive selection-only changes. Their offsets
     // already address this display text, so remapping a grouping boundary would
     // move a valid caret without a text, locale or composition change.
     if (_pendingUserValue == null &&
         _lastSynchronizedValue?.text == value.text &&
         _lastSynchronizedValue?.composing == value.composing &&
-        _appliedFormat.groupSeparator == _format.groupSeparator &&
-        _appliedFormat.decimalSeparator == _format.decimalSeparator) {
+        !_hasPendingFormat) {
       _lastSynchronizedValue = value;
       _appliedFormat = _format;
       return;
@@ -278,6 +306,7 @@ class _SxxwNumberInputState extends State<SxxwNumberInput> {
     // The new rule takes over only once composition has committed.
     final next = _format._formatEdit(oldValue, newValue, from: _appliedFormat);
     _appliedFormat = _format;
+    _textBeforeFormatChange = null;
     if (next != oldValue) {
       _pendingUserValue = next;
       _pendingUserCanonical = _appliedFormat.canonicalize(next.text);
@@ -302,13 +331,17 @@ class _SxxwNumberInputState extends State<SxxwNumberInput> {
         _owned = TextEditingController.fromValue(previous);
       else {
         _appliedFormat = _format;
+        _hasActiveComposition = false;
         _lastCanonical = _appliedFormat.canonicalize(_controller.text);
       }
       _pendingUserValue = null;
       _pendingUserCanonical = null;
       _controller.addListener(_sync);
     }
-    _sync();
+    _textBeforeFormatChange = _hasPendingFormat
+        ? _textBeforeFormatChange ?? _controller.text
+        : null;
+    _scheduleSync();
   }
 
   @override
