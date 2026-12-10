@@ -54,6 +54,18 @@ catalog 的 iOS 原生集成测试在真实 App 窗口检查三模式、中文�
 
 `SxxwThemeScope.content` 接收 `SxxwThemeContent` 上下文，通过 `$$.theme` 消费当前值。Scope 用对象字面量建立 ArkUI 按引用参数，宿主箭头原样转发 `this.catalog($$)`，既保留父级 `this`，也保留响应代理；在普通箭头中重组对象或保存 theme 快照会使内容冻结。完整用法见 HarmonyOS 接入说明；此机制符合 API12，无需使用更高版本的绑定 API。
 
+根 `SxxwThemeScope` 注入宿主持有的 `controller`。在其内容的 `@Builder` 中，可将最近父作用域的 `$$.theme` 传给子作用域的 `parentTheme`，并用 `localOverrides` 指定局部覆盖。
+
+```ts
+SxxwThemeScope({
+  parentTheme: $$.theme,
+  localOverrides: this.panelOverrides,
+  content: ($$: SxxwThemeContent) => { this.panel($$); }
+})
+```
+
+子作用域跟随根主题的模式和系统外观，通过 `WithTheme` 将合并后的颜色应用到支持换肤的 ArkUI 控件。替换局部覆盖后可即时生效。`withoutColor` 和 `withoutScalar` 等方法可恢复父级同项。`SxxwTheme.withLocalOverrides` 也可用于显式消费同一解析规则。合并会重新校验断点。发生错误时，Scope 保留最近一次有效样式，首次合并失败则使用父级，并通过可选 `onResolutionError` 回调报告。局部覆盖只作用于其子树，宿主 controller 的设置和存储维持各自的生命周期。
+
 API 12 是当前工程声明的兼容基线，与本机是否具备 SDK 是两件事。catalog HAP 使用平台组件并注入实例；HAR 构建、HAP 安装、Hypium/设备检查与纯逻辑 Node 测试分别记录。没有 SDK 时，TS/Node 逻辑测试不能证明 ArkTS 或 ArkUI 已编译，详见 [实际限制](theme-validation.md)。
 
 ## 明确不包含

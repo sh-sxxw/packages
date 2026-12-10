@@ -9,8 +9,10 @@ export { SxxwCheckbox, SxxwSwitch, SxxwSegmented } from './src/main/ets/ElementS
 export { SxxwCard, SxxwBadge, SxxwDivider, SxxwEmpty, SxxwStateView, SxxwProgress, SxxwSkeleton,
   SxxwSkeletonGroup, SxxwSkeletonClock, SxxwSkeletonContent, SxxwSkeletonView, SxxwOverlay, SxxwLayerStack } from './src/main/ets/ElementDisplay';
 export { SxxwAppBar, SxxwTabBar, SxxwTabBarContent } from './src/main/ets/ElementNavigation';
+export { SxxwMainTab, SxxwMainTabContent, SxxwMainTabs, SxxwNavigationBarStyle, sxxwNavigationTitleMode } from './src/main/ets/ElementMainTabs';
 export { SxxwModalHost, SxxwDialog, SxxwSheet, SxxwChoiceSheet, SxxwMenu } from './src/main/ets/ElementPresentation';
 export { SxxwLiquidGlassTab, SxxwLiquidGlassTabBar } from './src/main/ets/ElementLiquidGlass';
+export { SXXW_GLASS_EXTENT } from './src/main/ets/ElementGlassMath';
 export { SxxwCheckState, nextSxxwCheckState, SxxwCivilDate, SxxwCivilDateRange, SxxwDateConstraints, SxxwDateRangeDraft,
   SxxwSliderConfiguration, sxxwProgressValue, sxxwCountBadgeText, SxxwNumberFormatOptions, SxxwTextEdit,
   SxxwNumberFormatResult, sxxwNumberDisplay, sxxwFormatNumberEdit, sxxwNumberEditFromCanonical, sxxwReformatNumberEdit } from './src/main/ets/ElementP1Models';

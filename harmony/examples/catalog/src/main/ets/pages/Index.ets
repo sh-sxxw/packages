@@ -1,6 +1,6 @@
 import {
   SxxwColor, SxxwColorToken, SxxwComponentColorToken,
-  SxxwThemeConfig, SxxwThemeController, SxxwThemeMode,
+  SxxwThemeConfig, SxxwThemeController, SxxwThemeMode, SxxwThemeOverrides,
   SxxwThemeContent, SxxwThemeScope, SxxwTypography, SxxwTypographyRole
 } from '@sxxw/theme';
 
@@ -10,6 +10,9 @@ struct Index {
   private controller: SxxwThemeController = new SxxwThemeController();
   private independent: SxxwThemeController = new SxxwThemeController(new SxxwThemeConfig(SxxwThemeMode.Dark));
   @State private inputValue: string = '';
+  @State private localInputValue: string = '';
+  @State private localOverrides: SxxwThemeOverrides = new SxxwThemeOverrides()
+    .withColor(SxxwColorToken.brandDefault, new SxxwColor(32, 111, 92));
   @State private isSwitchOn: boolean = true;
   @State private sliderValue: number = 40;
   @State private showTables: boolean = false;
@@ -25,6 +28,27 @@ struct Index {
       Text('独立作用域 · 固定深色').fontSize('16fp')
       Text('主主题切换不会改变这个作用域。').fontSize('14fp')
     }
+    .padding($$.theme.scalar('spacing.base'))
+    .backgroundColor($$.theme.color(SxxwColorToken.backgroundCard).toRGBA())
+    .borderRadius($$.theme.scalar('radius.card'))
+    .width('100%')
+  }
+
+  @Builder
+  private localPreview($$: SxxwThemeContent) {
+    Column({ space: $$.theme.scalar('spacing.itemGap') }) {
+      Text('局部主题').fontSize('16fp')
+      TextInput({ text: this.localInputValue, placeholder: '切换局部品牌色后保留输入' })
+        .id('local-theme-input')
+        .onChange((value: string) => { this.localInputValue = value; })
+      Button('应用局部品牌色').id('local-theme-brand')
+        .onClick(() => {
+          this.localOverrides = this.localOverrides.withColor(SxxwColorToken.brandDefault, new SxxwColor(32, 111, 92));
+        })
+      Button('继承上层品牌色').id('local-theme-inherit')
+        .onClick(() => { this.localOverrides = this.localOverrides.withoutColor(SxxwColorToken.brandDefault); })
+    }
+    .alignItems(HorizontalAlign.Start)
     .padding($$.theme.scalar('spacing.base'))
     .backgroundColor($$.theme.color(SxxwColorToken.backgroundCard).toRGBA())
     .borderRadius($$.theme.scalar('radius.card'))
@@ -83,6 +107,11 @@ struct Index {
         .borderRadius($$.theme.scalar('radius.card'))
         .backgroundColor($$.theme.color(SxxwColorToken.backgroundCard).toRGBA())
         .width('100%')
+        SxxwThemeScope({
+          parentTheme: $$.theme,
+          localOverrides: this.localOverrides,
+          content: ($$: SxxwThemeContent) => { this.localPreview($$); }
+        })
         SxxwThemeScope({
           controller: this.independent,
           content: ($$: SxxwThemeContent) => { this.independentPreview($$); }

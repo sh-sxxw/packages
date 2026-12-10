@@ -372,6 +372,94 @@ final class GlassTabBarTests: XCTestCase {
         XCTAssertFalse(bar.isInteracting); XCTAssertEqual(bar.contentScales,[1,1,1,1])
     }
 
+    @MainActor func testDragReleaseAcrossTabBoundaryUsesFinalTouchOnce() throws {
+        let bar = try SXXWLiquidGlassTabBar(tabs: makeTabs(),selectedIndex: 0,theme: SXXWUIKitTheme())
+        bar.frame = CGRect(x: 0,y: 0,width: 390,height: 104); bar.layoutIfNeeded()
+        var now: CFTimeInterval = 0
+        bar.elementMotion.timeSource = { now }
+        var requested: [Int] = []
+        bar.onSelected = { requested.append($0) }
+        let boundary = bar.barFrame.width/2
+        let lastMove = CGPoint(x: boundary-1,y: 32), release = CGPoint(x: boundary+1,y: 32)
+
+        bar.beginInteraction(at: CGPoint(x: boundary-43,y: 32))
+        now = 0.5; bar.moveInteraction(to: lastMove)
+        XCTAssertTrue(requested.isEmpty)
+        now = 0.55; bar.endInteraction(at: release)
+        bar.endInteraction(at: release)
+        XCTAssertEqual(requested,[2])
+        XCTAssertFalse(bar.isInteracting)
+        XCTAssertEqual(bar.selectedIndex,0)
+    }
+
+    @MainActor func testDragReleaseAfterPauseUsesFinalTouchWithoutEarlierFling() throws {
+        let bar = try SXXWLiquidGlassTabBar(tabs: makeTabs(),selectedIndex: 0,theme: SXXWUIKitTheme())
+        bar.frame = CGRect(x: 0,y: 0,width: 390,height: 104); bar.layoutIfNeeded()
+        var now: CFTimeInterval = 0
+        bar.elementMotion.timeSource = { now }
+        var requested: [Int] = []
+        bar.onSelected = { requested.append($0) }
+
+        bar.beginInteraction(at: CGPoint(x: 160,y: 32))
+        now = 0.05; bar.moveInteraction(to: CGPoint(x: 174,y: 32))
+        XCTAssertTrue(requested.isEmpty)
+        now = 0.55; bar.endInteraction(at: CGPoint(x: 176,y: 32))
+        bar.endInteraction(at: CGPoint(x: 176,y: 32))
+        XCTAssertEqual(requested,[2])
+        XCTAssertFalse(bar.isInteracting)
+    }
+
+    @MainActor func testQuickDragReleaseKeepsFlingWithRepeatedOrCoalescedSample() throws {
+        let bar = try SXXWLiquidGlassTabBar(tabs: makeTabs(),selectedIndex: 0,theme: SXXWUIKitTheme())
+        bar.frame = CGRect(x: 0,y: 0,width: 390,height: 104); bar.layoutIfNeeded()
+        bar.elementMotion.timeSource = { 0 }
+        var requested: [Int] = []
+        bar.onSelected = { requested.append($0) }
+
+        bar.beginInteraction(at: CGPoint(x: 146,y: 32), timestamp: 1)
+        bar.moveInteraction(to: CGPoint(x: 174,y: 32), timestamp: 1.02)
+        bar.endInteraction(at: CGPoint(x: 174,y: 32), timestamp: 1.028)
+        XCTAssertEqual(requested,[2])
+
+        bar.semanticContentAttribute = .forceRightToLeft
+        bar.setNeedsLayout(); bar.layoutIfNeeded()
+        bar.beginInteraction(at: CGPoint(x: 146,y: 32), timestamp: 2)
+        bar.moveInteraction(to: CGPoint(x: 174,y: 32), timestamp: 2.02)
+        bar.endInteraction(at: CGPoint(x: 176,y: 32), timestamp: 2.02)
+        bar.endInteraction(at: CGPoint(x: 176,y: 32), timestamp: 2.02)
+        XCTAssertEqual(requested,[2,0])
+        XCTAssertFalse(bar.isInteracting)
+    }
+
+    @MainActor func testDragReleaseUsesVelocityFromFinalTouchSample() throws {
+        let bar = try SXXWLiquidGlassTabBar(tabs: makeTabs(),selectedIndex: 0,theme: SXXWUIKitTheme())
+        bar.frame = CGRect(x: 0,y: 0,width: 390,height: 104); bar.layoutIfNeeded()
+        var requested: [Int] = []
+        bar.onSelected = { requested.append($0) }
+
+        bar.beginInteraction(at: CGPoint(x: 132,y: 32), timestamp: 1)
+        bar.moveInteraction(to: CGPoint(x: 170,y: 32), timestamp: 1.3)
+        bar.endInteraction(at: CGPoint(x: 174,y: 32), timestamp: 1.31)
+        XCTAssertEqual(requested,[2])
+        XCTAssertFalse(bar.isInteracting)
+    }
+
+    @MainActor func testDragReleaseWithoutValidTouchKeepsLastDragTarget() throws {
+        let bar = try SXXWLiquidGlassTabBar(tabs: makeTabs(),selectedIndex: 0,theme: SXXWUIKitTheme())
+        bar.frame = CGRect(x: 0,y: 0,width: 390,height: 104); bar.layoutIfNeeded()
+        var requested: [Int] = []
+        bar.onSelected = { requested.append($0) }
+        let invalidReleases: [CGPoint?] = [nil, CGPoint(x: CGFloat.nan,y: 32)]
+
+        for release in invalidReleases {
+            bar.beginInteraction(at: CGPoint(x: 132,y: 32), timestamp: 1)
+            bar.moveInteraction(to: CGPoint(x: 174,y: 32), timestamp: 1.02)
+            bar.endInteraction(at: release, timestamp: 1.03)
+        }
+        XCTAssertEqual(requested,[1,1])
+        XCTAssertFalse(bar.isInteracting)
+    }
+
     @MainActor func testDragCancellationCommitsNearestButHostCancellationIsSilent() throws {
         let bar = try SXXWLiquidGlassTabBar(tabs: makeTabs(),selectedIndex: 0,theme: SXXWUIKitTheme())
         let window = mount(bar); defer { bar.removeFromSuperview(); window.isHidden = true }

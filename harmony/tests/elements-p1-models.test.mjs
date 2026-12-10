@@ -3,6 +3,7 @@ import test from 'node:test';
 import { SxxwCalendarDraft, ProductionSxxwDatePickerHost, ProductionSxxwDateRangePickerHost, flushInlineFrames } from './CalendarDraft.ts';
 import { SxxwPresentationSession } from './ElementModels.ts';
 import { SxxwPopoverViewport, sxxwPopoverContentWidth } from './ElementPopoverGeometry.ts';
+import { ProductionSliderInteraction, SliderChangeMode, TouchType, KeyCode, KeyType, flushSliderFrames, nativeSliderMaximum, nativeSliderStep } from './SliderInteraction.ts';
 import { SxxwCheckState, nextSxxwCheckState, SxxwCivilDate, SxxwCivilDateRange, SxxwDateConstraints,
   SxxwSliderConfiguration, SxxwNumberFormatOptions, SxxwTextEdit, sxxwFormatNumberEdit, SxxwDateRangeDraft,
   sxxwNumberDisplay, sxxwProgressValue, sxxwCountBadgeText, sxxwReformatNumberEdit, sxxwReformatUserNumberEdit,
@@ -106,6 +107,194 @@ test('slider keyboard moves to the neighboring grid endpoint including a short f
   assert.equal(slider.nextValue(10, false), 9);
   assert.equal(slider.nextValue(9, true), 10);
   assert.equal(slider.nextValue(3, false), 0);
+});
+
+function sliderInteraction(value, configuration = new SxxwSliderConfiguration()) {
+  const slider = new ProductionSliderInteraction();
+  const events = [];
+  slider.configuration = configuration;
+  slider.value = value;
+  slider.externalValue();
+  slider.onStart = (next) => events.push(['start', next]);
+  slider.onValueChange = (next) => events.push(['change', next]);
+  slider.onEnd = (next) => events.push(['end', next]);
+  slider.onCancel = (next) => events.push(['cancel', next]);
+  return { slider, events };
+}
+
+test('slider ends an accessibility operation with no native movement and accepts later host updates', () => {
+  for (const value of [50, 49.1234567, 100]) {
+    const { slider, events } = sliderInteraction(value);
+    const position = Math.fround(slider.nativePosition);
+    slider.nativeChange(position, SliderChangeMode.Begin);
+    slider.nativeChange(position, SliderChangeMode.End);
+    slider.value = 60;
+    slider.externalValue();
+    flushSliderFrames();
+    assert.deepEqual(events, [['start', value], ['end', value]], `unchanged position from ${value}`);
+    assert.equal(slider.nativePosition, 0.6 * nativeSliderMaximum);
+  }
+});
+
+test('slider native accessibility increments and decrements use the logical neighboring values', () => {
+  const { slider, events } = sliderInteraction(9, new SxxwSliderConfiguration(0, 10, 3));
+  slider.onValueChange = (next) => {
+    events.push(['change', next]);
+    slider.value = next;
+    slider.externalValue();
+  };
+  for (const direction of [1, -1]) {
+    const position = Math.fround(slider.nativePosition);
+    const next = Math.fround(position + direction * Math.fround(nativeSliderStep));
+    assert.notEqual(next, position, 'native step survives Float32 rounding');
+    slider.nativeChange(position, SliderChangeMode.Begin);
+    slider.nativeChange(next, SliderChangeMode.End);
+    flushSliderFrames();
+  }
+  assert.deepEqual(events, [['start', 9], ['change', 10], ['end', 10], ['start', 10], ['change', 9], ['end', 9]]);
+});
+
+test('slider ignores native reports whose operation has already been cleared', () => {
+  const { slider, events } = sliderInteraction(50);
+  const moved = Math.fround(slider.nativePosition + nativeSliderStep);
+  slider.nativeChange(moved, SliderChangeMode.Moving);
+  slider.nativeChange(moved, SliderChangeMode.Click);
+  slider.nativeChange(moved, SliderChangeMode.End);
+  flushSliderFrames();
+  assert.deepEqual(events, []);
+});
+
+function touchSlider(slider, type, x, y = 20) {
+  slider.touch({ type, changedTouches: [{ id: 1, x, y }] });
+}
+
+test('slider taps and drags use the visible track midpoint even when ArkUI quantizes below it', () => {
+  for (const rtl of [false, true]) {
+    const { slider, events } = sliderInteraction(150, new SxxwSliderConfiguration(0, 300, 2));
+    slider.trackWidth = 310;
+    slider.rtl = rtl;
+    const midpoint = rtl ? 305 - 83 : 5 + 83;
+
+    slider.nativeChange(500000, SliderChangeMode.Begin);
+    touchSlider(slider, TouchType.Down, midpoint);
+    slider.nativeChange(276666.625, SliderChangeMode.Click);
+    slider.nativeChange(276666.625, SliderChangeMode.End);
+    touchSlider(slider, TouchType.Up, midpoint);
+    flushSliderFrames();
+    assert.deepEqual(events.splice(0), [['start', 150], ['change', 84], ['end', 84]]);
+
+    slider.nativeChange(500000, SliderChangeMode.Begin);
+    touchSlider(slider, TouchType.Down, 155);
+    slider.nativeChange(276666.625, SliderChangeMode.Moving);
+    touchSlider(slider, TouchType.Move, midpoint);
+    assert.deepEqual(events, [['start', 150], ['change', 84]]);
+    slider.nativeChange(276666.625, SliderChangeMode.End);
+    touchSlider(slider, TouchType.Up, midpoint);
+    flushSliderFrames();
+    assert.deepEqual(events, [['start', 150], ['change', 84], ['end', 84]]);
+  }
+});
+
+test('slider accepts taps beyond the native thumb track and cancels a pointer exactly once', () => {
+  const { slider, events } = sliderInteraction(0, new SxxwSliderConfiguration(0, 300, 2));
+  slider.trackWidth = 310;
+  slider.nativeChange(0, SliderChangeMode.Begin);
+  touchSlider(slider, TouchType.Down, 13);
+  slider.nativeChange(0, SliderChangeMode.End);
+  touchSlider(slider, TouchType.Up, 13);
+  flushSliderFrames();
+  assert.deepEqual(events.splice(0), [['start', 0], ['change', 8], ['end', 8]]);
+
+  slider.nativeChange(0, SliderChangeMode.Begin);
+  touchSlider(slider, TouchType.Down, 13);
+  slider.nativeChange(276666.625, SliderChangeMode.Moving);
+  touchSlider(slider, TouchType.Move, 88);
+  slider.nativeChange(276666.625, SliderChangeMode.End);
+  touchSlider(slider, TouchType.Cancel, 88);
+  flushSliderFrames();
+  assert.deepEqual(events, [['start', 0], ['change', 84], ['cancel', 84]]);
+});
+
+test('slider drags from visible endpoints without native movement and restores a rejected value', () => {
+  for (const rtl of [false, true]) {
+    const { slider, events } = sliderInteraction(0, new SxxwSliderConfiguration(0, 300, 2));
+    slider.trackWidth = 310;
+    slider.rtl = rtl;
+    const endpoint = rtl ? 305 : 5;
+    const inner = rtl ? endpoint - 8 : endpoint + 8;
+    slider.nativeChange(0, SliderChangeMode.Begin);
+    touchSlider(slider, TouchType.Down, endpoint);
+    touchSlider(slider, TouchType.Move, inner);
+    assert.deepEqual(events, [['start', 0], ['change', 8]]);
+    slider.nativeChange(0, SliderChangeMode.End);
+    touchSlider(slider, TouchType.Up, inner);
+    assert.equal(slider.fraction, 8 / 300);
+    flushSliderFrames();
+    assert.equal(slider.fraction, 0);
+    assert.deepEqual(events, [['start', 0], ['change', 8], ['end', 8]]);
+  }
+});
+
+test('slider leaves a vertical scroll to its parent and reports cancellation without a change', () => {
+  const { slider, events } = sliderInteraction(150, new SxxwSliderConfiguration(0, 300, 2));
+  slider.trackWidth = 310;
+  slider.nativeChange(500000, SliderChangeMode.Begin);
+  touchSlider(slider, TouchType.Down, 88, 20);
+  touchSlider(slider, TouchType.Move, 89, 40);
+  touchSlider(slider, TouchType.Move, 255, 40);
+  slider.nativeChange(850000, SliderChangeMode.End);
+  touchSlider(slider, TouchType.Cancel, 255, 40);
+  flushSliderFrames();
+  assert.deepEqual(events, [['start', 150], ['cancel', 150]]);
+});
+
+test('slider keyboard commands cannot finish an active pointer operation', () => {
+  const { slider, events } = sliderInteraction(50);
+  slider.trackWidth = 110;
+  touchSlider(slider, TouchType.Down, 55);
+  touchSlider(slider, TouchType.Move, 85);
+  assert.equal(slider.handleKey({ type: KeyType.Down, keyCode: KeyCode.KEYCODE_DPAD_LEFT }), true);
+  assert.deepEqual(events, [['start', 50], ['change', 80]]);
+  touchSlider(slider, TouchType.Up, 105);
+  flushSliderFrames();
+  assert.deepEqual(events, [['start', 50], ['change', 80], ['change', 100], ['end', 100]]);
+});
+
+test('slider keyboard reverses horizontal directions in RTL and reaches both endpoints', () => {
+  const { slider, events } = sliderInteraction(9, new SxxwSliderConfiguration(0, 10, 3));
+  slider.rtl = true;
+  slider.onValueChange = (next) => {
+    events.push(['change', next]);
+    slider.value = next;
+    slider.externalValue();
+  };
+  for (const keyCode of [KeyCode.KEYCODE_DPAD_LEFT, KeyCode.KEYCODE_DPAD_RIGHT,
+    KeyCode.KEYCODE_MOVE_HOME, KeyCode.KEYCODE_MOVE_END]) {
+    assert.equal(slider.handleKey({ type: KeyType.Down, keyCode }), true);
+    flushSliderFrames();
+  }
+  assert.deepEqual(events, [
+    ['start', 9], ['change', 10], ['end', 10],
+    ['start', 10], ['change', 9], ['end', 9],
+    ['start', 9], ['change', 0], ['end', 0],
+    ['start', 0], ['change', 10], ['end', 10],
+  ]);
+});
+
+test('slider does not restore a stale preview when the change callback disables the control', () => {
+  const { slider, events } = sliderInteraction(50);
+  slider.trackWidth = 110;
+  slider.onValueChange = (next) => {
+    events.push(['change', next]);
+    slider.isDisabled = true;
+    slider.availabilityChanged();
+  };
+  touchSlider(slider, TouchType.Down, 55);
+  touchSlider(slider, TouchType.Move, 85);
+  touchSlider(slider, TouchType.Up, 105);
+  flushSliderFrames();
+  assert.equal(slider.fraction, 0.5);
+  assert.deepEqual(events, [['start', 50], ['change', 80]]);
 });
 
 test('slider pointer endpoints remain exact even across cancellation-prone asymmetric bounds', () => {

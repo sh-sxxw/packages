@@ -47,14 +47,14 @@ ArkUI API 12 的动态组合标签采用全局、只读取 `$$` 上下文的 `@B
 
 内容缩放取决于指示器到每项的距离：在 .52 至 .88 个项距之间做 smoothstep 衰减，将按压强度控制的 1…1.15 放大作用于邻近的选中图文层。未选层只显示在指示器形状外，选中层只显示在其内部，两层采用同一运动形状的反向/正向裁切，避免文字叠显。触摸取消时，已开始的拖动按最近项结束；进入后台或宿主卸载仅清理瞬态，不新增选择事件。参考的 onTapDown 经过 Flutter 点击识别超时，并非原始指针按下事件；平台手势识别时机与底层材质能力的差异需在实际验证结果中说明。
 
-ArkUI 实现随参考 hybrid 分支在按下时预览指示器，抬起或结束拖动时提交一次选择。Swift 独立玻璃栏在按下时给出按压反馈，普通点击在抬手并由宿主提交选中后开始滑动，拖动时仍预览位置并在释放时提交。Flutter standard 分支按上游点击识别回调提交。普通触摸取消结束预览，已经形成拖动的取消按最近项结束，生命周期取消只清理瞬态。UIKit 兼容入口在底栏区域协调自身横向手势与宿主导航返回。
+按下独立玻璃栏时，当前选中项显示压力反馈。拖动时预览位置，点按抬手后开始移动。Apple SwiftUI 封装与 ArkUI 在胶囊或备用选中图标出现可见变化后交付请求，交付前的连续请求以最后一个为准。UIKit 宿主可通过 `presentSelection(_:onFirstFrame:)` 接入同一时序。宿主拒绝后从当前呈现态回到已提交项。普通触摸取消只结束预览，已拖动的取消按最近项处理，生命周期取消只清理瞬态。Apple 和鸿蒙的正常拖动抬手采用最终有效坐标，速度样本在 40ms 后失效。Flutter standard 分支沿用上游点击识别回调。
 
 历史示例提供真实受控主底栏、可滚动背景、明暗切换和重选反馈，使用中性页面文案，不迁移交易页面。自定义栏的安全区和正文避让由宿主组合，分别核对单次留白，避免重复计算。
 
 ## 平台与兼容配置
 
 - Swift SDK 声明 iOS 13 / tools 5.9。独立玻璃栏默认顶部留白 20pt、底部 4pt，标准总高 88pt。iOS 26 起默认使用 Clear Liquid Glass，增强对比度时采用常规玻璃，降低透明度时使用不透明主题底色。旧系统采用兼容材质。原生主底栏采用系统材质和平台交互。[Swift 独立玻璃栏接入](../swift/ELEMENTS.md#独立玻璃栏兼容入口)
-- Harmony 默认 API 12 HAR/HAP 保持。API 12 实现兼容材质及共同几何/动效；官方[沉浸光感](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/arkts-immersive-light-sense-enable/)需要 API 26 且宿主 targetSdk 至少 26，单独运行时判断不足以开启。[独立原生预览](../harmony/examples/native-glass-preview/README.md)使用显式 product 与不同 bundle，默认目标不随之改变；实际能力与降级结果单独记录。
+- Harmony 保持 API 12 HAR/HAP。独立玻璃栏标准高为 88vp，顶部及两侧留白 20vp，底部留白 4vp，背景采用 ArkUI 磨砂。`SxxwMainTabs` 基于系统 `Tabs` 呈现宿主页面。`sxxwNavigationTitleMode` 把 inline 和 large 映射到宿主 `Navigation` 的 `Mini` 和 `Free`。沉浸光感需要 API 26 及相应的宿主 targetSdk，现有独立预览使用显式 product 和独立 bundle。[鸿蒙接入](../harmony/packages/elements/README.md#标签栏与玻璃主底栏) · [独立原生预览](../harmony/examples/native-glass-preview/README.md) · [沉浸光感](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/arkts-immersive-light-sense-enable/)
 - `liquid_glass_widgets 1.17.2` 的 Dart/Flutter 下限满足本库，但其 iOS plugin 要求 iOS 15。Flutter 玻璃能力放入可选 `sxxw_elements_glass` 扩展包，core `sxxw_elements` 不强制引入该 plugin。现有 catalog 已为 iOS 15，可显式消费扩展；启动前等待玻璃初始化，检查首帧背景，不开启性能监控。
 
 ## 历史验收与交付顺序

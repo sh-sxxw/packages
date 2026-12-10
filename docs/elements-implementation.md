@@ -41,7 +41,7 @@
 | TabBar | 受控标签、等宽/滚动、下划线 | 空列表收起，变化与重选分开，不拥有内容页 |
 | Overlay / Layers | 局部蒙层、背景点击和层级 | 不自行关闭，不改变系统窗口或页面路由 |
 
-主底栏在上述 P0 基线之外单列。Swift 当前使用 `SXXWMainTabBarController` 承载宿主提供的顶级页面，SwiftUI 包装共享同一个 UIKit 实现。旧版独立玻璃栏和其他平台的视觉、运动和兼容分支见[导航外观对齐](elements-navigation-alignment.md)。现行接入见 [Swift 原生主底栏](../swift/ELEMENTS.md#原生主底栏)。
+主底栏在上述 P0 基线之外单列。Swift 使用 `SXXWMainTabBarController` 承载宿主提供的顶级页面，SwiftUI 包装共享同一个 UIKit 实现。鸿蒙的 `SxxwMainTabs` 使用 ArkUI Tabs 呈现宿主页面。独立玻璃栏的共同交互与平台材质见[导航外观对齐](elements-navigation-alignment.md)。[Swift 接入](../swift/ELEMENTS.md#原生主底栏) · [鸿蒙接入](../harmony/packages/elements/README.md#标签栏与玻璃主底栏)
 
 ## 共同状态与呈现规则
 

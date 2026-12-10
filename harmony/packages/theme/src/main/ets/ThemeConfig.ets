@@ -192,6 +192,18 @@ export class SxxwThemeOverrides {
     return new SxxwThemeOverrides(this.colors, this.components, this.semantics);
   }
 
+  merging(local: SxxwThemeOverrides): SxxwThemeOverrides {
+    const colors = new Map<string, SxxwColor>(this.colors);
+    const components = new Map<string, SxxwColor>(this.components);
+    const semantics = new Map<string, SxxwColor>(this.semantics);
+    const scalars = new Map<string, number>(this.scalars);
+    local.colors.forEach((value: SxxwColor, key: string) => { colors.set(key, value); });
+    local.components.forEach((value: SxxwColor, key: string) => { components.set(key, value); });
+    local.semantics.forEach((value: SxxwColor, key: string) => { semantics.set(key, value); });
+    local.scalars.forEach((value: number, key: string) => { scalars.set(key, value); });
+    return new SxxwThemeOverrides(colors, components, semantics, scalars);
+  }
+
   private editColor(values: Map<string, SxxwColor>, token: string, color?: SxxwColor,
     appearance?: SxxwAppearance): void {
     const modes: SxxwAppearance[] = appearance === undefined ?

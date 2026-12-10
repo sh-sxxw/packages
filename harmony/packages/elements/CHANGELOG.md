@@ -2,6 +2,11 @@
 
 ## 0.1.0 — 未发布
 
+- 新增原生主标签容器 `SxxwMainTabs` 和导航标题模式适配。宿主持有选中 ID 和导航栈，页面按稳定 ID 保留状态。
+- 独立玻璃栏标准高为 88vp，支持备用选中图标和可见转场后通知宿主。释放位置取最终触点，停顿超过 40ms 后按最近项结束。
+- 对齐 UIKit 的 Button 按压和悬停背景色，四种样式沿用现有主题角色和前景色。
+- 修复 Slider 拖动期间键盘抢占，以及同步停用时旧预览覆盖宿主值的问题，保留键盘相邻刻度与独立取消事件。
+
 - Calendar跨modifier复用稳定WrappedBuilder，保持内部Text身份；动画策略独立观察，等值constraints/weekLabels复制不反写Draft，真实内容变化仍更新。最终Date/Range六组真实动效通过，其中两组reduce保留原80ms早帧断言。透明外层使用静态opacity，内部120ms颜色是两端共同增强。
 
 - 对齐Swift与参考P1的Radio/三态紧凑布局与焦点、Slider标签/停止点/暗色halo、Date触发器与无间距日历、Progress24/2.4及不定配方、Count12与Dot8；不改Slider网格算法与数字格式化。

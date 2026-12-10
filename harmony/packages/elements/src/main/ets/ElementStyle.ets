@@ -35,12 +35,16 @@ export function elementWeight(theme: SxxwTheme, heading: boolean = false): numbe
 export function elementButtonWeight(theme: SxxwTheme, size: SxxwElementSize | undefined): number {
   return size === undefined ? new SxxwTypography(theme, SxxwTypographyRole.LabelLarge).weight : elementWeight(theme, size > 40);
 }
-export function elementButtonBackground(theme: SxxwTheme, variant: SxxwButtonVariant, disabled: boolean, loading: boolean, hover: boolean): string {
-  if (variant === SxxwButtonVariant.Outlined || variant === SxxwButtonVariant.Text) { return 'transparent'; }
+export function elementButtonBackground(theme: SxxwTheme, variant: SxxwButtonVariant, disabled: boolean, loading: boolean, highlighted: boolean): string {
+  if (variant === SxxwButtonVariant.Outlined || variant === SxxwButtonVariant.Text) {
+    return highlighted && !disabled && !loading ? elementColor(theme, SxxwColorToken.overlayHover) : 'transparent';
+  }
   if (loading && variant === SxxwButtonVariant.Filled) { return elementRole(theme, SxxwComponentColorToken.buttonLoadingBackground); }
   if (disabled || loading) { return elementRole(theme, SxxwComponentColorToken.buttonDisabledBackground); }
-  if (variant === SxxwButtonVariant.Tonal) { return elementRole(theme, hover ? SxxwComponentColorToken.buttonTonalHover : SxxwComponentColorToken.buttonTonalBackground); }
-  return elementColor(theme, SxxwColorToken.brandDefault);
+  if (variant === SxxwButtonVariant.Tonal) {
+    return elementRole(theme, highlighted ? SxxwComponentColorToken.buttonTonalHover : SxxwComponentColorToken.buttonTonalBackground);
+  }
+  return elementColor(theme, highlighted ? SxxwColorToken.brandDefaultDim : SxxwColorToken.brandDefault);
 }
 export function elementButtonForeground(theme: SxxwTheme, variant: SxxwButtonVariant, disabled: boolean, loading: boolean): string {
   if (loading && variant === SxxwButtonVariant.Filled) { return elementRole(theme, SxxwComponentColorToken.buttonLoadingForeground); }

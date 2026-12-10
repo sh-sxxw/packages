@@ -24,7 +24,8 @@ test('glass rejects empty/duplicate/unknown destinations without mutating host a
 });
 
 test('glass physical tap slices, RTL, single destination and resisted overdrag remain coherent', () => {
-  assert.equal(glass.SXXW_GLASS_BAR_HEIGHT, 64); assert.equal(glass.SXXW_GLASS_PADDING, 20); assert.equal(glass.SXXW_GLASS_EXTENT, 104);
+  assert.equal(glass.SXXW_GLASS_BAR_HEIGHT, 64); assert.equal(glass.SXXW_GLASS_PADDING, 20);
+  assert.equal(glass.SXXW_GLASS_BOTTOM_PADDING, 4); assert.equal(glass.SXXW_GLASS_EXTENT, 88);
   for (let index = 0; index < 4; index++) {
     const center = (index + 0.5) * 350 / 4;
     assert.equal(glass.glassIndexAt(center, 350, 4), index);
@@ -37,6 +38,40 @@ test('glass physical tap slices, RTL, single destination and resisted overdrag r
   assert.equal(glass.glassReleaseIndex(-1 / 3, 176, 350, 4), 2);
   assert.equal(glass.glassReleaseIndex(-1 / 3, 176, 350, 4, true), 1);
   assert.equal(glass.glassReleaseIndex(1.6, 10000, 350, 4), 3);
+});
+
+test('glass release uses the lift coordinate after a pause, and a cancelled drag uses the last move', () => {
+  const drag = new glass.SxxwGlassDragSample(50, 100e6);
+  drag.move(140, 110e6);
+  const last = glass.glassAlignmentAt(140, 300, 3);
+  assert.equal(drag.release(251, 160e6, last, 300, 3, false), 2);
+  assert.equal(drag.release(251, 160e6, last, 300, 3, true), 0);
+  assert.equal(drag.release(151, 151e6, last, 300, 3, false), 1);
+  assert.equal(drag.release(undefined, 115e6, last, 300, 3, false), 1);
+  assert.equal(drag.release(Number.NaN, 115e6, last, 300, 3, false), 1);
+});
+
+test('glass fling handles reused and coalesced samples, a final reversal, and missing timestamps', () => {
+  const drag = new glass.SxxwGlassDragSample(105, 100e6);
+  drag.move(145, 110e6);
+  const last = glass.glassAlignmentAt(145, 300, 3);
+  assert.equal(drag.release(145, 150e6, last, 300, 3, false), 2);
+  assert.equal(drag.release(145, 150e6 + 1, last, 300, 3, false), 1);
+  assert.equal(drag.release(151, 110e6, last, 300, 3, false), 2);
+  assert.equal(drag.release(143, 110e6, last, 300, 3, false), 1);
+  assert.equal(drag.release(143, 111e6, last, 300, 3, false), 0);
+  assert.equal(drag.release(251, Number.NaN, last, 300, 3, false), 2);
+});
+
+test('glass delivery can follow capsule travel or an icon fade, but never motion away from the target', () => {
+  const cue = new glass.SxxwGlassSelectionCue(1, 1, [0, 1], -1, [1, 0]);
+  assert.equal(cue.index, 1);
+  assert.equal(cue.isVisible(-1, [1, 0], 300), false);
+  assert.equal(cue.isVisible(-1.1, [1, 0], 300), false);
+  assert.equal(cue.isVisible(-0.999, [0.98, 0.02], 300), false);
+  assert.equal(cue.isVisible(-0.8, [1, 0], 300), true);
+  assert.equal(cue.isVisible(-1, [0.95, 0.05], 300), true);
+  assert.equal(cue.isVisible(1, [0, 1], 300), true);
 });
 
 test('glass response-based springs preserve initial velocity and a reversal samples the current trajectory', () => {
@@ -75,6 +110,18 @@ test('glass magnifies selected rendered content only during intensity and near t
   const rest = glass.glassPill(350, 4, -1, 0, 0, 0, true), pressed = glass.glassPill(350, 4, -1, 1, 0, 0, true);
   assert.deepEqual([rest.x, rest.y, rest.width, rest.height], [4, 24, 85.5, 56]);
   assert.deepEqual([pressed.x, pressed.y, pressed.width, pressed.height], [-8, 16, 109.5, 72]);
+});
+
+test('glass paint height covers a fully pressed capsule during a rapid drag', () => {
+  const spring = new glass.SxxwGlassSpring(-1, 1, 0, 150, 0.14);
+  let bottom = 0;
+  for (let elapsed = 0; elapsed <= 150; elapsed += 4) {
+    const { value, velocity } = spring.sample(elapsed);
+    const pill = glass.glassPill(350, 3, value, 1, velocity, 0, true);
+    bottom = Math.max(bottom, pill.y + pill.height);
+  }
+  assert.ok(bottom > glass.SXXW_GLASS_EXTENT);
+  assert.equal(glass.SXXW_GLASS_PILL_PAINT_HEIGHT, Math.ceil(bottom));
 });
 
 // Flatten only the M/L/C/Z commands the actual renderer consumes. The winding
@@ -118,7 +165,7 @@ test('glass actual clip contours are complementary through press, sway, travel a
     for (const density of [1, 2.5]) {
       const forward = contours(glass.glassPillPath(pill, density)), inverse = contours(glass.glassInversePath(350, pill, density));
       for (let x = 5; x < 350; x += 11) {
-        for (let y = 5; y < 104; y += 9) {
+        for (let y = 5; y < glass.SXXW_GLASS_EXTENT; y += 9) {
           assert.notEqual(winding(forward, x * density, y * density) !== 0, winding(inverse, x * density, y * density) !== 0,
             `overlap/gap at ${x},${y}; alignment ${alignment}, density ${density}`);
         }

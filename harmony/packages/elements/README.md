@@ -1,6 +1,6 @@
 # @sxxw/elements
 
-依赖 `@sxxw/theme` 的原生 ArkUI P0/P1 通用控件 HAR，并提供 `SxxwLiquidGlassTabBar` 主底栏。兼容/目标声明保持 API 12；使用 SDK API 26 编译，不据此声明最低版本、真机、所有输入法或读屏已通过。P1 的当前结果单独记录于 [P1 验收记录](../../P1_VALIDATION.md)；交易组件、Toast/a_toast 与 route 不在本轮范围。
+依赖 `@sxxw/theme` 的原生 ArkUI P0/P1 通用控件 HAR，包含系统主标签容器和独立玻璃栏。兼容/目标声明保持 API 12，使用 SDK API 26 编译。P1 的结果见 [P1 验收记录](../../P1_VALIDATION.md)。
 
 ## 接入
 
@@ -47,7 +47,8 @@ SxxwButton({ theme: theme, label: '操作', onAction: (): void => { this.current
 | Sheet / ChoiceSheet | `SxxwSheet` 组合内容、`SxxwChoiceSheet` 类型化选项；取消不选中 |
 | Menu | `SxxwMenu` 原生锚定菜单；空/全禁用不可开，取消不调用选择 |
 | AppBar / TabBar | `SxxwAppBar` 只通知 leading 动作；`SxxwTabBar` 等宽或滚动、120ms标签/焦点与160ms显露，选择/重选分开，不拥有页面 |
-| LiquidGlassTabBar | `SxxwLiquidGlassTabBar`；64高、20留白、24图标/11标签，受控稳定ID、press/drag/spring、兼容磨砂；原生API26预览独立配置 |
+| MainTabs | `SxxwMainTabs` 承载宿主页面，以稳定 ID 受控选择。`sxxwNavigationTitleMode` 为宿主的系统导航栏配置 inline 或 large 标题 |
+| LiquidGlassTabBar | `SxxwLiquidGlassTabBar`。栏体 64vp，标准总高 88vp，支持拖动、备用选中图标和兼容磨砂 |
 | Overlay / Layers | `SxxwOverlay` 仅通知背景点击；`SxxwLayerStack` 只组织当前容器层级 |
 
 Checkbox / Switch 保留真实原生选择节点与语义，以本库绘制层承载紧凑勾形、spring、挤压；Segmented 使用一个共享指示块。宿主拒绝受控值时恢复原值，不把内部的原生 toggle 值变更视作最终选择。
@@ -94,7 +95,7 @@ Popup原生层负责首选方向与翻转，库在API12路径通过实际`UICont
 
 可选 `onDraftChange` 只报告用户实际改变的不可变日期/起止快照；程序同步、重开、主题和约束刷新不冒充用户草稿事件。区间回调可携带仅有start的未完成草稿，和 `onConfirm` 完成范围明确分离。回调在内部草稿赋值后执行，允许宿主预览、换肤或更新约束，返回后不再次覆盖宿主状态。
 
-Slider 相邻网格包含最后不足step的一段，因此0/3/6/9/10上减小10得到9。手势start读取宿主初始规范值，change/end/cancel为请求值；同手势相同请求不重复change，pointerCancel只发cancel、不发end，禁用/失活/卸载静默清理。API12原生Slider保留其百分比角色，以额外可读文本提供真实业务域的值/min/max；没有将normalized百分比伪装成业务域原生AX值。辅助与键盘离散调整按相邻业务网格处理。三态在API12使用可本地化状态文字，未用布尔checked谎报mixed；真实读屏行为仍需独立验证。
+Slider 相邻网格包含最后不足step的一段，因此0/3/6/9/10上减小10得到9。手势start读取宿主初始规范值，change/end/cancel为请求值；同手势相同请求不重复change，pointerCancel只发cancel、不发end，禁用/失活/卸载静默清理。API12原生Slider保留其百分比角色，以额外可读文本提供真实业务域的值/min/max；没有将normalized百分比伪装成业务域原生AX值。辅助与键盘离散调整按相邻业务网格处理，指针跟踪期间键盘调整不会中断当前手势。三态在API12使用可本地化状态文字，未用布尔checked谎报mixed；真实读屏行为仍需独立验证。
 
 数字输入的宿主规范串使用`.`、无分组，不转Double/金额，保留`-`、`.`、`-.`和小数末尾零。分隔符必须是不同的单个非代理UTF16码元，不能是数字或负号。活动marked/composing期间保留原文本和选区；提交时先按输入原先显示的分隔符解析，再按最新格式显示，双端/反向选区分别映射。原生API12的预编辑元数据由P0 Input可选`onEditingChange`传递；原有`onValueChange`时序和次数不改变。模型覆盖不等于真实拼音输入法验收。输入对宽窄更新保持同一Flex及两个TextInput，窄时保留240/96首选宽度（各自最多容器宽）整项换行，不把两个输入都拉满。
 
@@ -104,7 +105,7 @@ Slider 相邻网格包含最后不足step的一段，因此0/3/6/9/10上减小10
 
 颜色/语义/组件角色、文字档位、间距和圆角复用现有 theme，不新增平行色板。`SxxwElementStyle` 的显式颜色、字体、padding、radius 优先于主题。原生宿主仍可使用 ArkUI 外层布局修饰符。
 
-Button 未指定尺寸时消费 theme 的 control.height / iconSize、LabelLarge、spacing.base、radius.button；显式尺寸沿参考五档配方，图文单行溢出省略。支持 `leadingIcon`、宿主 `imageSource` 或文字前缀。外层最小 48vp 触控区独立保留。Checkbox 图形 16vp、圆角方形；Switch 图形 md40×24 / sm28×16；两者真实图形与至少 48vp 命中区分开，相邻控件不叠加热区。Segmented 的紧凑视觉外留纵向命中区；md 等宽需要有界宽度，sm 长标签由宿主组合横向滚动。禁用文字始终使用 segmentedDisabled 角色，包括保留的选中项。单项普通文字不强制 Inter 或导入参考字体。
+Button 未指定尺寸时消费 theme 的 control.height / iconSize、LabelLarge、spacing.base、radius.button；显式尺寸沿参考五档配方，图文单行溢出省略。支持 `leadingIcon`、宿主 `imageSource` 或文字前缀。按压和悬停时，Filled 采用 `brandDefaultDim`，Tonal 采用 `buttonTonalHover`，Outlined/Text 采用 `overlayHover`。各档前景色和外层最小 48vp 触控区保持稳定。Checkbox 图形 16vp、圆角方形；Switch 图形 md40×24 / sm28×16；两者真实图形与至少 48vp 命中区分开，相邻控件不叠加热区。Segmented 的紧凑视觉外留纵向命中区；md 等宽需要有界宽度，sm 长标签由宿主组合横向滚动。禁用文字始终使用 segmentedDisabled 角色，包括保留的选中项。单项普通文字不强制 Inter 或导入参考字体。
 
 图标是本库原创以16vp为坐标基准的Path几何，不引入字体或品牌资产。Path 指令使用物理 px，按当前 UIContext 的 `vp2px` 换算，布局和线宽仍用 vp；不能把固定 0…16 指令误当作 16vp。选项业务值保持稳定 ID；标签或 disabled 等展示数据改变时，只更新对应按钮节点的渲染 key，避免 ArkUI ForEach 保留旧项；单纯主题/选中值更新不重建 Input 或 Scope。API 12 的选中按钮通过宿主可本地化的 `selectedLabel` 描述选中状态，没有无保护调用 API 13 `accessibilitySelected`。
 
@@ -147,9 +148,20 @@ SxxwLiquidGlassTabBar({ theme: $$.theme, tabs: this.destinations, value: this.se
   onSelect: (tab: SxxwLiquidGlassTab): void => { this.selectedId = tab.id; } })
 ```
 
-玻璃项目列表必须非空、ID/文案非空且ID唯一，value必须有效；同帧tabs/value更新按一次postFrame合并校验，避免V1逐字段同步误报。图标由宿主给 `iconKind` 或模板 `imageSource`，None不画。兼容材质使用API12背景磨砂与已有语义颜色；不把它称为Flutter折射、色散或API26沉浸光感。默认栏体64、横/纵留白20、extent104，额外系统安全区和正文避让由宿主单次组合。
+玻璃项目列表必须非空，ID 和文案非空，ID 唯一且 `value` 有效。同帧 `tabs`、`value` 更新在渲染后合并校验。宿主提供 `iconKind` 或模板 `imageSource`，也可传入 `selectedIconKind` 或 `selectedImageSource` 添加备用选中图标。栏体高 64vp，两侧和顶部各 20vp，底部 4vp，`SXXW_GLASS_EXTENT` 为 88vp。宿主负责额外安全区与正文避让。
 
-未选图文使用pill反向裁切，品牌图文使用相同pill正向裁切，避免两套重影；选中层按press强度和邻近程度从1放大到1.15，标签默认11、选中600/未选500。位置interactive response150/bounce.14、release response350/.15，强度response300/.15，sway response250/0；它们是物理spring参数，从当前值/速度续接并等待容差settle，不是到response毫秒硬切。原生触摸采用hybrid适配：按下只预览与press、tap up/drag release才提交一次；普通cancel不提交、已drag的cancel按nearest、后台/不活动/卸载silent取消。宿主拒绝后回弹到其value，RTL只做一次物理映射。`reduceMotion`中途立即静态；`isActive`与`isDisabled`阻断输入，`reduceTransparency`采用不透明兼容表面。
+未选和选中图文使用互补的胶囊裁切，备用图标随选择淡入淡出。普通点击按下时显示压力反馈，抬手后开始移动。拖动持续预览，抬手按最终坐标及最近 40ms 的速度确定目标。胶囊或图标开始朝目标变化后报告请求，尚未交付的连续请求保留最新目标。重选仍报告，宿主拒绝后恢复已提交值。普通触摸取消只清除按压，已拖动时取最近项，后台、不活动和卸载时清除待交付选择。`reduceMotion` 直接更新视觉后交付，`isActive` 和 `isDisabled` 阻断输入，`reduceTransparency` 使用不透明的主题背景。
+
+`SxxwMainTabs` 使用系统 `Tabs` 呈现 1 至 5 个标签页。`SxxwMainTab(id, title, icon?)` 接受可访问标题与可选资源图标或 `TabBarSymbol`。通过 `content: ($$: SxxwMainTabContent) => void` 按稳定 ID 构建页面。宿主持有 `value`，在 `onSelect` 中提交切换或继续保留旧值。程序更新不产生请求。标签重排按 ID 复用连接中的页面。首次配置需要有效的 `value`，后续无效更新保留之前的标签和选择，宿主可在同帧更新目标列表与选择。
+
+```ts
+Navigation(this.pathStack) {
+  SxxwMainTabs({ tabs: this.tabs, value: this.selectedId, content: mainTabPage,
+    onSelect: (tab: SxxwMainTab): void => { this.selectedId = tab.id; } })
+}.title(this.title).titleMode(sxxwNavigationTitleMode(SxxwNavigationBarStyle.Large))
+```
+
+`Inline` 对应 ArkUI `Mini`，`Large` 对应随滚动收起的 `Free`。宿主原有 `Navigation` 继续拥有导航栈、返回操作和标题内容。
 
 API26增强为独立 `glassPreview` product / bundle，使用真正横向 `Tabs` 的 End 浮动栏和 `systemMaterial`，不改变default API12 SDK或catalog。其系统Tabs外壳与独立玻璃组件的几何、动效和材质参数差异分别验证，不声称光学等价。接入、构建与启动见 [原生玻璃预览](../../examples/native-glass-preview/README.md)，第三方参考许可见 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)。
 

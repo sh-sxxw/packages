@@ -4,8 +4,8 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
-// Executes the actual platform-independent .ets sources through Node's TS transform.
-// This does not run the ArkTS checker, ArkUI compiler, SDK, or native theme scope.
+// Executes actual .ets logic through Node's TS transform. The scope adapter
+// models synchronous @Watch callbacks without ArkUI rendering or the SDK.
 const workspace = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const source = join(workspace, 'packages/theme/src/main/ets');
 const temporary = await mkdtemp(join(tmpdir(), 'sxxw-harmony-theme-'));
@@ -26,6 +26,26 @@ async function prepare(directory, target) {
 
 try {
   await prepare(source, temporary);
+  const scope = await readFile(join(source, 'ThemeScope.ets'), 'utf8');
+  const buildStart = scope.indexOf('\n  build() {');
+  const watchedProp = /^  @Prop @Watch\('(\w+)'\) (\w+): (.+) = undefined;$/gm;
+  if (buildStart < 0 || [...scope.matchAll(watchedProp)].length !== 2) {
+    throw new Error('Cannot find native theme scope builder or watched properties');
+  }
+  const scopeHarness = scope.slice(0, buildStart)
+    .replace(/^import .* from '@kit\.[^']+';\n/gm, '')
+    .replace(/from '(\.\.?\/[^']+)'/g, "from '$1.ts'")
+    .replace('@Component\nexport struct', 'export class')
+    .replace(/^  @BuilderParam .*\n|^  @Builder\n  private emptyContent.*\n/gm, '')
+    .replace('@State ', '')
+    .replace(watchedProp, (_, watch, name, type) => `  private _${name}: ${type} = undefined;
+  get ${name}(): ${type} { return this._${name}; }
+  set ${name}(value: ${type}) {
+    if (value === this._${name}) { return; }
+    this._${name} = value;
+    this.${watch}();
+  }`);
+  await writeFile(join(temporary, 'ThemeScope.ts'), scopeHarness + '\n}\n');
   await writeFile(join(temporary, 'package.json'), '{"type":"module"}\n');
   await copyFile(join(workspace, 'tests/theme-core.test.mjs'), join(temporary, 'theme-core.test.mjs'));
   const result = spawnSync(process.execPath,

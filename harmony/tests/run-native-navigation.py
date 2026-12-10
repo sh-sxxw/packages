@@ -66,7 +66,10 @@ class NativeNavigation(motion.NativeMotion):
         for _attempt in range(6):
             try:
                 bar = self.find(node_id='elements-motion-target-glass')
-                if motion.module.bounds(bar)[3] - motion.module.bounds(bar)[1] >= 350: return bar
+                _, bar_top, _, bar_bottom = motion.module.bounds(bar)
+                _, viewport_top, _, viewport_bottom = motion.module.bounds(self.find(kind='Scroll'))
+                if viewport_top < bar_top < bar_bottom < viewport_bottom:
+                    return bar
             except AssertionError: pass
             scroll = self.find(kind='Scroll')
             left, top, right, bottom = motion.module.bounds(scroll)

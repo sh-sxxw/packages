@@ -1,5 +1,5 @@
 import { SxxwColor } from './ThemeColor';
-import { SxxwAppearance, SxxwThemeConfig, SxxwThemeMode } from './ThemeConfig';
+import { SxxwAppearance, SxxwThemeConfig, SxxwThemeMode, SxxwThemeOverrides } from './ThemeConfig';
 import { SxxwColorToken, SxxwComponentColorToken, SxxwTokenData } from './generated/TokenData';
 
 export enum SxxwBreakpoint { Mobile = 'mobile', Tablet = 'tablet', Desktop = 'desktop', Wide = 'wide' }
@@ -17,6 +17,12 @@ export class SxxwTheme {
     this.config = config;
     this.appearance = config.mode === SxxwThemeMode.System ? systemAppearance :
       (config.mode === SxxwThemeMode.Dark ? SxxwAppearance.Dark : SxxwAppearance.Light);
+  }
+
+  /** Resolve a child layer without changing the parent or its controller. */
+  withLocalOverrides(local: SxxwThemeOverrides): SxxwTheme {
+    const merged = this.config.overrides.merging(local);
+    return new SxxwTheme(this.config.withOverrides(merged), this.appearance);
   }
 
   color(token: SxxwColorToken): SxxwColor {

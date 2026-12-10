@@ -6,6 +6,7 @@ import { SxxwAppearance as Appearance, SxxwThemeMode as Mode, SxxwThemeConfig as
   SxxwThemeOverrides as Overrides } from './ThemeConfig.ts';
 import { SxxwTheme as Theme, SxxwBreakpoint as Breakpoint } from './Theme.ts';
 import { SxxwThemeController as Controller } from './ThemeController.ts';
+import { SxxwThemeScope as Scope } from './ThemeScope.ts';
 import { SxxwNativeColors as NativeColors } from './NativeTheme.ts';
 import { encodeSxxwTheme as encode, decodeSxxwTheme as decode } from './ThemePersistence.ts';
 import { SxxwTypography as Typography, SxxwTypographyRole as TypographyRole,
@@ -86,6 +87,82 @@ test('overrides and reset are immutable, per mode, and isolated from caller-owne
   assert.equal(new Theme(new Config(Mode.Dark, original)).color(Color.brandDefault).red, 1);
   assert.equal(new Theme(new Config(Mode.Dark, original.resetColors())).scalar('spacing.itemGap'), 11);
   assert.equal(new Theme(new Config(Mode.Dark, original.resetScalars())).scalar('spacing.itemGap'), 8);
+});
+
+test('nested local overrides inherit live root changes without altering the controller or siblings', () => {
+  const rootBrand = new SxxwColor(1, 2, 3);
+  const localDarkBrand = new SxxwColor(4, 5, 6);
+  const local = new Overrides().withColor(Color.brandDefault, localDarkBrand, Appearance.Dark)
+    .withScalar('spacing.itemGap', 12);
+  const nestedForeground = new SxxwColor(7, 8, 9);
+  const nested = new Overrides().withColor(Color.contentInverse, nestedForeground)
+    .withComponentColor(Component.buttonLoadingBackground, nestedForeground)
+    .withSemanticColor('content.primary', nestedForeground)
+    .withScalar('spacing.itemGap', 16);
+  const controller = new Controller(new Config(Mode.System, new Overrides().withColor(Color.brandDefault, rootBrand)));
+
+  const light = controller.theme.withLocalOverrides(local);
+  assert.equal(light.color(Color.brandDefault).toRGBA(), rootBrand.toRGBA());
+  controller.setSystemAppearance(Appearance.Dark);
+  const dark = controller.theme.withLocalOverrides(local);
+  const child = dark.withLocalOverrides(nested);
+  assert.equal(child.appearance, Appearance.Dark);
+  assert.equal(child.color(Color.brandDefaultOpacity).toRGBA(), 'rgba(4,5,6,0.14)');
+  assert.equal(new NativeColors(child).brand, localDarkBrand.toRGBA());
+  assert.equal(new NativeColors(child).fontOnPrimary, nestedForeground.toRGBA());
+  assert.equal(child.componentColor(Component.buttonLoadingBackground).toRGBA(), nestedForeground.toRGBA());
+  assert.equal(child.semanticColor('content.primary').toRGBA(), nestedForeground.toRGBA());
+  assert.equal(child.scalar('spacing.itemGap'), 16);
+  assert.equal(dark.scalar('spacing.itemGap'), 12);
+  assert.equal(controller.theme.scalar('spacing.itemGap'), 8);
+  assert.equal(controller.theme.color(Color.brandDefault).toRGBA(), rootBrand.toRGBA());
+
+  controller.setConfig(controller.config.withOverrides(controller.config.overrides.withScalar('spacing.base', 24)));
+  const updated = controller.theme.withLocalOverrides(local).withLocalOverrides(nested);
+  assert.equal(updated.scalar('spacing.base'), 24);
+  assert.equal(updated.scalar('spacing.itemGap'), 16);
+  assert.equal(light.appearance, Appearance.Light);
+  controller.dispose();
+});
+
+test('local composition validates combined breakpoints and preserves the base snapshot when it fails', () => {
+  const parent = new Theme(new Config(Mode.Light, new Overrides().withScalar('breakpoint.mobile', 1000)));
+  const local = new Overrides().withScalar('breakpoint.tablet', 900);
+  assert.throws(() => parent.withLocalOverrides(local), /mobile < tablet < desktop/);
+  assert.equal(parent.breakpoint(1000), Breakpoint.Mobile);
+  assert.equal(parent.withLocalOverrides(local.withoutScalar('breakpoint.tablet')).breakpoint(1024), Breakpoint.Tablet);
+});
+
+test('scope resolves the final watched inputs and cancels pending changes on disappearance', async () => {
+  const parent = mobile => new Theme(new Config(Mode.Light, new Overrides().withScalar('breakpoint.mobile', mobile)));
+  const local = tablet => new Overrides().withScalar('breakpoint.tablet', tablet);
+  const scope = new Scope();
+  const errors = [];
+  scope.parentTheme = parent(768);
+  scope.localOverrides = local(900);
+  scope.onResolutionError = error => {
+    errors.push(error.message);
+    scope.localOverrides = local(1150);
+  };
+  scope.aboutToAppear();
+  assert.equal(scope.resolved.scalar('breakpoint.tablet'), 900);
+
+  scope.parentTheme = parent(1000);
+  scope.localOverrides = local(1100);
+  await turn();
+  assert.deepEqual(errors, []);
+  assert.equal(scope.resolved.scalar('breakpoint.tablet'), 1100);
+
+  scope.localOverrides = local(900);
+  await turn();
+  assert.equal(errors.length, 1);
+  assert.equal(scope.resolved.scalar('breakpoint.tablet'), 1150);
+
+  scope.localOverrides = local(900);
+  scope.aboutToDisappear();
+  await turn();
+  assert.equal(errors.length, 1);
+  assert.equal(scope.resolved.scalar('breakpoint.tablet'), 1150);
 });
 
 test('font foundations propagate to roles unless the role explicitly overrides them', () => {

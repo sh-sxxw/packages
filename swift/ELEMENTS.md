@@ -204,7 +204,7 @@ SXXWLiquidGlassTabBarView(
 
 标准栏体高 64pt，左右和顶部留白 20pt，底部留白 4pt，总高 88pt。宿主可读取 `horizontalPadding`、`verticalPadding`（顶部）和 `bottomPadding` 对齐自己的内容。UIKit 和 SwiftUI 共用随 Dynamic Type 变化的实际高度，`extent` 为标准高度。图标为 24pt，标签默认 11pt。可选的 `selectedIcon` 在已选项变更时随指示器同步交叉淡化。省略时沿用 `icon`。
 
-按压时指示器横向扩张 12pt、纵向扩张 8pt，内容最多放大到 1.15 倍，放大程度取决于按压和指示器距离。滑动从当前绘制位置和速度续接，拖动时即时预览。胶囊或图标朝选中项出现可见变化后，SwiftUI 包装在下一次刷新时写入 Binding 并回读宿主确认值。交付前的连续请求以最后一个为准，Binding 拒绝更新时指示器返回已提交项。UIKit 宿主可用 `presentSelection(_:onFirstFrame:)` 采用相同的交付时机，并在回调内通过 `selectedIndex` 提交选择。开启「减少动态效果」时直接绘出目标状态再交付。宿主取消、进入后台或卸载时清除待交付的请求。
+按压时指示器横向扩张 12pt、纵向扩张 8pt，内容最多放大到 1.15 倍，放大程度取决于按压和指示器距离。滑动从当前绘制位置和速度续接，拖动时即时预览。抬手以最终触点判断最近项，系统未提供有效触点时沿用最后一次拖动位置。距最后移动超过 40ms 时按最近项结束，快速释放根据最后两次有效采样判断是否再移动一项。胶囊或图标朝选中项出现可见变化后，SwiftUI 包装在下一次刷新时写入 Binding 并回读宿主确认值。交付前的连续请求以最后一个为准，Binding 拒绝更新时指示器返回已提交项。UIKit 宿主可用 `presentSelection(_:onFirstFrame:)` 采用相同的交付时机，并在回调内通过 `selectedIndex` 提交选择。开启「减少动态效果」时直接绘出目标状态再交付。宿主取消、进入后台或卸载时清除待交付的请求。
 
 `.automatic` 在编译器支持且 iOS 26 起使用 Clear Liquid Glass 底板，底板按明暗模式使用透明度为 0.28 的黑或白色，选中指示器使用半透明填色。开启系统「增强对比度」时使用常规玻璃底板。旧系统和 `.compatible` 采用 `.systemThinMaterial`。`.opaque`、系统「降低透明度」或 `reduceTransparency=true` 使用不透明主题底色。主题提供基础色、文字色和选中色。可用 `isActive=false` 暂停仍挂载但被宿主隐藏的底栏。SwiftUI 复用 UIKit 的材质、交互和减少动态效果处理。
 

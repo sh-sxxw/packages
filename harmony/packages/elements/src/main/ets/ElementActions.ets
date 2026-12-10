@@ -69,7 +69,7 @@ export struct SxxwButton {
   @Prop @Watch('updateVisuals') isLoading: boolean = false;
   @Prop @Watch('updateVisuals') style: SxxwElementStyle = new SxxwElementStyle();
   @Prop @Watch('snapVisuals') reduceMotion: boolean = false;
-  @Prop @Watch('snapVisuals') isActive: boolean = true;
+  @Prop @Watch('updateVisuals') isActive: boolean = true;
   onAction: () => void = (): void => {};
   @State private hovered: boolean = false;
   @State private focused: boolean = false;
@@ -82,7 +82,11 @@ export struct SxxwButton {
   @State private visible: boolean = true;
   aboutToAppear(): void {
     this.validateLabel(); this.motion = new SxxwMotion(this.getUIContext(), false); this.snapVisuals();
-    this.windowObserver = new SxxwActionWindowObserver((showing: boolean): void => { this.showing = showing; this.snapVisuals(); });
+    this.windowObserver = new SxxwActionWindowObserver((showing: boolean): void => {
+      this.showing = showing;
+      if (!showing) { this.pressed = false; }
+      this.snapVisuals();
+    });
     this.windowObserver.bind(this.getUIContext());
   }
   aboutToDisappear(): void {
@@ -91,7 +95,8 @@ export struct SxxwButton {
   private validateLabel(): void { if (this.label.length === 0) { throw new Error('Button requires an accessible label'); } }
   private iconSize(): number { return this.controlSize === undefined ? this.theme.scalar('control.iconSize') : this.controlSize <= 32 ? 12 : this.controlSize === 36 ? 14 : this.controlSize === 40 ? 16 : 20; }
   private targetPaint(): SxxwButtonPaint {
-    return new SxxwButtonPaint(this.style.background ?? elementButtonBackground(this.theme, this.variant, this.isDisabled, this.isLoading, this.hovered),
+    const highlighted: boolean = this.isActive && (this.hovered || this.pressed);
+    return new SxxwButtonPaint(this.style.background ?? elementButtonBackground(this.theme, this.variant, this.isDisabled, this.isLoading, highlighted),
       this.style.foreground ?? elementButtonForeground(this.theme, this.variant, this.isDisabled, this.isLoading),
       this.style.outline ?? elementColor(this.theme, this.focused ? SxxwColorToken.brandDefault : SxxwColorToken.borderPrimary),
       this.style.radius ?? elementButtonRadius(this.theme, this.controlSize), this.focused ? 2 : this.variant === SxxwButtonVariant.Outlined ? 1 : 0,
@@ -99,7 +104,7 @@ export struct SxxwButton {
   }
   private snapVisuals(): void { this.motion?.stop(); this.target = this.targetPaint(); this.paint = this.target; }
   private updateVisuals(): void {
-    if (this.isDisabled || this.isLoading) { this.pressed = false; }
+    if (this.isDisabled || this.isLoading || !this.isActive) { this.pressed = false; }
     const next: SxxwButtonPaint = this.targetPaint();
     if (this.motion === undefined || this.reduceMotion || !this.isActive || !this.showing || !this.visible) { this.snapVisuals(); return; }
     if (this.target.same(next)) { return; }
@@ -142,19 +147,25 @@ export struct SxxwButton {
       .constraintSize({ minHeight: this.controlSize ?? this.theme.scalar('control.height'), minWidth: 48 })
       .backgroundColor(this.paint.background).borderRadius(this.paint.radius)
       .border({ width: this.paint.borderWidth, color: this.paint.outline })
-      .opacity(this.pressed ? 0.8 : 1)
+      .opacity(this.style.background !== undefined && this.pressed ? 0.8 : 1)
     }
+    .stateEffect(false)
     .fontColor(this.paint.foreground)
     .backgroundColor('transparent').padding(0).constraintSize({ minHeight: 48, minWidth: 48 })
     .enabled(!this.isDisabled && !this.isLoading)
     .accessibilityText(this.label).accessibilityDescription(this.isLoading ? 'loading' : '')
     .onHover((hover: boolean): void => { this.hovered = hover; this.updateVisuals(); })
     .onFocus((): void => { this.focused = true; this.updateVisuals(); }).onBlur((): void => { this.focused = false; this.updateVisuals(); })
-    .onTouch((event: TouchEvent): void => { this.pressed = event.type === TouchType.Down; })
+    .onTouch((event: TouchEvent): void => {
+      if (event.type === TouchType.Move) { return; }
+      this.pressed = event.type === TouchType.Down;
+      this.updateVisuals();
+    })
     .onClick((): void => { if (!this.isDisabled && !this.isLoading) { this.onAction(); } })
     .onAppear((): void => { this.windowObserver?.bind(this.getUIContext()); })
     .onVisibleAreaChange([0, 1], (_isExpanding: boolean, ratio: number): void => {
-      this.visible = ratio > 0; if (!this.visible) { this.snapVisuals(); }
+      this.visible = ratio > 0;
+      if (!this.visible) { this.pressed = false; this.snapVisuals(); }
     })
   }
 }

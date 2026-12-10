@@ -1,7 +1,33 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SxxwElementOption, SxxwPresentationSession, SxxwPresentationKind, SxxwDismissReason,
-  validateSxxwOptions, validateSxxwActions, SxxwElementAction, sxxwCanOpenMenu } from './ElementModels.ts';
+  validateSxxwOptions, validateSxxwActions, SxxwElementAction, sxxwCanOpenMenu, SxxwButtonVariant } from './ElementModels.ts';
+
+import { elementButtonBackground, elementButtonForeground } from './ElementStyle.ts';
+import { SxxwAppearance, SxxwColorToken, SxxwComponentColorToken, SxxwTheme } from './ElementTheme.ts';
+
+test('buttons use the shared theme roles for hover and press while inactive variants retain their resting colors', () => {
+  for (const appearance of [SxxwAppearance.Light, SxxwAppearance.Dark]) {
+    const theme = new SxxwTheme(undefined, appearance);
+    const color = (token) => theme.color(token).toRGBA();
+    const role = (token) => theme.componentColor(token).toRGBA();
+    for (const [variant, resting, highlighted, foreground] of [
+      [SxxwButtonVariant.Filled, color(SxxwColorToken.brandDefault), color(SxxwColorToken.brandDefaultDim), SxxwColorToken.contentInverse],
+      [SxxwButtonVariant.Tonal, role(SxxwComponentColorToken.buttonTonalBackground), role(SxxwComponentColorToken.buttonTonalHover), SxxwColorToken.contentPrimary],
+      [SxxwButtonVariant.Outlined, 'transparent', color(SxxwColorToken.overlayHover), SxxwColorToken.contentPrimary],
+      [SxxwButtonVariant.Text, 'transparent', color(SxxwColorToken.overlayHover), SxxwColorToken.brandDefault],
+    ]) {
+      assert.equal(elementButtonBackground(theme, variant, false, false, false), resting);
+      assert.equal(elementButtonBackground(theme, variant, false, false, true), highlighted);
+      assert.equal(elementButtonForeground(theme, variant, false, false), color(foreground));
+      assert.equal(elementButtonBackground(theme, variant, true, false, true),
+        resting === 'transparent' ? 'transparent' : role(SxxwComponentColorToken.buttonDisabledBackground));
+      assert.equal(elementButtonBackground(theme, variant, false, true, true),
+        variant === SxxwButtonVariant.Filled ? role(SxxwComponentColorToken.buttonLoadingBackground) :
+          resting === 'transparent' ? 'transparent' : role(SxxwComponentColorToken.buttonDisabledBackground));
+    }
+  }
+});
 
 test('options keep stable IDs and empty/all-disabled menus cannot open', () => {
   assert.equal(sxxwCanOpenMenu([]), false);

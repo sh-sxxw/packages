@@ -1,5 +1,9 @@
 # Swift elements changelog
 
+## 未发布
+
+- 独立玻璃栏拖动释放以抬手触点计算目标，避免跨过标签边界时误选相邻项。
+
 ## 0.0.4
 
 - SwiftUI 独立玻璃栏会先让胶囊滑动、选中图标渐变，再更新页面选择。交付前连续点击只提交最新目标。UIKit 宿主可通过 `presentSelection(_:onFirstFrame:)` 接入同一交付时机。

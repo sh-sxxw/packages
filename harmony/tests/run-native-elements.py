@@ -183,7 +183,11 @@ class NativeCatalog:
         self.dump('input-entered', screenshot=True)
         initial = self.input_snapshot()
         assert initial['text'] == '中文控件123' and initial['focused'] == 'true'
-        self.click('选择部分文本')
+        # Shift+Left selects text without moving the editor when the keyboard
+        # leaves the programmatic selection button outside the viewport.
+        for _ in range(3):
+            self.run('shell', 'uitest', 'uiInput', 'keyEvent', '2047', '2014')
+        self.dump('input-selection')
         assert self.find(node_id='elements-input-selection')['text'] == '已选中 3 个字符'
         modes = []
         for mode in ['dark', 'light']:

@@ -6,7 +6,8 @@ import {
   SxxwCard, SxxwBadge, SxxwStatusTone, SxxwDivider, SxxwStateView, SxxwStateKind, SxxwEmpty,
   SxxwSkeleton, SxxwSkeletonContent, SxxwSkeletonView, SxxwProgress, SxxwOverlay, SxxwLayerStack,
   SxxwDialog, SxxwSheet, SxxwChoiceSheet, SxxwMenu, SxxwPresentationSession,
-  SxxwElementAction, SxxwPresentationResult, SxxwPresentationKind, SxxwDismissReason, SxxwLiquidGlassTab, SxxwLiquidGlassTabBar
+  SxxwElementAction, SxxwPresentationResult, SxxwPresentationKind, SxxwDismissReason, SxxwLiquidGlassTab, SxxwLiquidGlassTabBar,
+  SXXW_GLASS_EXTENT, SxxwMainTab, SxxwMainTabContent, SxxwMainTabs, SxxwNavigationBarStyle, sxxwNavigationTitleMode
 } from '@sxxw/elements';
 import { AnimatorResult } from '@ohos.animator';
 import { ElementsPreviewCard } from './ElementsPreviewCard';
@@ -18,6 +19,28 @@ function composedTabLabel($$: SxxwTabBarContent) {
     SxxwElementIcon({ kind: SxxwElementIconKind.Search, iconSize: $$.iconSize, color: $$.foreground })
     Text($$.option.label).fontSize($$.fontSize).fontWeight($$.fontWeight).fontColor($$.foreground).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
   }.justifyContent(FlexAlign.Center)
+}
+
+@Component
+struct MainTabSamplePage {
+  @Prop tabId: string = '';
+  @State private text: string = '';
+  build() {
+    Scroll() {
+      Column({ space: 12 }) {
+        TextInput({ text: this.text, placeholder: '切换标签后保留输入' })
+          .onChange((value: string): void => { this.text = value; }).id('elements-main-tab-input-' + this.tabId)
+        ForEach([1, 2, 3, 4, 5, 6], (index: number) => {
+          Text('内容 ' + index).width('100%').height(48)
+        }, (index: number): string => String(index))
+      }.width('100%').padding(12)
+    }.width('100%').height('100%')
+  }
+}
+
+@Builder
+function mainTabSamplePage($$: SxxwMainTabContent) {
+  MainTabSamplePage({ tabId: $$.id })
 }
 
 @Entry
@@ -40,7 +63,8 @@ struct Elements {
     new SxxwElementOption('skeleton', 'Skeleton 骨架'), new SxxwElementOption('progress', 'Progress 加载'),
     new SxxwElementOption('dialog', 'Dialog 对话框'), new SxxwElementOption('sheet', 'Sheet / ChoiceSheet 面板'),
     new SxxwElementOption('menu', 'Menu 菜单'), new SxxwElementOption('appbar', 'AppBar 顶部栏'),
-    new SxxwElementOption('tabbar', 'TabBar 标签栏'), new SxxwElementOption('glass', 'LiquidGlassTabBar 玻璃主底栏'), new SxxwElementOption('layers', 'Overlay / Layers 层级')
+    new SxxwElementOption('tabbar', 'TabBar 标签栏'), new SxxwElementOption('glass', 'LiquidGlassTabBar 玻璃主底栏'),
+    new SxxwElementOption('layers', 'Overlay / Layers 层级'), new SxxwElementOption('mainTabs', '原生主标签与导航标题')
   ];
   private descriptions: Map<string, string> = new Map<string, string>([
     ['button', '品牌、中性、描边与文字按钮；对照五档尺寸、禁用和加载状态。'],
@@ -63,7 +87,8 @@ struct Elements {
     ['appbar', '标题、leading、actions 与底部区域组合，导航动作由宿主决定。'],
     ['tabbar', '等宽或可滚动标签，选择、重选分开，不拥有内容页。'],
     ['glass', '玻璃主底栏：按压、拖动与回弹保留受控选择，兼容材质复用当前主题。'],
-    ['layers', '局部层级与背景蒙层独立组合，蒙层只报告点击，不自行导航。']
+    ['layers', '局部层级与背景蒙层独立组合，蒙层只报告点击，不自行导航。'],
+    ['mainTabs', '原生 Tabs 负责呈现页面，选择和导航标题样式由宿主控制。']
   ]);
   private sizes: SxxwElementSize[] = [SxxwElementSize.XS, SxxwElementSize.SM, SxxwElementSize.MD, SxxwElementSize.LG, SxxwElementSize.XL];
   private variants: SxxwSegmentedVariant[] = [SxxwSegmentedVariant.Brand, SxxwSegmentedVariant.Neutral, SxxwSegmentedVariant.Ghost];
@@ -116,7 +141,17 @@ struct Elements {
   @State private glassRtl: boolean = false;
   @State private glassActive: boolean = true;
   @State private glassReduceTransparency: boolean = false;
-  @State private glassTabs: SxxwLiquidGlassTab[] = [new SxxwLiquidGlassTab('discover', '发现', SxxwElementIconKind.Search), new SxxwLiquidGlassTab('updates', '动态', SxxwElementIconKind.Sun), new SxxwLiquidGlassTab('profile', '我的', SxxwElementIconKind.Moon)];
+  @State private glassTabs: SxxwLiquidGlassTab[] = [
+    new SxxwLiquidGlassTab('discover', '发现', SxxwElementIconKind.Search, undefined, SxxwElementIconKind.Calendar),
+    new SxxwLiquidGlassTab('updates', '动态', SxxwElementIconKind.Sun, undefined, SxxwElementIconKind.Moon),
+    new SxxwLiquidGlassTab('profile', '我的', SxxwElementIconKind.Moon, undefined, SxxwElementIconKind.Sun)
+  ];
+  @State private mainTabs: SxxwMainTab[] = [new SxxwMainTab('home', '首页'), new SxxwMainTab('browse', '发现'), new SxxwMainTab('profile', '我的')];
+  @State private mainTabValue: string = 'home';
+  @State private mainTabRequests: number = 0;
+  @State private mainTabAccept: boolean = true;
+  @State private largeNavigationTitle: boolean = true;
+  private mainTabNavigation: NavPathStack = new NavPathStack();
   @State private overlayVisible: boolean = false;
   aboutToDisappear(): void {
     this.alive = false; this.stopDemoClock(); this.motionProbe?.stop(); this.motionProbe = undefined;
@@ -484,7 +519,7 @@ struct Elements {
             }.width('100%').height(112).justifyContent(FlexAlign.Center).borderRadius(16)
               .backgroundColor($$.theme.color(index % 3 === 0 ? SxxwColorToken.brandDefaultOpacity : index % 3 === 1 ? SxxwColorToken.upPositiveOpacity : SxxwColorToken.warningDefaultOpacity).toRGBA())
           }, (index: number): string => String(index))
-        }.padding({ left: 16, right: 16, top: 20, bottom: 104 }).width('100%')
+        }.padding({ left: 16, right: 16, top: 20, bottom: SXXW_GLASS_EXTENT }).width('100%')
       }.width('100%').height('100%').id('elements-glass-background')
       SxxwLiquidGlassTabBar({ theme: $$.theme, tabs: this.glassTabs, value: this.glassValue, reduceMotion: this.reduceMotion,
         rtl: this.glassRtl, isActive: this.glassActive, reduceTransparency: this.glassReduceTransparency, selectedLabel: '已选中',
@@ -509,8 +544,30 @@ struct Elements {
     SxxwButton({ theme: $$.theme, reduceMotion: this.reduceMotion, label: '重排底栏项目', variant: SxxwButtonVariant.Text,
       onAction: (): void => { this.glassTabs = [this.glassTabs[2], this.glassTabs[1], this.glassTabs[0]]; } })
     SxxwButton({ theme: $$.theme, reduceMotion: this.reduceMotion, label: '修改底栏文案', variant: SxxwButtonVariant.Text,
-      onAction: (): void => { this.glassTabs = this.glassTabs.map((tab: SxxwLiquidGlassTab): SxxwLiquidGlassTab => new SxxwLiquidGlassTab(tab.id, tab.id === 'updates' ? '消息更新' : tab.label, tab.iconKind, tab.imageSource)); } })
+      onAction: (): void => {
+        this.glassTabs = this.glassTabs.map((tab: SxxwLiquidGlassTab): SxxwLiquidGlassTab => new SxxwLiquidGlassTab(tab.id,
+          tab.id === 'updates' ? '消息更新' : tab.label, tab.iconKind, tab.imageSource, tab.selectedIconKind, tab.selectedImageSource));
+      } })
     Text('API12兼容磨砂；系统原生沉浸光感在独立API26预览中展示。').fontSize(12).fontColor($$.theme.color(SxxwColorToken.contentSecondary).toRGBA())
+  }
+  @Builder private mainTabsSample($$: SxxwThemeContent) {
+    Navigation(this.mainTabNavigation) {
+      SxxwMainTabs({ tabs: this.mainTabs, value: this.mainTabValue, content: mainTabSamplePage,
+        onSelect: (tab: SxxwMainTab): void => {
+          this.mainTabRequests++;
+          if (this.mainTabAccept) { this.mainTabValue = tab.id; }
+        } }).width('100%').height('100%').id('elements-main-tabs')
+    }.title('原生导航标题').titleMode(sxxwNavigationTitleMode(this.largeNavigationTitle ? SxxwNavigationBarStyle.Large : SxxwNavigationBarStyle.Inline))
+      .hideBackButton(true).mode(NavigationMode.Stack).width('100%').height(320)
+    Text(`当前：${this.mainTabValue}，请求 ${this.mainTabRequests} 次`).id('elements-main-tab-status')
+    SxxwSwitch({ theme: $$.theme, value: this.mainTabAccept, label: '宿主接受选择',
+      onValueChange: (value: boolean): void => { this.mainTabAccept = value; } }).id('elements-main-tab-accept')
+    SxxwSwitch({ theme: $$.theme, value: this.largeNavigationTitle, label: '大标题',
+      onValueChange: (value: boolean): void => { this.largeNavigationTitle = value; } }).id('elements-main-tab-title-mode')
+    SxxwButton({ theme: $$.theme, label: '程序化切换', variant: SxxwButtonVariant.Text,
+      onAction: (): void => { this.mainTabValue = this.mainTabValue === 'home' ? 'profile' : 'home'; } }).id('elements-main-tab-programmatic')
+    SxxwButton({ theme: $$.theme, label: '重排标签', variant: SxxwButtonVariant.Text,
+      onAction: (): void => { this.mainTabs = this.mainTabs.slice().reverse(); } }).id('elements-main-tab-reorder')
   }
   @Builder private layerOverlay($$: SxxwThemeContent) {
     if (this.overlayVisible) { SxxwOverlay({ theme: $$.theme, onBackdrop: (): void => { this.overlayVisible = false; this.lastResult = '已收到背景点击'; } }) }
@@ -544,13 +601,14 @@ struct Elements {
     else if (this.category === 'appbar') { this.appbarSample($$) }
     else if (this.category === 'tabbar') { this.tabbarSample($$) }
     else if (this.category === 'glass') { this.glassSample($$) }
+    else if (this.category === 'mainTabs') { this.mainTabsSample($$) }
     else if (this.category === 'layers') { this.layersSample($$) }
   }
   @Builder private body($$: SxxwThemeContent) {
     Column({ space: 24 }) {
       Column({ space: 8 }) {
         Text(this.title()).fontSize(24).fontWeight(FontWeight.Medium)
-        Text(this.descriptions.get(this.category) ?? '浏览首期 20 组通用控件，选择组件查看样式、状态与可操作示例。')
+        Text(this.descriptions.get(this.category) ?? '选择组件查看样式、状态与可操作示例。')
           .fontSize(14).lineHeight(22.4).fontColor($$.theme.color(SxxwColorToken.contentSecondary).toRGBA())
       }.alignItems(HorizontalAlign.Start).width('100%')
       if (this.category.length === 0) {

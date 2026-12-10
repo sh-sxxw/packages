@@ -226,6 +226,13 @@ export struct SxxwMixedCheckbox {
   }
 }
 
+const sliderTrackInset: number = 5;
+const sliderThumbRadius: number = 7;
+const sliderTapSlop: number = 5;
+const sliderNativeMaximum: number = 1000000;
+// ArkUI stores native positions as float32. This step remains distinct at the upper bound.
+const sliderNativeStep: number = 0.125;
+
 @Component
 export struct SxxwSlider {
   @Prop @Watch('updatePaints') theme: SxxwTheme = new SxxwTheme();
@@ -263,9 +270,11 @@ export struct SxxwSlider {
   private generation: number = 0;
   private configurationKey: string = '';
   private controlId: string = '';
-  private pointerObserved: boolean = false;
-  private physicalGesture: boolean = false;
-  private accessibilityOperation: boolean = false;
+  private activePointer: TouchObject | undefined = undefined;
+  private pointerPastSlop: boolean = false;
+  private pointerAdjusting: boolean = false;
+  private pointerTap: boolean = false;
+  private accessibilityStart: number | undefined = undefined;
   private accessibilityHandled: boolean = false;
   private ownerWindow: window.Window | undefined = undefined;
   private windowListener: ((event: window.WindowEventType) => void) | undefined = undefined;
@@ -279,13 +288,13 @@ export struct SxxwSlider {
     this.ownerWindow = undefined; this.windowListener = undefined;
   }
   private allowed(): boolean { return !this.isDisabled && this.isActive && this.visible; }
-  private cleanup(): void { this.generation++; this.dragging = false; this.hovered = false; this.pointerObserved = false; this.physicalGesture = false; this.accessibilityOperation = false; this.accessibilityHandled = false; this.snap(); }
+  private cleanup(): void { this.generation++; this.dragging = false; this.hovered = false; this.activePointer = undefined; this.accessibilityStart = undefined; this.accessibilityHandled = false; this.snap(); }
   private configKey(): string { return `${this.configuration.minimum}/${this.configuration.maximum}/${this.configuration.step}`; }
   private configurationChanged(): void { const key: string = this.configKey(); if (key !== this.configurationKey) { this.configurationKey = key; this.cleanup(); } }
   private availabilityChanged(): void { if (!this.allowed()) { this.cleanup(); } else { this.externalValue(); } }
   private snap(): void {
     this.motion?.stop(); this.feedback?.stop(); this.colors?.stop();
-    this.preview = this.configuration.normalize(this.value); this.fraction = this.configuration.fraction(this.value); this.nativePosition = this.fraction * 1000000; this.thumbScale = this.dragging && this.allowed() ? 1.2 : 1;
+    this.preview = this.configuration.normalize(this.value); this.fraction = this.configuration.fraction(this.value); this.nativePosition = this.fraction * sliderNativeMaximum; this.thumbScale = this.dragging && this.allowed() ? 1.2 : 1;
     this.haloOpacity = this.theme.appearance === SxxwAppearance.Dark && this.allowed() && (this.dragging || this.hovered) ? 1 : 0;
     this.track = elementRole(this.theme, SxxwComponentColorToken.sliderTrack); this.thumb = this.targetThumb();
     this.progressStart = elementRole(this.theme, SxxwComponentColorToken.sliderProgressStart); this.progressEnd = elementRole(this.theme, SxxwComponentColorToken.sliderProgressEnd);
@@ -304,34 +313,103 @@ export struct SxxwSlider {
     this.feedback.run(120, (p: number): void => { const t: number = motionStandard(p); this.thumbScale = motionLerp(from, target, t); this.haloOpacity = motionLerp(halo, targetHalo, t); });
   }
   private move(target: number, direct: boolean = false): void {
-    const next: number = this.configuration.fraction(target); this.nativePosition = next * 1000000;
+    const next: number = this.configuration.fraction(target); this.nativePosition = next * sliderNativeMaximum;
     if (direct || this.reduceMotion || !this.visible || this.motion === undefined) { this.motion?.stop(); this.fraction = next; return; }
     const from: number = this.fraction; this.motion.run(160, (p: number): void => { this.fraction = motionLerp(from, next, motionStandard(p)); });
   }
   private externalValue(): void { const normalized: number = this.configuration.normalize(this.value); if (!this.dragging) { this.preview = normalized; this.move(normalized); } }
-  private begin(physical: boolean = false): void { if (!this.allowed() || this.dragging) { return; } this.dragging = true; this.physicalGesture = physical; this.preview = this.configuration.normalize(this.value); this.onStart(this.preview); this.feedbackChanged(); }
-  private change(next: number): void { if (!this.allowed() || !this.dragging) { return; } const value: number = this.configuration.normalize(next); if (value !== this.preview) { this.preview = value; this.onValueChange(value); } this.move(value, true); }
+  private begin(): boolean {
+    if (!this.allowed() || this.dragging) { return false; }
+    const generation: number = ++this.generation;
+    this.dragging = true; this.preview = this.configuration.normalize(this.value);
+    this.onStart(this.preview);
+    if (generation !== this.generation || !this.dragging) { return false; }
+    this.feedbackChanged(); return true;
+  }
+  private change(next: number): void {
+    if (!this.allowed() || !this.dragging) { return; }
+    const value: number = this.configuration.normalize(next);
+    const changed: boolean = value !== this.preview;
+    this.preview = value;
+    this.move(value, true);
+    if (changed) { this.onValueChange(value); }
+  }
   private finish(cancelled: boolean): void {
-    if (!this.dragging) { return; } const requested: number = this.preview; this.dragging = false; this.physicalGesture = false;
+    if (!this.dragging) { return; }
+    const requested: number = this.preview, generation: number = this.generation;
+    this.dragging = false;
     if (cancelled) { this.onCancel(requested); } else { this.onEnd(requested); }
-    this.feedbackChanged(); const generation: number = ++this.generation;
+    if (generation !== this.generation) { return; }
+    this.feedbackChanged();
     motionAfterFrame(this.getUIContext(), (): void => { if (generation === this.generation && !this.dragging) { this.preview = this.configuration.normalize(this.value); this.move(this.value); } });
   }
+  private adjust(next: number): void {
+    if (!this.begin()) { return; }
+    const generation: number = this.generation;
+    this.change(next);
+    if (generation === this.generation) { this.finish(false); }
+  }
   private nativeChange(position: number, mode: SliderChangeMode): void {
-    if (!this.allowed()) { return; } const requested: number = this.configuration.fromFraction(position / 1000000);
-    if (!this.pointerObserved && !this.physicalGesture) {
-      if (mode === SliderChangeMode.Begin) { this.accessibilityOperation = true; this.accessibilityHandled = false; this.begin(); return; }
-      if (!this.accessibilityOperation || !this.accessibilityHandled) {
-        const delta: number = position - this.nativePosition;
-        if (delta !== 0) { this.begin(); this.change(this.configuration.nextValue(this.value, delta > 0)); this.finish(false); this.accessibilityHandled = true; }
-      }
-      if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click) { this.accessibilityOperation = false; this.accessibilityHandled = false; }
+    if (!this.allowed() || this.activePointer !== undefined) { return; }
+    if (mode === SliderChangeMode.Begin) {
+      // The native Slider can report Begin before delivering the matching TouchType.Down.
+      this.accessibilityStart = position; this.accessibilityHandled = false; return;
+    }
+    const start: number | undefined = this.accessibilityStart;
+    if (start === undefined) { return; }
+    const ending: boolean = mode === SliderChangeMode.End || mode === SliderChangeMode.Click;
+    const delta: number = position - start;
+    const shouldStep: boolean = !this.accessibilityHandled && delta !== 0;
+    const shouldFinish: boolean = shouldStep || (ending && !this.accessibilityHandled);
+    if (ending) { this.accessibilityStart = undefined; this.accessibilityHandled = false; }
+    else if (shouldStep) { this.accessibilityHandled = true; }
+    if (!shouldFinish) { return; }
+    this.adjust(shouldStep ? this.configuration.nextValue(this.value, delta > 0) : this.configuration.normalize(this.value));
+  }
+  private trackLength(): number { return Math.max(0, this.trackWidth - 2 * sliderTrackInset); }
+  private trackX(fraction: number): number { return sliderTrackInset + this.trackLength() * fraction; }
+  private physical(): number { return this.rtl ? 1 - this.fraction : this.fraction; }
+  private changeAtPointer(x: number): void {
+    const length: number = this.trackLength();
+    if (!Number.isFinite(x) || length === 0) { return; }
+    const offset: number = x - sliderTrackInset;
+    this.change(this.configuration.fromFraction((this.rtl ? length - offset : offset) / length));
+  }
+  private touch(event: TouchEvent): void {
+    if (!this.allowed()) { return; }
+    const active: TouchObject | undefined = this.activePointer;
+    const point: TouchObject | undefined = event.changedTouches.find((item: TouchObject): boolean =>
+      active === undefined || item.id === active.id);
+    if (event.type === TouchType.Down && active === undefined && point !== undefined) {
+      this.activePointer = point;
+      this.pointerPastSlop = false;
+      this.pointerAdjusting = false;
+      const thumbX: number = this.trackX(this.physical());
+      this.pointerTap = Math.abs(point.x - thumbX) > sliderThumbRadius || Math.abs(point.y - 20) > sliderThumbRadius;
+      this.accessibilityStart = undefined;
+      this.accessibilityHandled = false;
+      if (!this.begin()) { return; }
+      try { this.getUIContext().getFocusController().requestFocus(this.controlId); } catch (_error) {}
       return;
     }
-    if (mode === SliderChangeMode.Begin) { this.begin(true); }
-    else if (mode === SliderChangeMode.Moving) { if (this.dragging) { this.change(requested); } }
-    else if (mode === SliderChangeMode.End) { if (this.dragging) { this.change(requested); this.finish(false); } }
-    else if (mode === SliderChangeMode.Click) { this.begin(true); this.change(requested); this.finish(false); }
+    if (active === undefined || (point === undefined && event.changedTouches.length > 0)) { return; }
+    if (point !== undefined) {
+      const dx: number = point.x - active.x, dy: number = point.y - active.y;
+      // Pick a direction once so a vertical scroll cannot turn into a slider change.
+      if (!this.pointerPastSlop && dx * dx + dy * dy > sliderTapSlop * sliderTapSlop) {
+        this.pointerPastSlop = true;
+        this.pointerAdjusting = Math.abs(dx) > Math.abs(dy);
+        this.pointerTap = false;
+      }
+      if ((event.type === TouchType.Move && this.pointerAdjusting) ||
+          (event.type === TouchType.Up && (this.pointerAdjusting || this.pointerTap))) {
+        this.changeAtPointer(point.x);
+      }
+    }
+    if (this.activePointer === active && (event.type === TouchType.Up || event.type === TouchType.Cancel)) {
+      this.activePointer = undefined;
+      this.finish(event.type === TouchType.Cancel);
+    }
   }
   private handleKey(event: KeyEvent): boolean {
     if (!this.allowed() || event.type !== KeyType.Down) { return false; } let next: number = this.configuration.normalize(this.value);
@@ -344,44 +422,41 @@ export struct SxxwSlider {
     else if (event.keyCode === KeyCode.KEYCODE_PAGE_DOWN) { next = Math.max(this.configuration.minimum, next - (this.configuration.maximum - this.configuration.minimum) / 10); }
     else if (event.keyCode === KeyCode.KEYCODE_PAGE_UP) { next = Math.min(this.configuration.maximum, next + (this.configuration.maximum - this.configuration.minimum) / 10); }
     else { return false; }
-    this.begin(); this.change(next); this.finish(false); return true;
+    this.adjust(next); return true;
   }
-  private physical(): number { return this.rtl ? 1 - this.fraction : this.fraction; }
   private visualHeight(): number { return this.labels.length > 0 ? Math.max(46, 34 + this.labelHeight) : 40; }
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
-        Rect().radius(999).width(Math.max(0, this.trackWidth - 10)).height(2).fill(this.track).position({ x: 5, y: 19 }).accessibilityLevel('no')
-        Rect().radius(999).width(Math.max(0, this.trackWidth - 10) * this.fraction).height(2).fill('transparent')
+        Rect().radius(999).width(this.trackLength()).height(2).fill(this.track).position({ x: sliderTrackInset, y: 19 }).accessibilityLevel('no')
+        Rect().radius(999).width(this.trackLength() * this.fraction).height(2).fill('transparent')
           .linearGradient({ angle: this.rtl ? 270 : 90, colors: [[this.progressStart, 0], [this.progressEnd, 1]] })
-          .position({ x: this.rtl ? 5 + (this.trackWidth - 10) * (1 - this.fraction) : 5, y: 19 }).accessibilityLevel('no')
+          .position({ x: this.trackX(this.rtl ? 1 - this.fraction : 0), y: 19 }).accessibilityLevel('no')
         if (this.showSpots) {
           ForEach([0, 1, 2, 3, 4], (index: number) => {
             Rect().radius(999).width(8).height(8).fill(this.fraction >= index / 4 ? this.progressEnd : this.thumb)
               .stroke(this.fraction >= index / 4 ? this.progressEnd : this.track).strokeWidth(0.8)
-              .position({ x: 1 + Math.max(0, this.trackWidth - 10) * (this.rtl ? 1 - index / 4 : index / 4), y: 16 }).accessibilityLevel('no')
+              .position({ x: this.trackX(this.rtl ? 1 - index / 4 : index / 4) - 4, y: 16 }).accessibilityLevel('no')
           })
         }
         Rect().radius(999).width(20).height(20).fill(elementRole(this.theme, SxxwComponentColorToken.sliderHalo))
-          .position({ x: 5 + Math.max(0, this.trackWidth - 10) * this.physical() - 10, y: 10 })
+          .position({ x: this.trackX(this.physical()) - 10, y: 10 })
           .scale({ x: this.thumbScale, y: this.thumbScale })
           .opacity(this.theme.appearance === SxxwAppearance.Dark ? this.haloOpacity : 0)
           .accessibilityLevel('no').hitTestBehavior(HitTestMode.None)
         Rect().radius(999).width(14).height(14).fill(this.thumb).stroke(this.progressEnd).strokeWidth(2)
-          .position({ x: 5 + Math.max(0, this.trackWidth - 10) * this.physical() - 7, y: 13 }).scale({ x: this.thumbScale, y: this.thumbScale }).accessibilityLevel('no')
+          .position({ x: this.trackX(this.physical()) - sliderThumbRadius, y: 13 }).scale({ x: this.thumbScale, y: this.thumbScale }).accessibilityLevel('no')
         if (this.focused && this.allowed()) {
           Rect().radius(999).width(20).height(20).fill('transparent').stroke(elementRole(this.theme, SxxwComponentColorToken.sliderFocus)).strokeWidth(2)
-            .position({ x: 5 + Math.max(0, this.trackWidth - 10) * this.physical() - 10, y: 10 }).accessibilityLevel('no')
+            .position({ x: this.trackX(this.physical()) - 10, y: 10 }).accessibilityLevel('no')
         }
-        Slider({ value: this.nativePosition, min: 0, max: 1000000, step: 0.01, style: SliderStyle.OutSet })
-          .width('100%').height(40).opacity(0).enabled(this.allowed()).direction(this.rtl ? Direction.Rtl : Direction.Ltr).id(this.controlId)
-          .sliderInteractionMode(SliderInteraction.SLIDE_AND_CLICK_UP).accessibilityText(`${this.label}, ${this.configuration.normalize(this.value)}, ${this.configuration.minimum}...${this.configuration.maximum}`)
+        Slider({ value: this.nativePosition, min: 0, max: sliderNativeMaximum, step: sliderNativeStep, style: SliderStyle.NONE })
+          .width('100%').height(40).enabled(this.allowed()).direction(this.rtl ? Direction.Rtl : Direction.Ltr).id(this.controlId)
+          // Keep the native accessibility node visible while the custom track and focus ring draw underneath it.
+          .trackColor(Color.Transparent).selectedColor(Color.Transparent).focusBox({ strokeWidth: LengthMetrics.vp(0) })
+          .sliderInteractionMode(SliderInteraction.SLIDE_AND_CLICK_UP)
+          .accessibilityLevel('yes').accessibilityText(`${this.label}, ${this.configuration.normalize(this.value)}, ${this.configuration.minimum}...${this.configuration.maximum}`)
           .onChange((position: number, mode: SliderChangeMode): void => { this.nativeChange(position, mode); })
-          .onTouch((event: TouchEvent): void => {
-            if (event.type === TouchType.Down) { this.pointerObserved = true; if (this.dragging) { this.physicalGesture = true; } try { this.getUIContext().getFocusController().requestFocus(this.controlId); } catch (_error) {} }
-            else if (event.type === TouchType.Cancel) { this.finish(true); this.pointerObserved = false; }
-            else if (event.type === TouchType.Up) { motionAfterFrame(this.getUIContext(), (): void => { this.pointerObserved = false; }); }
-          })
-          .onMouse((event: MouseEvent): void => { if (event.action === MouseAction.Press) { this.pointerObserved = true; if (this.dragging) { this.physicalGesture = true; } } else if (event.action === MouseAction.Release) { motionAfterFrame(this.getUIContext(), (): void => { this.pointerObserved = false; }); } })
+          .onTouch((event: TouchEvent): void => { this.touch(event); })
           .onFocus((): void => { this.focused = true; }).onBlur((): void => { this.focused = false; })
           .onHover((hover: boolean): void => { this.hovered = hover; this.feedbackChanged(); })
           // Consume the step before the native Slider can also report it through onChange.

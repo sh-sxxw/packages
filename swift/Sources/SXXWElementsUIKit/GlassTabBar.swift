@@ -399,21 +399,24 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         return resisted*2-1
     }
 
-    internal func beginInteraction(at point: CGPoint) {
+    internal func beginInteraction(at point: CGPoint, timestamp: TimeInterval? = nil) {
         guard isEnabled, isActive, !inactive, point.x.isFinite, point.y.isFinite else { return }
         let time = sampleMotion()
         down = true; dragging = false
-        startPoint = point; previousPoint = point; previousTime = time; pointerVelocity = 0
+        startPoint = point; previousPoint = point; previousTime = timestamp ?? time; pointerVelocity = 0
         // A tap gives pressure feedback at the committed position. Only a
         // drag may preview another position before the host accepts selection.
         reconcileIntensity(at: time)
     }
-    internal func moveInteraction(to point: CGPoint) {
+    internal func moveInteraction(to point: CGPoint, timestamp: TimeInterval? = nil) {
         guard down, point.x.isFinite, point.y.isFinite else { return }
-        let now = elementMotion.timeSource(), elapsed = now-previousTime
-        if elapsed > 0 { pointerVelocity = (point.x-previousPoint.x)/CGFloat(elapsed) }
-        let delta = point.x-previousPoint.x
-        previousPoint = point; previousTime = now
+        let now = elementMotion.timeSource()
+        let touchTime = timestamp ?? now
+        let elapsed = touchTime - previousTime
+        let delta = point.x - previousPoint.x
+        let velocity = elapsed > 0 ? delta / CGFloat(elapsed) : 0
+        pointerVelocity = velocity.isFinite ? velocity : 0
+        previousPoint = point; previousTime = touchTime
         let supersedesPresentation = !dragging && pendingPresentation != nil
         if !dragging && abs(point.x-startPoint.x) >= 3 { dragging = true }
         guard dragging else { return }
@@ -427,14 +430,31 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         setSway(abs(delta) > 4 ? min(0.75,max(-0.75,delta*0.08)) : 0, at: now)
         if !canAnimate { render() }
     }
-    internal func endInteraction(at point: CGPoint) {
+    private func releaseVelocity(at point: CGPoint, timestamp: TimeInterval) -> CGFloat {
+        let elapsed = timestamp - previousTime
+        // A pause of more than 40 ms ends the fling.
+        guard elapsed >= 0, elapsed <= 0.04 else { return 0 }
+        let delta = point.x - previousPoint.x
+        guard delta.isFinite else { return 0 }
+        if delta == 0 { return pointerVelocity }
+        if elapsed == 0 { return delta.sign == pointerVelocity.sign ? pointerVelocity : 0 }
+        let velocity = delta / CGFloat(elapsed)
+        return velocity.isFinite ? velocity : 0
+    }
+
+    internal func endInteraction(at point: CGPoint?, timestamp: TimeInterval? = nil) {
         guard down else { return }
         let wasDragging = dragging
         down = false; dragging = false
         if wasDragging {
-            let physical = Int(((dragTarget+1)/2*CGFloat(max(0,tabs.count-1))).rounded())
+            var releaseAlignment = dragTarget
+            var velocity: CGFloat = 0
+            if let point, point.x.isFinite, point.y.isFinite {
+                releaseAlignment = alignment(at: point)
+                velocity = releaseVelocity(at: point, timestamp: timestamp ?? elementMotion.timeSource()) / max(1, track.bounds.width)
+            }
+            let physical = Int(((releaseAlignment+1)/2*CGFloat(max(0,tabs.count-1))).rounded())
             var target = min(tabs.count-1,max(0,physical))
-            let velocity = pointerVelocity/max(1,track.bounds.width)
             if velocity > 0.5 { target = min(tabs.count-1,target+1) }
             else if velocity < -0.5 { target = max(0,target-1) }
             let logical = effectiveUserInterfaceLayoutDirection == .rightToLeft ? tabs.count-1-target : target
@@ -778,9 +798,17 @@ private final class SXXWGlassTrackingControl: UIControl, UIGestureRecognizerDele
         guard isEnabled, isUserInteractionEnabled, !isHidden, alpha > 0.01, self.point(inside: point,with: event) else { return nil }
         return self
     }
-    override func beginTracking(_ touch: UITouch,with event: UIEvent?) -> Bool { owner?.beginInteraction(at: touch.location(in: self)); return true }
-    override func continueTracking(_ touch: UITouch,with event: UIEvent?) -> Bool { owner?.moveInteraction(to: touch.location(in: self)); return true }
-    override func endTracking(_ touch: UITouch?,with event: UIEvent?) { owner?.endInteraction(at: touch?.location(in: self) ?? .zero) }
+    override func beginTracking(_ touch: UITouch,with event: UIEvent?) -> Bool {
+        owner?.beginInteraction(at: touch.location(in: self), timestamp: touch.timestamp)
+        return true
+    }
+    override func continueTracking(_ touch: UITouch,with event: UIEvent?) -> Bool {
+        owner?.moveInteraction(to: touch.location(in: self), timestamp: touch.timestamp)
+        return true
+    }
+    override func endTracking(_ touch: UITouch?,with event: UIEvent?) {
+        owner?.endInteraction(at: touch?.location(in: self), timestamp: touch?.timestamp)
+    }
     override func cancelTracking(with event: UIEvent?) { owner?.cancelTrackingInteraction() }
 }
 
