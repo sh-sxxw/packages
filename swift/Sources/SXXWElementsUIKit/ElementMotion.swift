@@ -20,7 +20,7 @@ import UIKit
 @MainActor
 private final class SXXWDisplayLinkTarget: NSObject {
     weak var motion: SXXWElementMotion?
-    @objc func tick(_ link: CADisplayLink) { motion?.step(at: link.timestamp) }
+    @objc func tick(_ link: CADisplayLink) { motion?.displayTick(link) }
 }
 
 /// One short-lived display clock per active element, with independent channels.
@@ -39,9 +39,11 @@ internal final class SXXWElementMotion: NSObject {
     private var channels: [String: Channel] = [:]
     private var generation: UInt64 = 0
     private var link: CADisplayLink?
+    private var hasUnpresentedSample = false
     private let proxy = SXXWDisplayLinkTarget()
     private var background = false
     var onAvailabilityChanged: (() -> Void)?
+    var onFrameSampled: ((CFTimeInterval) -> Void)?
     internal var reducedMotionOverride: Bool?
     internal var timeSource: () -> CFTimeInterval = { CACurrentMediaTime() }
     internal var automaticallyTicks = true { didSet { link?.isPaused = !automaticallyTicks } }
@@ -53,22 +55,30 @@ internal final class SXXWElementMotion: NSObject {
         NotificationCenter.default.addObserver(self, selector: #selector(enteredForeground), name: UIApplication.willEnterForegroundNotification, object: nil)
     }
     deinit { link?.invalidate(); NotificationCenter.default.removeObserver(self) }
-    func animate(_ key: String, duration: TimeInterval, repeats: Bool = false, frame: @escaping (CGFloat) -> Void, completion: (() -> Void)? = nil) {
-        sampleNow(); cancel(key)
+    func animate(_ key: String, duration: TimeInterval, repeats: Bool = false, startingAt sampledTime: CFTimeInterval? = nil,
+                 frame: @escaping (CGFloat) -> Void, completion: (() -> Void)? = nil) {
+        if sampledTime == nil { sampleNow() }
+        cancel(key)
         guard canAnimate && duration > 0 else { frame(1); completion?(); return }
         generation &+= 1
-        channels[key] = Channel(generation: generation, started: timeSource(), duration: duration, repeats: repeats, frame: frame, completion: completion)
+        channels[key] = Channel(generation: generation, started: sampledTime ?? timeSource(), duration: duration, repeats: repeats, frame: frame, completion: completion)
         frame(0)
         if automaticallyTicks && link == nil { let value = CADisplayLink(target: proxy, selector: #selector(SXXWDisplayLinkTarget.tick(_:))); value.add(to: .main, forMode: .common); link = value }
     }
     func cancel(_ key: String, finish: Bool = false) {
         guard let channel = channels.removeValue(forKey: key) else { return }
-        if channels.isEmpty { link?.invalidate(); link = nil }
+        if channels.isEmpty && !hasUnpresentedSample { link?.invalidate(); link = nil }
         if finish { channel.frame(1); channel.completion?() }
     }
     func contains(_ key: String) -> Bool { channels[key] != nil }
-    func sampleNow() { if !channels.isEmpty { step(at: timeSource()) } }
-    func step(at time: CFTimeInterval) {
+    func sampleNow() { if !channels.isEmpty || hasUnpresentedSample { step(at: timeSource()) } }
+    func displayTick(_ link: CADisplayLink) {
+        // The batched renderer also samples on input. Use the same clock for
+        // both so a tick can't rewind a more recent touch sample.
+        step(at: onFrameSampled == nil ? link.timestamp : timeSource())
+    }
+    func step(at time: CFTimeInterval, presentsFrame: Bool = true) {
+        guard !channels.isEmpty || hasUnpresentedSample else { return }
         for (key, channel) in Array(channels) {
             guard channels[key]?.generation == channel.generation else { continue }
             let elapsed = max(0, time-channel.started)
@@ -76,10 +86,16 @@ internal final class SXXWElementMotion: NSObject {
             else if elapsed >= channel.duration { channels.removeValue(forKey: key); channel.frame(1); channel.completion?() }
             else { channel.frame(CGFloat(elapsed/channel.duration)) }
         }
+        // A touch sample can finish the final channel before the next tick.
+        // Keep that tick alive to present the final values once.
+        guard presentsFrame else { hasUnpresentedSample = true; return }
+        hasUnpresentedSample = false
         if channels.isEmpty { link?.invalidate(); link = nil }
+        onFrameSampled?(time)
     }
     func finishAll() {
         let pending = Array(channels.values); channels.removeAll(); link?.invalidate(); link = nil
+        hasUnpresentedSample = false
         pending.forEach { $0.frame(1); $0.completion?() }
     }
     func windowChanged() { if !canAnimate { finishAll() }; onAvailabilityChanged?() }

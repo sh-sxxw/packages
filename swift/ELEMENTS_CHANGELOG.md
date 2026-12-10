@@ -1,5 +1,10 @@
 # Swift elements changelog
 
+## 0.0.3
+
+- 独立玻璃栏的标准高为 88pt，底部留白 4pt，Clear Liquid Glass 底板 tint 的 alpha 为 0.28。
+- 普通点击在抬手并提交选中后开始滑动，拖动时即时预览。新增可选的 `selectedIcon`，和指示器共用动画采样及每帧绘制。
+
 ## 0.0.2
 
 - UIKit 和 SwiftUI 的独立玻璃栏默认在 iOS 26 起使用 Clear Liquid Glass 底板与轻量选中指示器。保留系统增强对比度、降低透明度和旧版系统的材质适配。

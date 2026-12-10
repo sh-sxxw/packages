@@ -6,13 +6,13 @@ SPM 清单位于仓库根；通过本地仓库路径或本仓 URL 引用，选�
 
 ## SwiftPM 版本接入
 
-原生主底栏与原生导航栏样式从 `v0.0.1` 起可用。`v0.0.2` 更新了独立玻璃栏默认材质与底部留白。宿主可以通过精确版本接入。
+原生主底栏与原生导航栏样式从 `v0.0.1` 起可用。`v0.0.3` 调整了独立玻璃栏的着色与底部留白，让选中图标和指示器共用动画时钟。宿主可以通过精确版本接入。
 
 ```swift
-.package(url: "https://github.com/sh-sxxw/packages.git", exact: "0.0.2")
+.package(url: "https://github.com/sh-sxxw/packages.git", exact: "0.0.3")
 ```
 
-在 Xcode 添加依赖时选 Exact Version `0.0.2`，并为目标选择 `SXXWElementsUIKit` 或 `SXXWElementsSwiftUI`。
+在 Xcode 添加依赖时选 Exact Version `0.0.3`，并为目标选择 `SXXWElementsUIKit` 或 `SXXWElementsSwiftUI`。
 
 ## UIKit 接入
 

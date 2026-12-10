@@ -47,6 +47,8 @@ xcrun simctl launch '<DEVICE_ID>' org.sxxw.packages.ElementsCatalog --page input
 
 原生主底栏可用 `--page liquidGlassTabBar` 打开 UIKit 入口，加 `--swiftui` 打开 SwiftUI 入口。演示会隐藏外层宿主选择栏，两个入口均通过 `SXXWMainTabBarController` 承载首页、发现、动态和我的。点击或重选标签、“允许切换”开关、程序化按钮和明暗切换可用于检查选择状态。各页有独立滚动内容，iOS 26 起可观察系统 Liquid Glass。
 
+宿主自行切换页面时，可使用独立玻璃栏。接入示例展示如何传入普通图标和可选的选中图标，图标淡化由 UIKit 处理。[独立玻璃栏示例](../../ELEMENTS.md#独立玻璃栏兼容入口)
+
 若 App 已运行，先关闭该 App 再启动，新的 launch arguments 才会生效。可用页面 ID 为 `button`、`iconButton`、`input`、`searchInput`、`secureInput`、`checkbox`、`toggle`、`segmented`、`card`、`badge`、`divider`、`state`、`skeleton`、`progress`、`dialog`、`sheet`、`menu`、`appBar`、`tabBar`、`liquidGlassTabBar`、`overlay`。不传 page 时显示目录；两种宿主均通过同一 UIKit 导航容器 push 页面，未实现 route 模块。
 
 ## 字体与布局

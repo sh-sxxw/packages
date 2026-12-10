@@ -191,16 +191,22 @@ SwiftUI 为每个持续可见的 ID 保留页面宿主。点击和重选写入 `
 
 ```swift
 SXXWLiquidGlassTabBarView(
-    tabs: [SXXWLiquidGlassTab(icon: UIImage(systemName: "house")!, label: "首页"),
-           SXXWLiquidGlassTab(icon: UIImage(systemName: "person")!, label: "我的")],
+    tabs: [
+        SXXWLiquidGlassTab(icon: UIImage(systemName: "house")!, label: "首页",
+                           selectedIcon: UIImage(systemName: "house.fill")),
+        SXXWLiquidGlassTab(icon: UIImage(systemName: "person")!, label: "我的",
+                           selectedIcon: UIImage(systemName: "person.fill"))
+    ],
     selectedIndex: $selectedIndex,
     theme: theme
 )
 ```
 
-标准栏体高 64pt，左右和顶部留白 20pt，底部留白 10pt，总高 94pt。可通过 `horizontalPadding`、`verticalPadding`（顶部）和 `bottomPadding` 对齐宿主绘制的内容。UIKit 和 SwiftUI 共用随 Dynamic Type 变化的实际高度，`extent` 为标准高度。图标为 24pt，标签默认 11pt。按压时指示器横向扩张 12pt、纵向扩张 8pt，内容最多放大到 1.15 倍，放大程度取决于按压和指示器距离。按下立即预览，点击抬手或拖动释放时提交一次。指示器复用当前速度平滑改变方向，支持拖动、甩动和重选。宿主取消、进入后台或卸载时取消选择请求。
+标准栏体高 64pt，左右和顶部留白 20pt，底部留白 4pt，总高 88pt。宿主可读取 `horizontalPadding`、`verticalPadding`（顶部）和 `bottomPadding` 对齐自己的内容。UIKit 和 SwiftUI 共用随 Dynamic Type 变化的实际高度，`extent` 为标准高度。图标为 24pt，标签默认 11pt。可选的 `selectedIcon` 在已选项变更时随指示器同步交叉淡化。省略时沿用 `icon`。
 
-`.automatic` 在编译器支持且 iOS 26 起使用 Clear Liquid Glass 底板，选中指示器使用半透明填色，开启系统「增强对比度」时恢复常规玻璃底板。旧系统和 `.compatible` 采用 `.systemThinMaterial`。`.opaque`、系统「降低透明度」或 `reduceTransparency=true` 使用不透明主题底色。主题仍提供基础色、文字色和选中色。可用 `isActive=false` 暂停仍挂载但被宿主隐藏的底栏。SwiftUI 复用 UIKit 的材质、交互和减少动态效果处理。
+按压时指示器横向扩张 12pt、纵向扩张 8pt，内容最多放大到 1.15 倍，放大程度取决于按压和指示器距离。普通点击在抬手并由宿主提交选中后开始滑动。拖动过程中预览指示器位置，释放时提交一次。指示器从当前速度续接，支持拖动、甩动和重选。宿主取消、进入后台或卸载时取消选择请求。
+
+`.automatic` 在编译器支持且 iOS 26 起使用 Clear Liquid Glass 底板，底板按明暗模式使用透明度为 0.28 的黑或白色，选中指示器使用半透明填色。开启系统「增强对比度」时使用常规玻璃底板。旧系统和 `.compatible` 采用 `.systemThinMaterial`。`.opaque`、系统「降低透明度」或 `reduceTransparency=true` 使用不透明主题底色。主题提供基础色、文字色和选中色。可用 `isActive=false` 暂停仍挂载但被宿主隐藏的底栏。SwiftUI 复用 UIKit 的材质、交互和减少动态效果处理。
 
 ## 呈现、取消与焦点
 

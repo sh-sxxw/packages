@@ -26,9 +26,10 @@ final class GlassTabBarTests: XCTestCase {
     @MainActor func testClassicGeometryAndRtlHitMapping() async throws {
         let bar = try SXXWLiquidGlassTabBar(tabs: makeTabs(),selectedIndex: 0,theme: SXXWUIKitTheme())
         bar.frame = CGRect(x: 0,y: 0,width: 390,height: SXXWLiquidGlassTabBar.extent); bar.layoutIfNeeded()
-        XCTAssertEqual(bar.intrinsicContentSize.height,94,accuracy: 0.001)
+        XCTAssertEqual(SXXWLiquidGlassTabBar.extent, 88)
+        XCTAssertEqual(bar.intrinsicContentSize.height,88,accuracy: 0.001)
         XCTAssertEqual(bar.barFrame,CGRect(x: 20,y: 20,width: 350,height: 64))
-        XCTAssertEqual(bar.bounds.maxY - bar.barFrame.maxY, 10, accuracy: 0.001)
+        XCTAssertEqual(bar.bounds.maxY - bar.barFrame.maxY, 4, accuracy: 0.001)
         XCTAssertEqual(bar.indicatorFrame,CGRect(x: 24,y: 24,width: 85.5,height: 56))
         XCTAssertEqual(bar.contentScales,[1,1,1,1])
         bar.semanticContentAttribute = .forceRightToLeft; bar.setNeedsLayout(); bar.layoutIfNeeded()
@@ -36,7 +37,7 @@ final class GlassTabBarTests: XCTestCase {
         XCTAssertEqual(bar.indicatorFrame.minX,280.5,accuracy: 0.001)
         var requested: [Int] = []; bar.onSelected = { requested.append($0) }
         bar.beginInteraction(at: CGPoint(x: 10,y: 32))
-        XCTAssertTrue(requested.isEmpty); XCTAssertEqual(bar.indicatorAlignment,-1)
+        XCTAssertTrue(requested.isEmpty); XCTAssertEqual(bar.indicatorAlignment,1)
         bar.endInteraction(at: CGPoint(x: 10,y: 32))
         XCTAssertEqual(requested,[3]); XCTAssertEqual(bar.selectedIndex,0)
         await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
@@ -58,6 +59,78 @@ final class GlassTabBarTests: XCTestCase {
         XCTAssertFalse(controls[2].accessibilityActivate()); XCTAssertTrue(controls[2].accessibilityTraits.contains(.notEnabled))
         bar.beginInteraction(at: CGPoint(x: 10,y: 32)); bar.endInteraction(at: CGPoint(x: 10,y: 32))
         XCTAssertFalse(bar.isInteracting); XCTAssertEqual(requested,[1,2])
+    }
+
+    @MainActor func testTapStartsSlideAndIconCrossfadeOnlyAfterCommit() throws {
+        let icon = try XCTUnwrap(UIImage(systemName: "circle"))
+        let selectedIcon = try XCTUnwrap(UIImage(systemName: "circle.fill"))
+        let tabs = makeTabs().map { SXXWLiquidGlassTab(icon: icon, label: $0.label, selectedIcon: selectedIcon) }
+        let bar = try SXXWLiquidGlassTabBar(tabs: tabs, selectedIndex: 0, materialMode: .opaque, theme: SXXWUIKitTheme())
+        let window = mount(bar)
+        defer { bar.removeFromSuperview(); window.isHidden = true }
+        let clock = bar.elementMotion
+        clock.finishAll()
+        clock.automaticallyTicks = false
+        clock.reducedMotionOverride = false
+        var now: CFTimeInterval = 0
+        clock.timeSource = { now }
+        var requested: [Int] = []
+        bar.onSelected = { [weak bar] index in
+            requested.append(index)
+            bar?.selectedIndex = index
+        }
+
+        let destination = CGPoint(x: 303.25, y: 32)
+        bar.beginInteraction(at: destination)
+        now = 0.15
+        clock.sampleNow()
+        XCTAssertGreaterThan(bar.pressIntensity, 0)
+        XCTAssertTrue(requested.isEmpty)
+        XCTAssertFalse(clock.contains("glass.position"))
+        XCTAssertEqual(bar.indicatorAlignment, -1)
+        XCTAssertEqual(bar.selectedIconFractions, [1, 0, 0, 0])
+
+        bar.endInteraction(at: destination)
+        XCTAssertEqual(requested, [3])
+        XCTAssertEqual(bar.selectedIndex, 3)
+        XCTAssertEqual(bar.indicatorAlignment, -1)
+        XCTAssertEqual(bar.selectedIconFractions, [1, 0, 0, 0])
+
+        now = 0.21
+        let rendersBeforeSample = bar.animationRenderCount
+        clock.sampleNow()
+        XCTAssertEqual(bar.animationRenderCount - rendersBeforeSample, 1)
+        XCTAssertGreaterThan(bar.indicatorAlignment, -1)
+        XCTAssertLessThan(bar.indicatorAlignment, 1)
+        let fractions = bar.selectedIconFractions
+        XCTAssertEqual(fractions.count, tabs.count)
+        let outgoing = try XCTUnwrap(fractions.first)
+        let incoming = try XCTUnwrap(fractions.last)
+        XCTAssertGreaterThan(outgoing, 0)
+        XCTAssertLessThan(outgoing, 1)
+        XCTAssertGreaterThan(incoming, 0)
+        XCTAssertLessThan(incoming, 1)
+
+        let positionBeforeReversal = bar.indicatorAlignment
+        let velocityBeforeReversal = bar.alignmentVelocity
+        let origin = CGPoint(x: 46.75, y: 32)
+        bar.beginInteraction(at: origin)
+        bar.endInteraction(at: origin)
+        XCTAssertEqual(requested, [3, 0])
+        XCTAssertEqual(bar.indicatorAlignment, positionBeforeReversal, accuracy: 0.001)
+        XCTAssertEqual(bar.alignmentVelocity, velocityBeforeReversal, accuracy: 0.001)
+        XCTAssertEqual(bar.selectedIconFractions, fractions)
+
+        now = 0.27
+        clock.sampleNow()
+        XCTAssertGreaterThan(try XCTUnwrap(bar.selectedIconFractions.first), outgoing)
+        XCTAssertLessThan(try XCTUnwrap(bar.selectedIconFractions.last), incoming)
+
+        now = 2
+        clock.sampleNow()
+        XCTAssertEqual(bar.indicatorAlignment, -1)
+        XCTAssertEqual(bar.selectedIconFractions, [1, 0, 0, 0])
+        XCTAssertEqual(requested, [3, 0])
     }
 
     @MainActor func testMovingPillPressProximityAndVelocityContinuousReversal() throws {
@@ -168,7 +241,13 @@ final class GlassTabBarTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(forward.path).contains(CGPoint(x: 45,y: 32),using: .winding))
         XCTAssertFalse(try XCTUnwrap(inverse.path).contains(CGPoint(x: 45,y: 32),using: .evenOdd))
         bar.beginInteraction(at: CGPoint(x: 46,y: 32)); now = 0.12
-        bar.moveInteraction(to: CGPoint(x: 190,y: 32)); now = 0.2; clock.sampleNow()
+        bar.moveInteraction(to: CGPoint(x: 190,y: 32))
+        XCTAssertTrue(clock.contains("glass.position"))
+        XCTAssertTrue(clock.contains("glass.sway"))
+        now = 0.2
+        let rendersBeforeSample = bar.animationRenderCount
+        clock.sampleNow()
+        XCTAssertEqual(bar.animationRenderCount - rendersBeforeSample, 1)
         try assertComplements()
         let unselectedView = try XCTUnwrap(bar.subviews.first { $0.layer.mask === inverse })
         for content in unselectedView.subviews { XCTAssertTrue(content.transform.isIdentity) }
@@ -260,7 +339,7 @@ final class GlassTabBarTests: XCTestCase {
         bar.updateTraitsIfNeeded()
         let clearGlass = try XCTUnwrap(backplate.effect as? UIGlassEffect)
         XCTAssertEqual(bar.resolvedMaterial, .nativeGlass)
-        XCTAssertEqual(clearGlass.tintColor, UIColor.black.withAlphaComponent(0.22))
+        XCTAssertEqual(clearGlass.tintColor, UIColor.black.withAlphaComponent(0.28))
         XCTAssertEqual(backplate.contentView.backgroundColor, .clear)
         XCTAssertNil(indicator.effect)
         XCTAssertEqual(indicator.contentView.backgroundColor, selection)

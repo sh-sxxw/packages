@@ -9,7 +9,7 @@
 | Segmented | 220ms共享指示块移动与伸缩，同spring；前景/hover120ms `(.4,0,.2,1)` | 一个指示块，布局、选项重排或快速选择从当前矩形重定向；缺失选中项立即收起 |
 | Input/Search/Secure | 边框、填色与附属图标120ms `(.4,0,.2,1)` | 保持同一UITextField、marked text、焦点、选区；正常透明描边使用透明颜色参与插值 |
 | TabBar | 文字、图标、整项下划线/焦点边框120ms easeOut；选中项超出局部视口时160ms easeOut揭示 | 默认可滚动、显示底部分隔线且无额外项间距；16h/8v内容间距。可见选中项不重置用户位置，拖动打断自动揭示 |
-| LiquidGlassTabBar | response/bounce：拖动150ms/.14、释放350ms/.15、按压300ms/.15；250ms/0平滑横向摆动；1.15按压×距离放大 | 连续速度重定向，按压指示器扩张12h/8v；静止未按压不固定放大。系统玻璃/兼容材质共用同一运动实现 |
+| LiquidGlassTabBar | response/bounce：拖动150ms/.14、释放350ms/.15、按压300ms/.15。横向摆动250ms/0。可选选中图标交叉淡化220ms easeInOut | 中断时从当前速度重定向。按压指示器扩张12h/8v，邻近内容最多放大1.15倍。系统玻璃和兼容材质共用运动实现 |
 | Button/IconButton | Material默认200ms linear状态样式过渡 | 颜色、圆角/边框及字号插值；端点保留theme resolver原字体；不增加bounce或按压缩放，触控反馈保持本库原生样式 |
 | Skeleton | 1400ms横向透明→高光→透明shimmer；加载完成180ms内容交叉淡入 | 组内块共享一个时钟，独立块挂载窗口时启用本地时钟；继续保留内容实例，加载时隔离编辑/点击/语义；与参考卸载内容的所有权行为有明确区别 |
 | Center Dialog | 150ms进/出，easeOut淡入/淡出，scrim ease；不缩放 | UIKit负责原生呈现所有权，内容时钟负责可见阶段；无默认纵向位移 |
@@ -17,7 +17,7 @@
 | ChoiceSheet | Material bottomSheet默认250ms进/200ms出，纵向legacyDecelerate `cubic(0,0,.2,1)`，scrim ease | 同一UIKit面板使用独立recipe，不混用generic Sheet时序 |
 | Menu | 默认PopupMenu300ms进/出；反向Interval(0,2/3)，容器前1/3淡入，宽unit=1/(n+1.5)、高unit×n，逐项错开淡入 | 采用库自身UIKit锚定面板，安全区约束、上下翻转、RTL与长列表滚动；Escape/辅助功能退出及背景取消。面板mask、opacity和行阶段由同一时钟驱动，不叠加系统popover转场 |
 
-玻璃底栏表中的毫秒是弹簧response参数；使用连续阻尼方程和当前速度重定向，并在3×response收敛到静态终点，不把response本身当成到时截断的时长。
+玻璃底栏的弹簧使用连续阻尼方程与当前速度重定向，在3×response收敛到静态终点。同一显示采样先更新位置、按压强度、摆动和图标透明度，再统一绘制一次。
 
 Card、Badge、Divider、Empty/StateView、AppBar、Overlay/Layers没有新增独立入场、弹跳或循环动画。Progress沿用通用不定进度旋转；没有引入MagicCube品牌资源。
 
@@ -37,7 +37,7 @@ UIKit的 `prefersReducedMotion=true` 或SwiftUI可写的 `sxxwReducedMotion` 环
 
 ## 玻璃底栏来源
 
-几何和交互配方另核对 Sebastian Degenaar 的 `liquid_glass_widgets 1.17.2`（MIT）；UIKit运动方程和绘制独立实现，许可见[第三方声明](ThirdPartyNotices/liquid_glass_widgets-MIT.txt)。参考选中图文使用正向指示器裁剪与动态缩放，未选图文保持原尺寸并以同形反向裁剪，触控/辅助功能区域不跟随可见裁剪缩小。按下立即预览press/pill，tap up或drag release才提交一次，采用参考已有hybrid分支的时机适配。Flutter standard 的onTapDown约100ms确认后可能已提交起点，再拖动还会提交终点；UIKit为保持一次手势一次请求，不保留该延迟tap计时器。底栏自身的横向pan只在自身触控区域协调本地导航edge/content-pop优先级，避免iOS26内容返回手势抢走拖动，未关闭宿主其他区域的返回。
+几何和交互配方另核对 Sebastian Degenaar 的 `liquid_glass_widgets 1.17.2`（MIT）。UIKit 的运动方程和绘制独立实现，许可见[第三方声明](ThirdPartyNotices/liquid_glass_widgets-MIT.txt)。参考选中图文使用正向指示器裁剪与动态缩放，未选图文保持原尺寸并以同形反向裁剪，触控与辅助功能区域保持原尺寸。UIKit 在按下时给出按压反馈，普通点击由宿主在抬手时提交选中并启动滑动。拖动时预览指示器，释放时提交一次。底栏自身的横向 pan 在底栏触控区域协调本地导航返回手势优先级。
 
 
 ## P1 配方

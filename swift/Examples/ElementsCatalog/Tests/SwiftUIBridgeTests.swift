@@ -14,6 +14,7 @@ private final class BridgeModel: ObservableObject {
     @Published var loading = false
     @Published var reducedMotion = false
     @Published var tabIndex = 0
+    @Published var glassSelectedIcon = UIImage(systemName: "circle.fill")
     @Published var acceptsChanges = true
     var bindingWrites = 0
     var events: [String] = []
@@ -41,11 +42,16 @@ private struct SwitchHarness: View {
 }
 
 private struct GlassHarness: View {
+    private static let outlineIcon = UIImage(systemName: "circle")!
     @ObservedObject var model: BridgeModel
     let theme: SXXWUIKitTheme
     var body: some View {
         let callback = model.callbackLabel
-        return SXXWLiquidGlassTabBarView(tabs: ["首页","发现","消息","我的"].map { SXXWLiquidGlassTab(icon: UIImage(systemName: "circle")!,label: $0) },
+        let selectedIcon = model.glassSelectedIcon
+        let tabs = ["首页", "发现", "消息", "我的"].map {
+            SXXWLiquidGlassTab(icon: Self.outlineIcon, label: $0, selectedIcon: selectedIcon)
+        }
+        return SXXWLiquidGlassTabBarView(tabs: tabs,
             selectedIndex: Binding(get: { model.tabIndex },set: { if model.acceptsChanges { model.tabIndex = $0 } }),
             materialMode: model.acceptsChanges ? .automatic : .opaque,theme: theme,onSelected: { model.events.append("\(callback):\($0)") })
             .environment(\.sxxwReducedMotion,model.reducedMotion)
@@ -248,6 +254,11 @@ final class SwiftUIBridgeTests: XCTestCase {
         model.reducedMotion = true; await requireEventually { bar.prefersReducedMotion }
         XCTAssertEqual(bar.indicatorAlignment,-1); XCTAssertEqual(bar.pressIntensity,0)
         XCTAssertFalse(clock.contains("glass.position")); XCTAssertEqual(bar.contentScales,[1,1,1,1])
+        XCTAssertEqual(bar.selectedIconFractions, [1, 0, 0, 0])
+        let replacementIcon = try XCTUnwrap(UIImage(systemName: "square.fill"))
+        model.glassSelectedIcon = replacementIcon
+        await requireEventually { bar.tabs.first?.selectedIcon == replacementIcon }
+        XCTAssertTrue(find(SXXWLiquidGlassTabBar.self, in: host.view) === bar)
         model.acceptsChanges = false; model.callbackLabel = "latest"
         await requireEventually { bar.materialMode == .opaque }
         bar.activateTab(at: 2)
@@ -316,10 +327,15 @@ final class SwiftUIBridgeTests: XCTestCase {
         host.view.addSubview(bar); bar.frame = CGRect(x: 0,y: 100,width: host.view.bounds.width,height: bar.intrinsicContentSize.height); bar.layoutIfNeeded()
         defer { bar.removeFromSuperview(); window.isHidden = true; window.rootViewController = nil }
         var requested: [Int] = []; bar.onSelected = { requested.append($0) }
-        bar.beginInteraction(at: CGPoint(x: 220,y: 32))
+        let trackWidth = bar.bounds.width - 2 * SXXWLiquidGlassTabBar.horizontalPadding
+        let centerY = SXXWLiquidGlassTabBar.barHeight / 2
+        let start = CGPoint(x: trackWidth * 0.625, y: centerY)
+        let destination = CGPoint(x: trackWidth * 0.875, y: centerY)
+        bar.beginInteraction(at: start)
         try await Task.sleep(nanoseconds: 150_000_000)
-        XCTAssertTrue(requested.isEmpty,"Press previews immediately; requests must wait for tap/drag resolution: \(requested)")
-        bar.moveInteraction(to: CGPoint(x: 310,y: 32)); bar.endInteraction(at: CGPoint(x: 310,y: 32))
+        XCTAssertTrue(requested.isEmpty,"A long press waits for tap or drag completion: \(requested)")
+        bar.moveInteraction(to: destination)
+        bar.endInteraction(at: destination)
         XCTAssertEqual(requested,[3],"One long-press drag must request only its final tab")
     }
     @MainActor func testWrappedSwitchKeepsObjectAndVisibleMotionAcrossBindingUpdates() async throws {

@@ -4,10 +4,18 @@ import UIKit
 /// The host supplies localized labels and monochrome template icons.
 public struct SXXWLiquidGlassTab {
     public let icon: UIImage
+    /// An alternate template image for the committed selection.
+    public let selectedIcon: UIImage?
     public let label: String
     public let accessibleName: String?
     public init(icon: UIImage, label: String, accessibleName: String? = nil) {
-        self.icon = icon; self.label = label; self.accessibleName = accessibleName
+        self.init(icon: icon, label: label, accessibleName: accessibleName, selectedIcon: nil)
+    }
+    public init(icon: UIImage, label: String, accessibleName: String? = nil, selectedIcon: UIImage?) {
+        self.icon = icon
+        self.selectedIcon = selectedIcon
+        self.label = label
+        self.accessibleName = accessibleName
     }
 }
 
@@ -26,7 +34,7 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
     public static let horizontalPadding: CGFloat = 20
     /// The top inset of the bar. The bottom inset is `bottomPadding`.
     public static let verticalPadding: CGFloat = 20
-    public static let bottomPadding: CGFloat = 10
+    public static let bottomPadding: CGFloat = 4
     public static let extent: CGFloat = barHeight + verticalPadding + bottomPadding
     public static let iconSize: CGFloat = 24
     public static let labelFontSize: CGFloat = 11
@@ -35,7 +43,12 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         didSet {
             precondition(tabs.indices.contains(selectedIndex), "selectedIndex must address a tab")
             guard selectedIndex != oldValue, !updatingTabs else { return }
-            updateAccessibility(); moveIndicator(to: physicalAlignment(for: selectedIndex), interactive: dragging)
+            updateAccessibility()
+            let time = sampleMotion()
+            moveIndicator(to: physicalAlignment(for: selectedIndex), interactive: dragging, at: time)
+            transitionIcons(at: time)
+            reconcileIntensity(at: time)
+            if !canAnimate { render() }
         }
     }
     /// Reports every activation, including reselection. The host commits the value.
@@ -55,6 +68,17 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
     private let selectedMask = CAShapeLayer()
     private let glow = CAGradientLayer()
     private let track = SXXWGlassTrackingControl()
+    private struct RenderState: Equatable {
+        let frame: CGRect
+        let isRightToLeft: Bool
+        let alignment: CGFloat
+        let velocity: CGFloat
+        let intensity: CGFloat
+        let sway: CGFloat
+        let iconFractions: [CGFloat]
+    }
+    private var renderedState: RenderState?
+    private var needsItemLayout = true
     private var items: [SXXWGlassTabButton] = []
     private var selectedItems: [SXXWGlassTabContent] = []
     private var tokens: [NSObjectProtocol] = []
@@ -68,7 +92,6 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
     private var previousTime: CFTimeInterval = 0
     private var pointerVelocity: CGFloat = 0
     private var dragTarget: CGFloat = 0
-    private var gestureGeneration: UInt64 = 0
     private var lastDirection: UIUserInterfaceLayoutDirection?
     private var alignmentTarget: CGFloat = 0
     private var alignmentIsInteractive = false
@@ -83,6 +106,8 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
     internal private(set) var barFrame = CGRect.zero
     internal private(set) var indicatorFrame = CGRect.zero
     internal private(set) var contentScales: [CGFloat] = []
+    internal private(set) var selectedIconFractions: [CGFloat] = []
+    internal private(set) var animationRenderCount = 0
     internal var isInteracting: Bool { down || dragging }
 
     public init(tabs: [SXXWLiquidGlassTab], selectedIndex: Int, materialMode: SXXWGlassMaterialMode = .automatic, theme: SXXWUIKitTheme) throws {
@@ -108,6 +133,11 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         rebuildItems()
         indicatorAlignment = physicalAlignment(for: selectedIndex); alignmentTarget = indicatorAlignment
         elementMotion.onAvailabilityChanged = { [weak self] in self?.motionAvailabilityChanged() }
+        elementMotion.onFrameSampled = { [weak self] time in
+            guard let self else { return }
+            self.reconcileIntensity(at: time)
+            self.render()
+        }
         let center = NotificationCenter.default
         tokens.append(center.addObserver(forName: UIApplication.willResignActiveNotification,object: nil,queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.inactive = true; self?.cancelInteraction() } })
         tokens.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification,object: nil,queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.inactive = true; self?.cancelInteraction() } })
@@ -133,9 +163,13 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
     /// Atomically updates the immutable list and its authoritative selection.
     public func setTabs(_ tabs: [SXXWLiquidGlassTab], selectedIndex: Int) throws {
         try Self.validate(tabs, selectedIndex: selectedIndex)
-        let unchanged = self.tabs.count == tabs.count && zip(self.tabs,tabs).allSatisfy { $0.label == $1.label && $0.accessibleName == $1.accessibleName && $0.icon.isEqual($1.icon) }
+        let unchanged = self.tabs.count == tabs.count && zip(self.tabs, tabs).allSatisfy { old, new in
+            old.label == new.label && old.accessibleName == new.accessibleName &&
+                old.icon.isEqual(new.icon) && old.selectedIcon == new.selectedIcon
+        }
         if unchanged { self.selectedIndex = selectedIndex; return }
-        cancelInteraction(); updatingTabs = true; self.tabs = tabs
+        down = false; dragging = false
+        updatingTabs = true; self.tabs = tabs
         // Set list and selection together before any accessibility/layout work.
         self.selectedIndex = selectedIndex
         rebuildItems(); updatingTabs = false
@@ -156,13 +190,17 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
             items[index].index = index; items[index].content.configure(tab)
             selectedItems[index].configure(tab)
         }
+        selectedIconFractions = committedIconFractions()
+        renderedState = nil
+        needsItemLayout = true
         updateAccessibility(); invalidateIntrinsicContentSize()
     }
     private func updateAccessibility() {
         guard ready || !items.isEmpty else { return }
-        track.isEnabled = isEnabled && isActive
+        let enabled = isEnabled && isActive
+        if track.isEnabled != enabled { track.isEnabled = enabled }
         for (index,item) in items.enumerated() {
-            item.isEnabled = isEnabled && isActive
+            if item.isEnabled != enabled { item.isEnabled = enabled }
             item.accessibilityLabel = tabs[index].accessibleName ?? tabs[index].label
             item.accessibilityTraits = index == selectedIndex ? [.button,.selected] : .button
             if !item.isEnabled { item.accessibilityTraits.insert(.notEnabled) }
@@ -171,14 +209,6 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
     internal func activateTab(at index: Int) {
         guard isEnabled, isActive, tabs.indices.contains(index) else { return }
         onSelected?(index)
-        scheduleReconciliation()
-    }
-    private func scheduleReconciliation() {
-        let captured = gestureGeneration
-        DispatchQueue.main.async { [weak self] in
-            guard let self, self.gestureGeneration == captured, !self.dragging else { return }
-            self.moveIndicator(to: self.physicalAlignment(for: self.selectedIndex),interactive: false)
-        }
     }
 
     private var scaledBarHeight: CGFloat {
@@ -195,7 +225,11 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         let height = min(scaledBarHeight, max(0, bounds.height - Self.verticalPadding - Self.bottomPadding))
         let originY = max(0, (bounds.height - height + Self.verticalPadding - Self.bottomPadding) / 2)
         let width = max(0, bounds.width - Self.horizontalPadding * 2)
-        barFrame = CGRect(x: Self.horizontalPadding, y: originY, width: width, height: height)
+        let frame = CGRect(x: Self.horizontalPadding, y: originY, width: width, height: height)
+        let direction = effectiveUserInterfaceLayoutDirection
+        guard needsItemLayout || frame != barFrame || direction != lastDirection else { return }
+        needsItemLayout = false
+        barFrame = frame
         track.frame = barFrame; unselectedContent.frame = barFrame; selectedContent.frame = barFrame
         for index in items.indices {
             let frame = cellFrame(for: index)
@@ -206,9 +240,11 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
             selectedItems[index].bounds = CGRect(origin: .zero,size: frame.size)
             selectedItems[index].center = CGPoint(x: frame.midX,y: frame.midY)
         }
-        if lastDirection != effectiveUserInterfaceLayoutDirection {
-            lastDirection = effectiveUserInterfaceLayoutDirection
-            moveIndicator(to: physicalAlignment(for: selectedIndex),interactive: false)
+        if lastDirection != direction {
+            lastDirection = direction
+            let time = sampleMotion()
+            moveIndicator(to: physicalAlignment(for: selectedIndex), interactive: false, at: time)
+            reconcileIntensity(at: time)
         }
         render()
     }
@@ -240,14 +276,12 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
 
     internal func beginInteraction(at point: CGPoint) {
         guard isEnabled, isActive, !inactive, point.x.isFinite, point.y.isFinite else { return }
-        gestureGeneration &+= 1
+        let time = sampleMotion()
         down = true; dragging = false
-        startPoint = point; previousPoint = point; previousTime = elementMotion.timeSource(); pointerVelocity = 0
-        setIntensity(1)
-        // Use the reference's hybrid timing: immediate press/pill preview,
-        // one committed request at tap-up or drag resolution. A long press
-        // that turns into a drag must not create an earlier host selection.
-        moveIndicator(to: physicalAlignment(for: logicalIndex(at: point)),interactive: true)
+        startPoint = point; previousPoint = point; previousTime = time; pointerVelocity = 0
+        // A tap gives pressure feedback at the committed position. Only a
+        // drag may preview another position before the host accepts selection.
+        reconcileIntensity(at: time)
     }
     internal func moveInteraction(to point: CGPoint) {
         guard down, point.x.isFinite, point.y.isFinite else { return }
@@ -258,8 +292,10 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         if !dragging && abs(point.x-startPoint.x) >= 3 { dragging = true }
         guard dragging else { return }
         dragTarget = alignment(at: point)
-        moveIndicator(to: dragTarget,interactive: true)
-        setSway(abs(delta) > 4 ? min(0.75,max(-0.75,delta*0.08)) : 0)
+        elementMotion.step(at: now, presentsFrame: false)
+        moveIndicator(to: dragTarget, interactive: true, at: now)
+        setSway(abs(delta) > 4 ? min(0.75,max(-0.75,delta*0.08)) : 0, at: now)
+        if !canAnimate { render() }
     }
     internal func endInteraction(at point: CGPoint) {
         guard down else { return }
@@ -272,10 +308,8 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
             if velocity > 0.5 { target = min(tabs.count-1,target+1) }
             else if velocity < -0.5 { target = max(0,target-1) }
             let logical = effectiveUserInterfaceLayoutDirection == .rightToLeft ? tabs.count-1-target : target
-            moveIndicator(to: physicalAlignment(for: logical),interactive: false)
-            activateTab(at: logical)
-        } else { activateTab(at: logicalIndex(at: startPoint)) }
-        setSway(0); reconcileIntensity()
+            completeInteraction(at: logical)
+        } else { completeInteraction(at: logicalIndex(at: startPoint)) }
     }
     /// A cancelled pointer drag follows the reference's nearest-tab resolution;
     /// lifecycle/host cancellation uses cancelInteraction() and never commits.
@@ -284,56 +318,87 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         down = false; dragging = false
         let physical = min(tabs.count-1,max(0,Int(((dragTarget+1)/2*CGFloat(max(0,tabs.count-1))).rounded())))
         let logical = effectiveUserInterfaceLayoutDirection == .rightToLeft ? tabs.count-1-physical : physical
-        moveIndicator(to: physicalAlignment(for: logical),interactive: false)
-        activateTab(at: logical); setSway(0); reconcileIntensity()
+        completeInteraction(at: logical)
+    }
+    private func completeInteraction(at index: Int) {
+        activateTab(at: index)
+        // The callback may accept, refuse, or replace the proposed tab. End
+        // drag preview at the selection that the host actually committed.
+        let time = sampleMotion()
+        moveIndicator(to: physicalAlignment(for: selectedIndex), interactive: false, at: time)
+        setSway(0, at: time)
+        reconcileIntensity(at: time)
+        if !canAnimate { render() }
     }
     /// Cancels transient feedback without creating a user selection.
     public func cancelInteraction() {
-        gestureGeneration &+= 1
         down = false; dragging = false
         settleImmediately()
+        render()
     }
     private func settleImmediately() {
-        elementMotion.cancel("glass.position"); elementMotion.cancel("glass.intensity"); elementMotion.cancel("glass.sway")
+        elementMotion.finishAll()
         indicatorAlignment = physicalAlignment(for: selectedIndex); alignmentTarget = indicatorAlignment; alignmentIsInteractive = false; alignmentVelocity = 0
         pressIntensity = 0; intensityTarget = 0; intensityVelocity = 0
-        sway = 0; swayTarget = 0; swayVelocity = 0; render()
+        sway = 0; swayTarget = 0; swayVelocity = 0
+        selectedIconFractions = committedIconFractions()
     }
-    private func moveIndicator(to target: CGFloat, interactive: Bool) {
+    private func sampleMotion() -> CFTimeInterval {
+        let time = elementMotion.timeSource()
+        elementMotion.step(at: time, presentsFrame: false)
+        return time
+    }
+    private func moveIndicator(to target: CGFloat, interactive: Bool, at time: CFTimeInterval) {
         guard ready else { return }
         if target == alignmentTarget && interactive == alignmentIsInteractive && elementMotion.contains("glass.position") { return }
-        elementMotion.sampleNow(); alignmentTarget = target; alignmentIsInteractive = interactive
-        if !canAnimate { indicatorAlignment = target; alignmentVelocity = 0; render(); return }
+        alignmentTarget = target; alignmentIsInteractive = interactive
+        if !canAnimate || (indicatorAlignment == target && alignmentVelocity == 0) {
+            elementMotion.cancel("glass.position")
+            indicatorAlignment = target; alignmentVelocity = 0
+            return
+        }
         let spring = SXXWGlassSpring(from: indicatorAlignment,to: target,velocity: alignmentVelocity,response: interactive ? 0.15 : 0.35,bounce: interactive ? 0.14 : 0.15)
-        elementMotion.animate("glass.position",duration: spring.lifetime) { [weak self] fraction in
+        elementMotion.animate("glass.position", duration: spring.lifetime, startingAt: time) { [weak self] fraction in
             guard let self else { return }
             let sample = spring.sample(fraction: fraction)
             self.indicatorAlignment = sample.value; self.alignmentVelocity = sample.velocity
-            self.render(); self.reconcileIntensity()
         }
-        reconcileIntensity()
     }
     private var canAnimate: Bool { isActive && !inactive && elementMotion.canAnimate }
-    private func reconcileIntensity() { setIntensity(canAnimate && (down || dragging || abs(indicatorAlignment-physicalAlignment(for: selectedIndex)) > 0.05) ? 1 : 0) }
-    private func setIntensity(_ value: CGFloat) {
-        let target: CGFloat = canAnimate ? value : 0
+    private func reconcileIntensity(at time: CFTimeInterval) {
+        let target: CGFloat = canAnimate && (down || dragging || abs(indicatorAlignment - physicalAlignment(for: selectedIndex)) > 0.05) ? 1 : 0
         guard target != intensityTarget else { return }
-        // Set the target first: sampling position can re-enter this method
-        // when its frame observes the displacement threshold crossing.
-        intensityTarget = target; elementMotion.sampleNow()
+        intensityTarget = target
         let spring = SXXWGlassSpring(from: pressIntensity,to: target,velocity: intensityVelocity,response: 0.3,bounce: 0.15)
-        elementMotion.animate("glass.intensity",duration: canAnimate ? spring.lifetime : 0) { [weak self] fraction in
+        elementMotion.animate("glass.intensity", duration: canAnimate ? spring.lifetime : 0, startingAt: time) { [weak self] fraction in
             guard let self else { return }; let sample = spring.sample(fraction: fraction)
-            self.pressIntensity = sample.value; self.intensityVelocity = sample.velocity; self.render()
+            self.pressIntensity = sample.value; self.intensityVelocity = sample.velocity
         }
     }
-    private func setSway(_ target: CGFloat) {
+    private func setSway(_ offset: CGFloat, at time: CFTimeInterval) {
+        let target = canAnimate ? offset : 0
         guard target != swayTarget else { return }
-        swayTarget = target; elementMotion.sampleNow()
+        swayTarget = target
         let spring = SXXWGlassSpring(from: sway,to: target,velocity: swayVelocity,response: 0.25,bounce: 0)
-        elementMotion.animate("glass.sway",duration: canAnimate ? spring.lifetime : 0) { [weak self] fraction in
+        elementMotion.animate("glass.sway", duration: canAnimate ? spring.lifetime : 0, startingAt: time) { [weak self] fraction in
             guard let self else { return }; let sample = spring.sample(fraction: fraction)
-            self.sway = sample.value; self.swayVelocity = sample.velocity; self.render()
+            self.sway = sample.value; self.swayVelocity = sample.velocity
+        }
+    }
+    private func committedIconFractions() -> [CGFloat] {
+        tabs.indices.map { index in index == selectedIndex && tabs[index].selectedIcon != nil ? 1 : 0 }
+    }
+    private func transitionIcons(at time: CFTimeInterval) {
+        let from = selectedIconFractions
+        let targets = committedIconFractions()
+        if !canAnimate || from == targets {
+            elementMotion.cancel("glass.icons")
+            selectedIconFractions = targets
+            return
+        }
+        elementMotion.animate("glass.icons", duration: 0.22, startingAt: time) { [weak self] fraction in
+            let progress = SXXWMotionCurve.easeInOut.value(fraction)
+            self?.selectedIconFractions = zip(from, targets).map { SXXWMotionTiming.lerp($0, $1, progress) }
         }
     }
     private func motionAvailabilityChanged() {
@@ -343,7 +408,9 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
             indicatorAlignment = dragging ? dragTarget : physicalAlignment(for: selectedIndex)
             alignmentTarget = indicatorAlignment; alignmentIsInteractive = false; alignmentVelocity = 0
             pressIntensity = 0; intensityTarget = 0; intensityVelocity = 0
-            sway = 0; swayTarget = 0; swayVelocity = 0; render()
+            sway = 0; swayTarget = 0; swayVelocity = 0
+            selectedIconFractions = committedIconFractions()
+            render()
         }
     }
     internal override func motionPreferenceDidChange() { motionAvailabilityChanged() }
@@ -352,18 +419,26 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
 
     private func render() {
         guard ready, !items.isEmpty else { return }
+        let isRightToLeft = lastDirection == .rightToLeft
+        let velocity = canAnimate ? alignmentVelocity : 0
+        let intensity = min(1, max(0, pressIntensity))
+        let state = RenderState(frame: barFrame, isRightToLeft: isRightToLeft, alignment: indicatorAlignment,
+                                velocity: velocity, intensity: intensity, sway: sway, iconFractions: selectedIconFractions)
+        guard state != renderedState else { return }
+        renderedState = state
+        animationRenderCount &+= 1
         let empty = track.bounds.width <= 0 || track.bounds.height <= 0
         track.isHidden = empty; indicator.isHidden = empty; unselectedContent.isHidden = empty; selectedContent.isHidden = empty
         if empty {
             backplate.frame = barFrame; indicatorFrame = .zero
             glow.isHidden = true; contentScales = Array(repeating: 1,count: tabs.count); return
         }
-        let intensity = min(1,max(0,pressIntensity)), row = trackRow
+        let row = trackRow
         let cellWidth = row.width/CGFloat(tabs.count)
         let x = tabs.count == 1 ? row.midX : row.minX+cellWidth/2+(indicatorAlignment+1)/2*(row.width-cellWidth)
         let rest = CGRect(x: x-cellWidth/2,y: row.minY,width: cellWidth,height: row.height)
         let expanded = rest.insetBy(dx: -12*intensity,dy: -8*intensity)
-        let distortion = canAnimate ? min(1,abs(alignmentVelocity)/10)*0.8 : 0
+        let distortion = min(1, abs(velocity) / 10) * 0.8
         let scaleX = 1-distortion*0.5, scaleY = 1+distortion*0.3
         indicatorFrame = expanded.offsetBy(dx: barFrame.minX+sway,dy: barFrame.minY)
         CATransaction.begin(); CATransaction.setDisableActions(true)
@@ -384,14 +459,19 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         inverse.append(UIBezierPath(cgPath: pill)); unselectedMask.path = inverse.cgPath
         glow.frame = CGRect(x: barFrame.minX+x+sway-42,y: barFrame.midY-42,width: 84,height: 84)
         glow.opacity = Float(intensity*0.2); glow.isHidden = intensity == 0
+        let pillIndex = tabs.count == 1 ? 0 : (indicatorAlignment + 1) / 2 * CGFloat(tabs.count - 1)
         contentScales = items.indices.map { index in
-            let physical = effectiveUserInterfaceLayoutDirection == .rightToLeft ? tabs.count-1-index : index
-            let pillIndex = tabs.count == 1 ? 0 : (indicatorAlignment+1)/2*CGFloat(tabs.count-1)
+            let physical = isRightToLeft ? tabs.count - 1 - index : index
             let distance = abs(pillIndex-CGFloat(physical))
             let t = 1-min(1,max(0,(distance-0.52)/0.36)), proximity = t*t*(3-2*t)
             return 1+0.15*intensity*proximity
         }
-        for (index,content) in selectedItems.enumerated() { content.transform = CGAffineTransform(scaleX: contentScales[index],y: contentScales[index]) }
+        for (index, content) in selectedItems.enumerated() {
+            content.transform = CGAffineTransform(scaleX: contentScales[index], y: contentScales[index])
+            let iconFraction = selectedIconFractions[index]
+            content.setIconFraction(iconFraction)
+            items[index].content.setIconFraction(iconFraction)
+        }
         CATransaction.commit()
     }
 
@@ -426,7 +506,7 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
                 pill.tintColor = indicatorFill
                 indicator.effect = pill
             } else {
-                glass.tintColor = (dark ? UIColor.black : UIColor.white).withAlphaComponent(0.22)
+                glass.tintColor = (dark ? UIColor.black : UIColor.white).withAlphaComponent(0.28)
                 indicator.effect = nil
             }
             backplate.effect = glass
@@ -454,7 +534,7 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         let font = resolvedLabelFont(selected: true)
         for (index,item) in items.enumerated() {
             item.setTheme(theme)
-            selectedItems[index].label.font = font; selectedItems[index].label.textColor = brand; selectedItems[index].icon.tintColor = brand
+            selectedItems[index].label.font = font; selectedItems[index].label.textColor = brand; selectedItems[index].setIconTint(brand)
             selectedItems[index].setNeedsLayout()
         }
         updateAccessibility(); invalidateIntrinsicContentSize(); setNeedsLayout()
@@ -463,21 +543,40 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
 
 @MainActor
 private final class SXXWGlassTabContent: UIView {
-    let icon = UIImageView(), label = UILabel()
+    private let icon = UIImageView()
+    private let alternateIcon = UIImageView()
+    let label = UILabel()
     override init(frame: CGRect) {
         super.init(frame: frame); isUserInteractionEnabled = false; accessibilityElementsHidden = true
-        icon.contentMode = .scaleAspectFit; label.textAlignment = .center; label.numberOfLines = 1
+        icon.contentMode = .scaleAspectFit; alternateIcon.contentMode = .scaleAspectFit
+        alternateIcon.layer.opacity = 0
+        label.textAlignment = .center; label.numberOfLines = 1
         label.lineBreakMode = .byTruncatingTail; label.adjustsFontForContentSizeCategory = true
-        addSubview(icon); addSubview(label)
+        addSubview(icon); addSubview(alternateIcon); addSubview(label)
     }
     convenience init() { self.init(frame: .zero) }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError("Use init") }
-    func configure(_ tab: SXXWLiquidGlassTab) { icon.image = tab.icon.withRenderingMode(.alwaysTemplate); label.text = tab.label }
+    func configure(_ tab: SXXWLiquidGlassTab) {
+        icon.image = tab.icon.withRenderingMode(.alwaysTemplate)
+        alternateIcon.image = tab.selectedIcon?.withRenderingMode(.alwaysTemplate)
+        label.text = tab.label
+    }
+    func setIconTint(_ color: UIColor) {
+        icon.tintColor = color
+        alternateIcon.tintColor = color
+    }
+    func setIconFraction(_ fraction: CGFloat) {
+        let opacity = Float(fraction)
+        guard alternateIcon.layer.opacity != opacity else { return }
+        icon.layer.opacity = 1 - opacity
+        alternateIcon.layer.opacity = opacity
+    }
     override func layoutSubviews() {
         super.layoutSubviews()
         let textHeight = ceil(label.font?.lineHeight ?? 14), total = 24+4+textHeight
         let y = (bounds.height-total)/2
         icon.frame = CGRect(x: (bounds.width-24)/2,y: y,width: 24,height: 24)
+        alternateIcon.frame = icon.frame
         label.frame = CGRect(x: 2,y: y+28,width: max(0,bounds.width-4),height: textHeight)
     }
 }
@@ -494,7 +593,7 @@ private final class SXXWGlassTabButton: SXXWElementControl {
     override func applyTheme(_ resolved: SXXWResolvedTheme) {
         content.label.font = owner?.resolvedLabelFont(selected: false) ?? resolved.font(.labelSmall)
         let primary = try! resolved.semanticColor("content.primary")
-        content.label.textColor = primary; content.icon.tintColor = primary
+        content.label.textColor = primary; content.setIconTint(primary)
         content.setNeedsLayout()
         layer.cornerRadius = 12; layer.borderWidth = isFocused ? 2 : 0; layer.borderColor = try! resolved.semanticColor("brand.normal").cgColor
         setNeedsLayout()
