@@ -48,7 +48,7 @@ private struct GlassHarness: View {
         return SXXWLiquidGlassTabBarView(tabs: ["首页","发现","消息","我的"].map { SXXWLiquidGlassTab(icon: UIImage(systemName: "circle")!,label: $0) },
             selectedIndex: Binding(get: { model.tabIndex },set: { if model.acceptsChanges { model.tabIndex = $0 } }),
             materialMode: model.acceptsChanges ? .automatic : .opaque,theme: theme,onSelected: { model.events.append("\(callback):\($0)") })
-            .environment(\.sxxwReducedMotion,model.reducedMotion).frame(height: 104)
+            .environment(\.sxxwReducedMotion,model.reducedMotion)
     }
 }
 
@@ -232,6 +232,8 @@ final class SwiftUIBridgeTests: XCTestCase {
         host.view.backgroundColor = theme.resolve(for: host.traitCollection).color(.backgroundPage)
         await requireEventually { self.find(SXXWLiquidGlassTabBar.self,in: host.view) != nil }
         let bar = try XCTUnwrap(find(SXXWLiquidGlassTabBar.self,in: host.view)), clock = bar.elementMotion
+        await requireEventually { bar.bounds.height == bar.intrinsicContentSize.height }
+        XCTAssertEqual(bar.bounds.height, SXXWLiquidGlassTabBar.extent, accuracy: 0.001)
         clock.finishAll(); clock.automaticallyTicks = false
         var now: CFTimeInterval = 0; clock.timeSource = { now }
         model.tabIndex = 2; await requireEventually { bar.selectedIndex == 2 }
@@ -311,7 +313,7 @@ final class SwiftUIBridgeTests: XCTestCase {
     @MainActor func testGlassLongPressThenDragCommitsOnlyFinalRequest() async throws {
         let theme = SXXWUIKitTheme(), host = UIViewController(), window = mount(host)
         let bar = try SXXWLiquidGlassTabBar(tabs: ["Home","Discover","Inbox","Profile"].map { SXXWLiquidGlassTab(icon: UIImage(),label: $0) },selectedIndex: 2,theme: theme)
-        host.view.addSubview(bar); bar.frame = CGRect(x: 0,y: 100,width: host.view.bounds.width,height: 104); bar.layoutIfNeeded()
+        host.view.addSubview(bar); bar.frame = CGRect(x: 0,y: 100,width: host.view.bounds.width,height: bar.intrinsicContentSize.height); bar.layoutIfNeeded()
         defer { bar.removeFromSuperview(); window.isHidden = true; window.rootViewController = nil }
         var requested: [Int] = []; bar.onSelected = { requested.append($0) }
         bar.beginInteraction(at: CGPoint(x: 220,y: 32))

@@ -17,7 +17,7 @@ final class GlassTabBarTests: XCTestCase {
         XCTAssertThrowsError(try bar.setTabs([tabs[0]],selectedIndex: 1))
         XCTAssertEqual(bar.tabs.count,4); XCTAssertEqual(bar.selectedIndex,3)
         try bar.setTabs([tabs[0]],selectedIndex: 0)
-        bar.frame = CGRect(x: 0,y: 0,width: 390,height: 104); bar.layoutIfNeeded()
+        bar.frame = CGRect(x: 0,y: 0,width: 390,height: SXXWLiquidGlassTabBar.extent); bar.layoutIfNeeded()
         XCTAssertEqual(bar.tabs.count,1); XCTAssertEqual(bar.selectedIndex,0)
         XCTAssertEqual(bar.indicatorAlignment,0); XCTAssertEqual(accessibleControls(in: bar).count,1)
         XCTAssertEqual(bar.indicatorFrame.width,342,accuracy: 0.001)
@@ -25,9 +25,10 @@ final class GlassTabBarTests: XCTestCase {
 
     @MainActor func testClassicGeometryAndRtlHitMapping() async throws {
         let bar = try SXXWLiquidGlassTabBar(tabs: makeTabs(),selectedIndex: 0,theme: SXXWUIKitTheme())
-        bar.frame = CGRect(x: 0,y: 0,width: 390,height: 104); bar.layoutIfNeeded()
-        XCTAssertEqual(bar.intrinsicContentSize.height,104,accuracy: 0.001)
+        bar.frame = CGRect(x: 0,y: 0,width: 390,height: SXXWLiquidGlassTabBar.extent); bar.layoutIfNeeded()
+        XCTAssertEqual(bar.intrinsicContentSize.height,94,accuracy: 0.001)
         XCTAssertEqual(bar.barFrame,CGRect(x: 20,y: 20,width: 350,height: 64))
+        XCTAssertEqual(bar.bounds.maxY - bar.barFrame.maxY, 10, accuracy: 0.001)
         XCTAssertEqual(bar.indicatorFrame,CGRect(x: 24,y: 24,width: 85.5,height: 56))
         XCTAssertEqual(bar.contentScales,[1,1,1,1])
         bar.semanticContentAttribute = .forceRightToLeft; bar.setNeedsLayout(); bar.layoutIfNeeded()
@@ -238,6 +239,46 @@ final class GlassTabBarTests: XCTestCase {
         XCTAssertEqual(accessibleControls(in: bar).map(ObjectIdentifier.init),identity)
         XCTAssertEqual(bar.resolvedMaterial,.opaque)
     }
+
+    #if compiler(>=6.2)
+    @available(iOS 26, *)
+    @MainActor func testAutomaticGlassUsesClearBackplateAndReactsToAccessibility() throws {
+        try XCTSkipIf(UIAccessibility.isReduceTransparencyEnabled, "The system has disabled translucent materials")
+        let theme = SXXWUIKitTheme(configuration: .init(mode: .dark))
+        let bar = try SXXWLiquidGlassTabBar(tabs: makeTabs(), selectedIndex: 0, theme: theme)
+        let window = mount(bar)
+        defer { bar.removeFromSuperview(); window.isHidden = true }
+        let effects = bar.subviews.compactMap { $0 as? UIVisualEffectView }
+        XCTAssertEqual(effects.count, 2)
+        let backplate = try XCTUnwrap(effects.first)
+        let indicator = try XCTUnwrap(effects.last)
+        let resolved = theme.resolve(for: bar.traitCollection)
+        let surface = try resolved.semanticColor("container.primary")
+        let selection = try resolved.semanticColor("content.primary").withAlphaComponent(0.06)
+
+        bar.traitOverrides.accessibilityContrast = .normal
+        bar.updateTraitsIfNeeded()
+        let clearGlass = try XCTUnwrap(backplate.effect as? UIGlassEffect)
+        XCTAssertEqual(bar.resolvedMaterial, .nativeGlass)
+        XCTAssertEqual(clearGlass.tintColor, UIColor.black.withAlphaComponent(0.22))
+        XCTAssertEqual(backplate.contentView.backgroundColor, .clear)
+        XCTAssertNil(indicator.effect)
+        XCTAssertEqual(indicator.contentView.backgroundColor, selection)
+
+        bar.traitOverrides.accessibilityContrast = .high
+        bar.updateTraitsIfNeeded()
+        let regularGlass = try XCTUnwrap(backplate.effect as? UIGlassEffect)
+        XCTAssertEqual(bar.resolvedMaterial, .nativeGlass)
+        XCTAssertEqual(regularGlass.tintColor, surface.withAlphaComponent(0.06))
+        XCTAssertNotNil(indicator.effect as? UIGlassEffect)
+
+        bar.reduceTransparency = true
+        XCTAssertEqual(bar.resolvedMaterial, .opaque)
+        XCTAssertNil(backplate.effect)
+        XCTAssertEqual(backplate.contentView.backgroundColor, surface)
+        XCTAssertNil(indicator.effect)
+    }
+    #endif
 
     func testSpringPreservesInitialVelocityAndConvergesWithFiniteSamples() {
         for response in [0.15,0.25,0.3,0.35] {

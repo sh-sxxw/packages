@@ -24,8 +24,10 @@ public enum SXXWGlassMaterialKind { case nativeGlass, compatibleBlur, opaque }
 public final class SXXWLiquidGlassTabBar: SXXWElementView {
     public static let barHeight: CGFloat = 64
     public static let horizontalPadding: CGFloat = 20
+    /// The top inset of the bar. The bottom inset is `bottomPadding`.
     public static let verticalPadding: CGFloat = 20
-    public static let extent: CGFloat = 104
+    public static let bottomPadding: CGFloat = 10
+    public static let extent: CGFloat = barHeight + verticalPadding + bottomPadding
     public static let iconSize: CGFloat = 24
     public static let labelFontSize: CGFloat = 11
     public private(set) var tabs: [SXXWLiquidGlassTab]
@@ -111,6 +113,11 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         tokens.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification,object: nil,queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.inactive = true; self?.cancelInteraction() } })
         tokens.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification,object: nil,queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.inactive = false } })
         tokens.append(center.addObserver(forName: UIAccessibility.reduceTransparencyStatusDidChangeNotification,object: nil,queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.refreshTheme() } })
+        if #available(iOS 26, *) {
+            registerForTraitChanges([UITraitAccessibilityContrast.self]) { (view: SXXWLiquidGlassTabBar, _) in
+                view.refreshTheme()
+            }
+        }
         ready = true; refreshTheme()
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init(tabs:selectedIndex:theme:)") }
@@ -178,13 +185,17 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         let font = resolvedLabelFont(selected: false)
         return max(Self.barHeight, Self.iconSize + 4 + ceil(font.lineHeight) + 8)
     }
-    public override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric,height: scaledBarHeight + Self.verticalPadding * 2) }
+    public override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: scaledBarHeight + Self.verticalPadding + Self.bottomPadding)
+    }
     public override func sizeThatFits(_ size: CGSize) -> CGSize { CGSize(width: size.width,height: intrinsicContentSize.height) }
     public override func layoutSubviews() {
         super.layoutSubviews()
         guard ready else { return }
-        let height = min(scaledBarHeight,max(0,bounds.height - Self.verticalPadding * 2))
-        barFrame = CGRect(x: Self.horizontalPadding,y: max(0,(bounds.height-height)/2),width: max(0,bounds.width-Self.horizontalPadding*2),height: height)
+        let height = min(scaledBarHeight, max(0, bounds.height - Self.verticalPadding - Self.bottomPadding))
+        let originY = max(0, (bounds.height - height + Self.verticalPadding - Self.bottomPadding) / 2)
+        let width = max(0, bounds.width - Self.horizontalPadding * 2)
+        barFrame = CGRect(x: Self.horizontalPadding, y: originY, width: width, height: height)
         track.frame = barFrame; unselectedContent.frame = barFrame; selectedContent.frame = barFrame
         for index in items.indices {
             let frame = cellFrame(for: index)
@@ -391,31 +402,54 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
         let local = try! SXXWThemeOverrides(scalars: ["typography.labelSmall.size": size,"typography.labelSmall.weight": weight])
         return try! theme.resolve(for: traitCollection,local: local).font(.labelSmall)
     }
+    private func applyMaterials(background: UIColor, indicatorFill: UIColor, appearance: SXXWThemeAppearance) {
+        let opaque = reduceTransparency || UIAccessibility.isReduceTransparencyEnabled || materialMode == .opaque
+        if opaque {
+            backplate.effect = nil
+            backplate.contentView.backgroundColor = background
+            indicator.effect = nil
+            resolvedMaterial = .opaque
+            return
+        }
+
+        let dark = appearance == .dark
+        let surfaceTint = background.withAlphaComponent(dark ? 0.06 : 0.1)
+        #if compiler(>=6.2)
+        if #available(iOS 26, *), materialMode == .automatic {
+            let highContrast = traitCollection.accessibilityContrast == .high
+            let glass = UIGlassEffect(style: highContrast ? .regular : .clear)
+            glass.isInteractive = true
+            if highContrast {
+                glass.tintColor = surfaceTint
+                let pill = UIGlassEffect(style: .clear)
+                pill.isInteractive = true
+                pill.tintColor = indicatorFill
+                indicator.effect = pill
+            } else {
+                glass.tintColor = (dark ? UIColor.black : UIColor.white).withAlphaComponent(0.22)
+                indicator.effect = nil
+            }
+            backplate.effect = glass
+            backplate.contentView.backgroundColor = highContrast ? surfaceTint : .clear
+            resolvedMaterial = .nativeGlass
+            return
+        }
+        #endif
+
+        backplate.effect = UIBlurEffect(style: .systemThinMaterial)
+        backplate.contentView.backgroundColor = surfaceTint
+        indicator.effect = nil
+        resolvedMaterial = .compatibleBlur
+    }
+
     public override func applyTheme(_ resolved: SXXWResolvedTheme) {
         guard ready else { return }
         let primary = try! resolved.semanticColor("content.primary"), brand = try! resolved.semanticColor("brand.normal")
-        let opaque = reduceTransparency || UIAccessibility.isReduceTransparencyEnabled || materialMode == .opaque
         // Flutter's ColorScheme.surface is the shared container.primary role.
         let background = try! resolved.semanticColor("container.primary")
-        let native: Bool
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *), materialMode == .automatic && !opaque {
-            let glass = UIGlassEffect(style: .regular); glass.isInteractive = true
-            glass.tintColor = background.withAlphaComponent(resolved.appearance == .dark ? 0.06 : 0.1)
-            backplate.effect = glass
-            let pill = UIGlassEffect(style: .clear); pill.isInteractive = true; pill.tintColor = primary.withAlphaComponent(0.06)
-            indicator.effect = pill; native = true
-        } else { native = false }
-        #else
-        native = false
-        #endif
-        if !native {
-            backplate.effect = opaque ? nil : UIBlurEffect(style: .systemThinMaterial)
-            indicator.effect = nil
-        }
-        resolvedMaterial = native ? .nativeGlass : opaque ? .opaque : .compatibleBlur
-        backplate.contentView.backgroundColor = opaque ? background : background.withAlphaComponent(resolved.appearance == .dark ? 0.06 : 0.1)
-        indicator.contentView.backgroundColor = primary.withAlphaComponent(0.06)
+        let indicatorFill = primary.withAlphaComponent(0.06)
+        applyMaterials(background: background, indicatorFill: indicatorFill, appearance: resolved.appearance)
+        indicator.contentView.backgroundColor = indicatorFill
         glow.colors = [primary.withAlphaComponent(0.04).cgColor,UIColor.clear.cgColor]
         let font = resolvedLabelFont(selected: true)
         for (index,item) in items.enumerated() {

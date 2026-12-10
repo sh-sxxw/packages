@@ -53,7 +53,7 @@ UIKit 兼容入口和 ArkUI 实现采用参考 hybrid 分支已有的提交时�
 
 ## 平台与兼容配置
 
-- Swift SDK iOS 13 / tools 5.9 保持。独立玻璃栏兼容入口按实际 SDK 可用性使用 [UIGlassEffect](https://developer.apple.com/documentation/uikit/uiglasseffect)，旧系统采用兼容材质。现行原生主底栏采用系统材质和平台交互。
+- Swift SDK iOS 13 / tools 5.9 保持。独立玻璃栏自 v0.0.2 起默认使用顶部 20pt、底部 10pt 的留白。iOS 26 起默认使用 Clear Liquid Glass，增强对比度时采用常规玻璃，降低透明度时使用不透明主题底色。旧系统采用兼容材质。现行原生主底栏采用系统材质和平台交互。[Swift 独立玻璃栏接入](../swift/ELEMENTS.md#独立玻璃栏兼容入口)
 - Harmony 默认 API 12 HAR/HAP 保持。API 12 实现兼容材质及共同几何/动效；官方[沉浸光感](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/arkts-immersive-light-sense-enable/)需要 API 26 且宿主 targetSdk 至少 26，单独运行时判断不足以开启。[独立原生预览](../harmony/examples/native-glass-preview/README.md)使用显式 product 与不同 bundle，默认目标不随之改变；实际能力与降级结果单独记录。
 - `liquid_glass_widgets 1.17.2` 的 Dart/Flutter 下限满足本库，但其 iOS plugin 要求 iOS 15。Flutter 玻璃能力放入可选 `sxxw_elements_glass` 扩展包，core `sxxw_elements` 不强制引入该 plugin。现有 catalog 已为 iOS 15，可显式消费扩展；启动前等待玻璃初始化，检查首帧背景，不开启性能监控。
 

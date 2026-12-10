@@ -196,12 +196,11 @@ SXXWLiquidGlassTabBarView(
     selectedIndex: $selectedIndex,
     theme: theme
 )
-.frame(height: SXXWLiquidGlassTabBar.extent)
 ```
 
-标准几何为64pt栏体、四周20pt留白、总高104pt、24pt图标/11pt标签；按压时指示器横/纵扩张12/8pt，内容放大至1.15的强度取决于按压和指示器距离，选中项静止时不固定放大。按下立即显示press/pill预览，tap up或drag release才提交一次（参考hybrid时机适配，与Flutter standard提前onTapDown提交不同）。指示器复用当前速度弹簧重定向，拖动、甩动和重选均保持单次用户请求；宿主取消、后台或卸载不生成选择。字体仍走已有 theme resolver 和 Dynamic Type。
+标准栏体高 64pt，左右和顶部留白 20pt，底部留白 10pt，总高 94pt。可通过 `horizontalPadding`、`verticalPadding`（顶部）和 `bottomPadding` 对齐宿主绘制的内容。UIKit 和 SwiftUI 共用随 Dynamic Type 变化的实际高度，`extent` 为标准高度。图标为 24pt，标签默认 11pt。按压时指示器横向扩张 12pt、纵向扩张 8pt，内容最多放大到 1.15 倍，放大程度取决于按压和指示器距离。按下立即预览，点击抬手或拖动释放时提交一次。指示器复用当前速度平滑改变方向，支持拖动、甩动和重选。宿主取消、进入后台或卸载时取消选择请求。
 
-`.automatic` 在编译器支持且 iOS 26 起使用 `UIGlassEffect`，旧系统采用 `.systemThinMaterial`；`.compatible` 强制兼容模糊，`.opaque`、系统减少透明度或 `reduceTransparency=true` 使用不透明主题底色。现有 `container.primary`、`content.primary`、`brand.normal` 决定基础色，不改 theme/token。UIKit材质的光学参数与Flutter shader存在平台差异，不声称像素一致。可用 `isActive=false` 暂停仍挂载但被宿主隐藏的底栏；SwiftUI减少动画继续复用同一UIKit实现。
+`.automatic` 在编译器支持且 iOS 26 起使用 Clear Liquid Glass 底板，选中指示器使用半透明填色，开启系统「增强对比度」时恢复常规玻璃底板。旧系统和 `.compatible` 采用 `.systemThinMaterial`。`.opaque`、系统「降低透明度」或 `reduceTransparency=true` 使用不透明主题底色。主题仍提供基础色、文字色和选中色。可用 `isActive=false` 暂停仍挂载但被宿主隐藏的底栏。SwiftUI 复用 UIKit 的材质、交互和减少动态效果处理。
 
 ## 呈现、取消与焦点
 

@@ -1,5 +1,10 @@
 # Swift elements changelog
 
+## 0.0.2
+
+- UIKit 和 SwiftUI 的独立玻璃栏默认在 iOS 26 起使用 Clear Liquid Glass 底板与轻量选中指示器。保留系统增强对比度、降低透明度和旧版系统的材质适配。
+- 玻璃栏顶部留白 20pt，底部留白 10pt，默认总高 94pt。新增 `bottomPadding` 供宿主对齐自绘内容，实际高度随 Dynamic Type 变化。
+
 ## 0.0.1
 
 - 新增 UIKit 和 SwiftUI 共用的原生导航栏标题样式，沿用系统背景与玻璃，保留宿主的导航栈和工具栏操作。
