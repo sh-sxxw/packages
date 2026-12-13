@@ -2,14 +2,13 @@
 
 本仓库是 Swift、Flutter、HarmonyOS 的统一组件库，目标仓库为 `sh-sxxw/packages`。默认使用中文。
 
-## 当前阶段与阅读顺序
+## 当前阶段与参考文档
 
 当前已提供 theme、elements P0、TabBar/ALiquidGlassTabBar及[P1通用控件](docs/elements-p1.md)，样式与动画对齐a_elements，平台差异明确记录。Swift维护UIKit单一实现与SwiftUI封装，鸿蒙UI优先，Flutter最后验收；参考复用保留来源与许可。复用现有theme/token，主题专项检查已结束，仅验证受影响消费路径。P0历史结果见[验证记录](docs/elements-validation.md)，P1最终合并源与历史图库/动效分别见[P1验证](docs/elements-p1-validation.md)。交易组件、Toast/a_toast和route暂不实现，不因完整规划创建其它未授权产品或启动发布。
 
-1. 先读 [需求](docs/requirements.md)，区分用户已确认范围、建议基线、待定事项。
-2. 读 [架构与拟议目录](docs/architecture.md)，再读实际命中的 [theme](docs/theme.md)、[elements](docs/elements.md) 或 [route](docs/route.md)。
-3. 按 [技能 SPEC](SKILLS_SPEC.md) 选择最少的相关技能，直接读取实际可用的 `SKILL.md`。仅列入索引不代表已启用。
-4. 涉及工具链、系统 API、测试与交付时，分别读 [兼容性](docs/compatibility.md)、[验收](docs/acceptance.md) 和 [参考审计](docs/reference-audit.md)。
+按改动查阅[需求](docs/requirements.md)、[架构与拟议目录](docs/architecture.md)及对应的 [theme](docs/theme.md)、[elements](docs/elements.md) 或 [route](docs/route.md) 契约。区分已确认范围、建议与待定事项。
+
+需要专项指导时参照[技能清单](SKILLS_SPEC.md)，从当前可用技能中按需选择。工具链、系统 API、测试及交付按需查阅[兼容性](docs/compatibility.md)、[验收](docs/acceptance.md)和[参考审计](docs/reference-audit.md)。
 
 ## 实现边界
 
@@ -30,7 +29,7 @@ theme与elements P0/P1的声明版本、公开名称及实际验证范围见[兼
 
 ## 验证与交付
 
-准备声称完成前使用 `verification-before-completion`。文档任务检查相对链接、技能路径、状态标签、依赖方向和目录方案一致性，并运行 `git diff --check`；不因文档调整启动应用构建。
+文档任务检查相对链接、状态标签、依赖方向和目录方案一致性，运行 `git diff --check`。仅调整文档无需构建应用。
 
 后续实现按 [验收矩阵](docs/acceptance.md) 分别执行构建、行为、布局、集成和设备验证。旧报告、示例截图、编译或浏览器检查不能代替本次原生交互验收。明确区分通过、失败、跳过和未运行，记录剩余限制。
 

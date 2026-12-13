@@ -8,7 +8,7 @@
 | --- | --- |
 | 范围 | 需求、README、AGENTS 一致记录 UIKit 单一实现与 SwiftUI 封装、现有 theme / elements P0/P1 及各自实际覆盖，交易组件/route 暂不实现 |
 | 决策状态 | 用户已确认、建议基线、待定、后续分开；拟议路径不描述为已有产物 |
-| 链接 | 仓内 Markdown 目标存在；本机技能路径可读；不将未创建工程路径做成文件链接 |
+| 链接 | 仓内 Markdown 链接指向现有目标。外部可选技能按名称列出，实际使用时核对入口 |
 | 依赖 | elements 指向 theme；route 独立。当前 Swift 五个产品、Flutter theme/elements 两基础包与可选 glass 扩展、鸿蒙两个 HAR 与未来 route 规划分别标明 |
 | 参考 | 来源快照、真实导出、新增建议、文档/源码差异和许可事实可追溯 |
 | 边界 | theme 与 elements P0/P1 的源码、清单和示例有对应说明；P1 扩展现有 elements 产品，交易组件/route 无占位产品，不预写发布结果 |
