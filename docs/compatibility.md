@@ -4,14 +4,14 @@ theme 与 elements P0/P1 均有可接入的包和示例。TabBar/ALiquidGlassTab
 
 ## 平台支持矩阵
 
-| 维度 | 当前状态 | 实现前需要记录 |
+| 维度 | 声明与实现 | 验证记录和限制 |
 | --- | --- | --- |
 | Swift 实现策略与调用入口 | 已确认 UIKit 统一实现，SwiftUI 封装适配 | UIKit 产品可直接调用；SwiftUI 产品依赖对应 UIKit 实现，补充声明式状态、环境和宿主适配 |
 | Apple 系统 | theme / elements SDK 声明 iOS/iPadOS 13；catalog 应用为 iOS 15 | 历史theme/P0及P1早期图库使用iOS26.2，P1最终定向运行于iOS27，当前源iOS13目标编译见[P1验证](elements-p1-validation.md)。iOS13/15最低版本设备未运行，不声明原生macOS/watchOS支持 |
 | Apple 工具链 | tools 5.9、Swift 5 language mode | 实际 Xcode 27.1 / Swift 6.4；未在 Swift 5.9 编译器运行。catalog 15 为当前应用目标工具链限制，不抬 SDK 下限 |
 | Flutter 目标系统 | catalog 提供 Android/iOS/Web 工程 | theme历史覆盖Web/iOS，elements P0和P1早期批次使用iOS26.2，P1最终集成与普通example使用iOS27，详见[P1验证](elements-p1-validation.md)。P0掩码中文失败仍保留；Android、实机和真人拼音组合未验，不外推Web/桌面通过 |
 | Flutter 工具链 | Flutter >=3.41、Dart >=3.11 <4 | 实际 Flutter 3.47.7 / Dart 3.13.5；最低版本未单独验证，不引入 workspace 要求 |
-| 鸿蒙设备 | API 12 Stage/ArkUI theme / elements HAR 与 catalog HAP | 实际运行环境为 API 26 模拟器；theme 历史验证与 elements 本轮控件交互分别记录。API 12 最低版本与实机运行未验证 |
+| 鸿蒙设备 | API 12 Stage/ArkUI theme / elements HAR 与 catalog HAP | 实际运行环境为 API 26 模拟器；theme 与 elements 的设备交互分别记录。API 12 最低版本与实机运行未验证 |
 | 鸿蒙工具链 | compatible/target 5.0.0(12) 工程声明不变 | 实际使用已有独立 CLI 26.0.0.865 / SDK API 26；HAR/HAP 原生编译、安装及运行通过，Hypium 状态单独见验证记录 |
 | elements P0 | 复用各端现有 theme 的版本与 token，Swift SDK iOS 13、Flutter >=3.41/Dart >=3.11、鸿蒙 API 12 | 新增控件的构建、行为、桥接与设备运行独立记录在 elements 验证，不用 theme 的通过结果替代 |
 | elements P1 | 已扩展现有elements产品并复用同一theme；最低系统、语言和工具链声明沿用P0 | 最终Swift/Flutter运行于iOS27，鸿蒙运行于API26；历史图库含iOS26.2。构建、行为、原生与未验证范围见[P1验证](elements-p1-validation.md)，不外推最低版本 |
@@ -53,7 +53,7 @@ D01、D02、D06 已用于 theme 实现，P0/P1 的实际覆盖见各批验证记
 | D04 | route 首期详细范围与 Flutter 引擎 | 基础 Navigator 候选；复杂 Router/go_router 另评估 | route、依赖、示例 |
 | D05 | 页面级模态、返回准入和高级路由 | 各端分别列支持与降级；高级能力不自动纳首期 | route、平台适配表、验收 |
 | D06 | token 数据生成/校验方案 | 已落地：单一 theme.json，Python 3.9+ 生成三端数据、--check 检漂移、可选参考公共 API 独立核对 | theme、design、tools |
-| D07 | 版本与分发 | 单仓多产品可独立消费；是否同步版本、包源与发布流程未定 | README、CHANGELOG、包元数据 |
+| D07 | 版本与分发 | 单仓多产品可独立消费。[SwiftPM](../swift/README.md) 已有 Git 标签接入方式。三端版本是否同步、其他包源与发布流程待定 | README、CHANGELOG、包元数据 |
 | D08 | 新库许可与参考内容复用 | 新库未选许可证；参考三包为专有声明 | 根许可文件、来源与资源记录 |
 | D09 | 多语言与日期能力范围 | P1 使用严格 Gregorian 纯日期，不隐式转 UTC；宿主提供文案/格式和展示月份。其它历法与完整语言矩阵未承诺 | elements、示例和测试 |
 | D10 | Swift 实现与 SwiftUI 适配策略 | 已确认：UIKit 单一实现，SwiftUI 封装适配，以减少重复维护；控件、主题解析和导航执行复用底层，Core 保持平台无关。性能仍需实测，不把统一实现当作已有性能结果 | 架构、Swift 目标依赖、桥接规范与示例 |
@@ -66,4 +66,4 @@ D01、D02、D06 已用于 theme 实现，P0/P1 的实际覆盖见各批验证记
 
 theme 的当前 API 与可选存储 envelope 已实现，各端各自 schema v1，不承诺跨端或旧参考偏好互读。后续变更保护已有消费方，必要迁移以明确输入/输出和失败恢复行为验证，不静默改义或只改断言。
 
-theme 与本轮 elements P0 分别有独立 SPM/Flutter/HAR 产品及示例；不创建 route 产品或 LICENSE，不上传包或修改消费 App。
+theme 和 elements P0/P1 各有对应的 SPM、Flutter、HAR 产品及示例。route 与项目许可仍按上表规划，修改组件库不自动上传包或修改消费 App。

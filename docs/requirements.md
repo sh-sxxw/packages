@@ -1,26 +1,24 @@
 # 三端统一组件库需求
 
-版本：需求草案v0.1；更新日期：2026-12-03。当前提供elements P0、对应动画、TabBar/玻璃主底栏和[P1通用控件](elements-p1.md)，复用已验收theme。Swift为UIKit单一实现加SwiftUI封装，按SwiftUI/鸿蒙优先、Flutter最后的顺序验证；交易组件和route暂不实现。契约与实际覆盖见[elements接入](elements-implementation.md)、[P0验证](elements-validation.md)及[P1验证](elements-p1-validation.md)。
+本文件记录三端组件库的已确认范围、建议与待定事项。已有产品和示例见[接入入口](../README.md)，各平台声明和实测范围见[兼容性与决策表](compatibility.md)。
 
 ## 状态约定
 
 | 标记 | 含义 |
 | --- | --- |
-| 已确认 | 用户在当前会话明确给出的范围或约束 |
+| 已确认 | 用户已明确的范围或约束 |
 | 建议基线 | 已讨论并写入本版文档的方案，供后续实现和评审使用；不等于用户逐项批准 |
 | 待定 | 尚无足够信息固定的兼容性、命名或产品决策 |
 | 后续 | 当前首期不纳入的能力，后续任务再决定 |
 
-用户后续明确的选择同步更新本表及受影响模块。主题基础数据与实现策略已采用，elements P0 和 P1 通用控件已实现。具体行为见 [P1 契约](elements-p1.md)，实际覆盖见 [P1 验证](elements-p1-validation.md)，route 仍为后续方案。
-
 ## 已确认范围
 
 1. 使用 `sh-sxxw/packages` 作为统一组件库仓库。
-2. 分别实现 Swift、Flutter、HarmonyOS 三端的 `theme`、`elements`、`route`。
+2. 三端的总体规划包括 `theme`、`elements` 和 `route`。现有产品为前两项。
 3. Swift 组件统一使用 UIKit 实现，SwiftUI 做封装适配以减少重复维护。支持 UIKit 直接调用与 SwiftUI 封装调用，不为同一组件维护两套实现。
 4. elements 首期仅通用控件；交易组件后续考虑。
 5. theme 与 elements 的内容和样式参考原 `broker_app/a_packages/` 所指的组件库；实际本地来源及快照见 [参考审计](reference-audit.md)。
-6. theme 已实现并结束专项检查。当前交付包含 elements P0 基础控件及对应动画、TabBar/玻璃主底栏和 P1 通用控件。三端复用 theme。交易组件和 route 后续再议。
+6. elements 已提供 P0 基础控件及对应动画、TabBar、玻璃主底栏和 [P1 通用控件](elements-p1.md)。三端复用 theme。[route](route.md) 保留为后续方案。
 7. example 的交互、布局与样式同样参考 `a_elements`，包括目录、组件专页、分组预览、状态对照及可操作控制，不只参考控件本体。
 
 ## 总体成功条件（建议基线）

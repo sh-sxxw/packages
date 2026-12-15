@@ -1,0 +1,13 @@
+---
+name: packages-elements
+description: 维护 packages 的 Swift、HarmonyOS 或 Flutter 通用控件，涵盖受控交互、UIKit 与 SwiftUI 桥接、弹层、动效和主底栏。
+---
+
+# 从控件契约到宿主验收
+
+1. 选择相关的[基础控件](../../../docs/elements.md)、[P1 控件](../../../docs/elements-p1.md)、[动效](../../../docs/elements-motion.md)或[导航外观](../../../docs/elements-navigation-alignment.md)契约。先区分宿主传入的值、编辑草稿和用户事件。复用当前主题角色，记录与参考样式有差异的平台行为。
+2. 只改涉及的实现。公开 API 或默认行为改变时，同步相应模块说明、示例、变更记录和回归测试。
+   - **Swift**　在 [UIKit](../../../swift/Sources/SXXWElementsUIKit) 维护绘制与交互。[SwiftUI 适配](../../../swift/Sources/SXXWElementsSwiftUI)更新现有对象的 Binding、回调、尺寸和环境。用[桥接测试](../../../swift/Examples/ElementsCatalog/Tests/SwiftUIBridgeTests.swift)核对宿主更新与拆卸。
+   - **HarmonyOS**　从 [Index.ets](../../../harmony/packages/elements/Index.ets) 找到导出控件。分开检查纯模型与 ArkUI 刷新，用 catalog 验证真实手势、弹层、焦点和节点复用。
+   - **Flutter**　从 [sxxw_elements](../../../flutter/packages/sxxw_elements/lib/sxxw_elements.dart) 找到实现与包级测试。可选玻璃插件保留在[扩展包](../../../flutter/packages/sxxw_elements_glass)，避免抬高核心包的系统下限。
+3. 按[验证矩阵](../../../SKILLS_SPEC.md)执行受影响的平台测试。检查外部更新不会伪造用户事件，单次交互只回调一次。输入框覆盖中文组字和选区，浮层覆盖确认、取消和卸载，动效检查中间帧、快速反向和减少动画。修改底栏时分别验证选择、重选和程序化更新。

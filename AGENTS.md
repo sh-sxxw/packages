@@ -2,13 +2,13 @@
 
 本仓库是 Swift、Flutter、HarmonyOS 的统一组件库，目标仓库为 `sh-sxxw/packages`。默认使用中文。
 
-## 当前阶段与参考文档
+## 范围与参考文档
 
-当前已提供 theme、elements P0、TabBar/ALiquidGlassTabBar及[P1通用控件](docs/elements-p1.md)，样式与动画对齐a_elements，平台差异明确记录。Swift维护UIKit单一实现与SwiftUI封装，鸿蒙UI优先，Flutter最后验收；参考复用保留来源与许可。复用现有theme/token，主题专项检查已结束，仅验证受影响消费路径。P0历史结果见[验证记录](docs/elements-validation.md)，P1最终合并源与历史图库/动效分别见[P1验证](docs/elements-p1-validation.md)。交易组件、Toast/a_toast和route暂不实现，不因完整规划创建其它未授权产品或启动发布。
+维护 theme、elements P0、TabBar、ALiquidGlassTabBar 及 [P1 通用控件](docs/elements-p1.md)。样式与动画对齐 `a_elements`，记录平台差异。跨端验收优先 SwiftUI 封装和鸿蒙 UI，最后验证 Flutter。复用现有 theme/token，按影响验证消费路径。[P0](docs/elements-validation.md) 和 [P1](docs/elements-p1-validation.md) 验证记录供追溯。交易组件、Toast/a_toast 和 route 暂不实现，不因完整规划创建其它未授权产品或启动发布。
 
 按改动查阅[需求](docs/requirements.md)、[架构与拟议目录](docs/architecture.md)及对应的 [theme](docs/theme.md)、[elements](docs/elements.md) 或 [route](docs/route.md) 契约。区分已确认范围、建议与待定事项。
 
-需要专项指导时参照[技能清单](SKILLS_SPEC.md)，从当前可用技能中按需选择。工具链、系统 API、测试及交付按需查阅[兼容性](docs/compatibility.md)、[验收](docs/acceptance.md)和[参考审计](docs/reference-audit.md)。
+主题和控件开发按[任务规范](SKILLS_SPEC.md)选择本仓技能及对应平台的测试。工具链、系统 API、测试及交付按需查阅[兼容性](docs/compatibility.md)、[验收](docs/acceptance.md)和[参考审计](docs/reference-audit.md)。
 
 ## 实现边界
 

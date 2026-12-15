@@ -1,0 +1,4 @@
+interface:
+  display_name: "共享组件库主题"
+  short_description: "维护三端主题数据、品牌色覆盖、局部作用域和偏好恢复行为"
+  default_prompt: "用 $packages-theme 排查局部品牌色覆盖后派生颜色未同步的问题。"

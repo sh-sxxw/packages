@@ -15,13 +15,13 @@ flowchart LR
 
 这是每端的逻辑依赖，不是运行时跨语言调用。应用提供业务数据、文案、页面、认证和服务；通用库不反向依赖消费 App。route 独立于 theme/elements，组件级弹层可以使用平台 Overlay/呈现能力，不强制依赖统一 route。页面级模态与组件级弹层的所有权见 [route](route.md) 和 [elements](elements.md)。
 
-## Swift：theme 与 elements P0，route 仍为规划
+## Swift：theme 与 elements P0/P1，route 仍为规划
 
 theme 与 elements 使用 `SXXW` 前缀；route 名称仍为规划。各 product 可独立选择，不增加强制全量引入的 umbrella product，也不为目录对称建立空的 ElementsCore。
 
 **已确认的实现策略**：UIKit 层维护唯一的控件实现、主题解析与导航执行；SwiftUI 层复用这些实现，提供符合 SwiftUI 使用方式的包装、状态与环境接入。SwiftUI 支持入口保留，但不再维护同一控件的第二套原生实现，也不维护第二套导航引擎。
 
-| target/product（theme 已实现，elements 本轮实现，route 规划） | 职责 | 项目内直接依赖 |
+| target/product（theme、elements 已实现，route 规划） | 职责 | 项目内直接依赖 |
 | --- | --- | --- |
 | SXXWThemeCore | token、配方、主题偏好与共同规则；不保存 view/context | 无 |
 | SXXWThemeUIKit | 唯一主题解析与 UIKit 类型映射、作用域、Dynamic Type 和 trait 更新 | SXXWThemeCore |
@@ -46,7 +46,7 @@ Core 中只放确实共享的逻辑，不导入 UIKit/SwiftUI。依赖单向从 
 
 混合示例需要验证 UIKit 页面与 UIHostingController 托管页面共用同一导航容器、主题作用域和结果契约，以及自定义环境注入、尺寸、键盘、焦点和返回交互。具体公共接口、观察机制及系统版本仍见 [兼容性](compatibility.md)。
 
-**当前 `Package.swift` 位于仓库根目录**，包含 theme 与本轮 elements 的五个 product/target 及对应测试，源码 path 指向 `swift/Sources/`。示例是实际平台宿主工程，不把 SPM executable 当作 iOS App。清单布局依据 [SPM PackageDescription](https://docs.swift.org/latest/documentation/packagedescription/)。route 产品不创建，远程分发验收状态另见验证记录。
+**当前 `Package.swift` 位于仓库根目录**，包含 theme 与 elements 的五个产品 及对应测试，源码 path 指向 `swift/Sources/`。示例是实际平台宿主工程，不把 SPM executable 当作 iOS App。清单布局依据 [SPM PackageDescription](https://docs.swift.org/latest/documentation/packagedescription/)。route 产品不创建，远程分发验收状态另见验证记录。
 
 ## Swift 维护复用与性能验证
 
@@ -54,11 +54,11 @@ UIKit 统一实现、SwiftUI 封装适配是用户已确认的维护与复用选
 
 SwiftUI 的更新依赖、计算频率和布局工作都会影响性能；嵌入的 UIKit view 同样可能产生慢更新。实现后在相同设备、系统、Release 配置和数据规模下，用 Instruments 验证实际卡顿、主线程耗时、布局/绘制和内存；对包装层重复配置、无效布局及状态回写造成的额外工作定位并修正。[Apple SwiftUI 性能分析](https://developer.apple.com/documentation/xcode/understanding-and-improving-swiftui-performance)
 
-UIViewRepresentable/UIViewControllerRepresentable 的封装仍需完成状态回写、尺寸协商、更新与释放；包装不自动消除 SwiftUI 更新，也不自动把 UIKit 事件同步到 Binding。比较 UIKitCatalog 与 SwiftUICatalog 中同一 UIKit 实现的直接使用和包装使用，可检查适配开销；MixedDemo 验证混合导航和主题接入，不把示例能运行等同于性能已通过。[Apple UIViewRepresentable](https://developer.apple.com/documentation/swiftui/uiviewrepresentable)、[Apple UIHostingController](https://developer.apple.com/documentation/swiftui/uihostingcontroller)
+UIViewRepresentable/UIViewControllerRepresentable 的封装仍需完成状态回写、尺寸协商、更新与释放；包装不自动消除 SwiftUI 更新，也不自动把 UIKit 事件同步到 Binding。在 [ElementsCatalog](../swift/Examples/ElementsCatalog/README.md) 的 UIKit 和 SwiftUI 两个入口比较同一控件的直接调用和包装调用。拟议的 MixedDemo 将用于验证混合导航和主题接入。[Apple UIViewRepresentable](https://developer.apple.com/documentation/swiftui/uiviewrepresentable)、[Apple UIHostingController](https://developer.apple.com/documentation/swiftui/uihostingcontroller)
 
-## Flutter：theme 与 elements P0，route 仍为规划
+## Flutter：theme 与 elements P0/P1，route 仍为规划
 
-已有 `sxxw_theme`，本轮实现 `sxxw_elements`；`sxxw_route` 仍为规划。elements 依赖 theme，route 不依赖它们。普通 UI 采用 package；确需平台 API 时再按实际职责决定是否引入 plugin，不预建空原生桥接目录。[Flutter 包开发](https://docs.flutter.dev/packages-and-plugins/developing-packages)
+已有 `sxxw_theme` 和 `sxxw_elements`；`sxxw_route` 仍为规划。elements 依赖 theme，route 不依赖它们。普通 UI 采用 package；确需平台 API 时再按实际职责决定是否引入 plugin，不预建空原生桥接目录。[Flutter 包开发](https://docs.flutter.dev/packages-and-plugins/developing-packages)
 
 用户新增的玻璃主底栏采用可选 `flutter/packages/sxxw_elements_glass` 扩展包，单独依赖 `liquid_glass_widgets 1.17.2`；core `sxxw_elements` 不依赖该扩展。这样仅消费 P0 的宿主不被玻璃 plugin 强制提升 iOS 目标至 15。现有 catalog 已为 iOS 15，可显式消费扩展并在启动前初始化 shader。此技术拆分仍属于 elements，不引入 route 或新业务 App。
 
@@ -66,15 +66,15 @@ UIViewRepresentable/UIViewControllerRepresentable 的封装仍需完成状态回
 
 Flutter route 的基本 Navigator 适配与复杂 Router/go_router 方案在 [route](route.md) 单独决定。若未来要求基础包没有 go_router 依赖，适配需拆成实际独立扩展包，不能只放在同包的“可选目录”中。
 
-## HarmonyOS：theme 与 elements P0，route 仍为规划
+## HarmonyOS：theme 与 elements P0/P1，route 仍为规划
 
-共用 DevEco 工作区，已有 `packages/theme` HAR 和 catalog 示例 HAP，本轮增加 `packages/elements` HAR 及其示例；`packages/route` 仍为后续位置。HAR 可共享组件和资源，本身不能独立安装运行。[华为 HAR 文档](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides-V14/har-package-V14/)
+`packages/theme` 与 `packages/elements` 是同一 DevEco 工作区的两个 HAR，catalog 示例 HAP 消费这两个包。`packages/route` 仍为后续位置。HAR 可共享组件和资源，本身不能独立安装运行。[华为 HAR 文档](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides-V14/har-package-V14/)
 
 HAR 拟议骨架包括 `Index.ets`、`oh-package.json5`、`build-profile.json5`、`hvigorfile.ts`、`src/main/module.json5`、`src/main/ets/` 及实际需要的资源。公开入口由包 main 配置；每个包只导出承诺的 API。测试位置见 [验收](acceptance.md)，最终配置按目标 SDK/DevEco 模板生成，不照抄旧模板。
 
 ## 当前 elements 实际目录
 
-本轮新增的主要文件如下；每个公开产品都有实际源码与示例，不以完整规划树作为完成依据。
+以下为主要入口。测试与构建命令见[任务规范](../SKILLS_SPEC.md)。
 
 ```text
 Package.swift                         # 3 个 theme + 2 个 elements product
@@ -87,7 +87,7 @@ swift/
 flutter/
 ├── packages/sxxw_elements/            # lib、test、接入及变更记录
 ├── packages/sxxw_elements_glass/      # 可选第三方玻璃扩展，core 不依赖它
-└── examples/catalog/                 # elements_main.dart 与原生测试
+└── examples/catalog/                 # lib/elements_main.dart 与原生测试
 harmony/
 ├── packages/elements/                # 独立 HAR
 ├── examples/catalog/                 # 消费 theme + elements 的 HAP
@@ -98,94 +98,18 @@ docs/
 └── elements-validation.md
 ```
 
-## 拟议完整目录
+## 拟议目录与待定事项
 
-这是完整规划树，不是当前文件清单。theme、统一token、生成工具和主题示例已落地，elements P0/P1已在现有模块实现；route、其余未选工具与下列`LICENSE`仍为未来位置，项目许可尚未选定。实际路径见[theme接入](theme-implementation.md)与[elements接入](elements-implementation.md)。
+现有目录参见[主题接入](theme-implementation.md)和[控件接入](elements-implementation.md)。以下是[路由方案](route.md)及配套工具的候选位置，保留到确认实现范围后再创建。
 
-```text
-packages/
-├── Package.swift
-├── README.md
-├── LICENSE
-├── AGENTS.md
-├── SKILLS_SPEC.md
-├── docs/
-│   ├── requirements.md
-│   ├── architecture.md
-│   ├── theme.md
-│   ├── elements.md
-│   ├── route.md
-│   ├── compatibility.md
-│   ├── acceptance.md
-│   └── reference-audit.md
-├── design/
-│   ├── tokens/
-│   │   ├── colors.json
-│   │   ├── typography.json
-│   │   ├── spacing.json
-│   │   ├── radii.json
-│   │   └── motion.json
-│   └── component-defaults.json
-├── swift/
-│   ├── Sources/
-│   │   ├── SXXWThemeCore/
-│   │   ├── SXXWThemeUIKit/
-│   │   │   ├── Resolution/
-│   │   │   ├── Scopes/
-│   │   │   └── Observation/
-│   │   ├── SXXWThemeSwiftUI/
-│   │   │   ├── Environment/
-│   │   │   └── Adapters/
-│   │   ├── SXXWElementsUIKit/
-│   │   │   └── Components/
-│   │   ├── SXXWElementsSwiftUI/
-│   │   │   ├── Wrappers/
-│   │   │   ├── Coordinators/
-│   │   │   └── Layout/
-│   │   ├── SXXWRouteCore/
-│   │   ├── SXXWRouteUIKit/
-│   │   │   ├── Execution/
-│   │   │   ├── Containers/
-│   │   │   ├── Presentation/
-│   │   │   └── Observation/
-│   │   └── SXXWRouteSwiftUI/
-│   │       ├── Representables/
-│   │       ├── Coordinators/
-│   │       ├── Hosting/
-│   │       └── Environment/
-│   ├── Tests/
-│   ├── Examples/
-│   │   ├── UIKitCatalog/
-│   │   ├── SwiftUICatalog/
-│   │   └── MixedDemo/
-│   └── README.md
-├── flutter/
-│   ├── packages/
-│   │   ├── sxxw_theme/
-│   │   ├── sxxw_elements/
-│   │   ├── sxxw_elements_glass/
-│   │   └── sxxw_route/
-│   ├── examples/
-│   │   └── catalog/
-│   └── README.md
-├── harmony/
-│   ├── AppScope/
-│   ├── build-profile.json5
-│   ├── oh-package.json5
-│   ├── hvigorfile.ts
-│   ├── hvigor/
-│   ├── packages/
-│   │   ├── theme/
-│   │   ├── elements/
-│   │   └── route/
-│   ├── examples/
-│   │   ├── catalog/
-│   │   └── native-glass-preview/
-│   └── README.md
-└── tools/
-    ├── tokens/
-    └── checks/
-```
+| 位置 | 规划用途 |
+| --- | --- |
+| `swift/Sources/SXXWRouteCore`、`SXXWRouteUIKit`、`SXXWRouteSwiftUI` | 核心契约、UIKit 容器与执行、SwiftUI 页面托管和状态桥接 |
+| `swift/Examples/MixedDemo` | 混合宿主导航、返回和主题作用域验证 |
+| `flutter/packages/sxxw_route` | 基础导航和后续引擎适配 |
+| `harmony/packages/route` | 独立路由 HAR |
+| `tools/checks` | 需要跨端通用检查时再增加 |
+| 仓根 `LICENSE` | 待项目许可确定，既有来源和许可见[参考审计](reference-audit.md) |
 
 ## 模块内部组织
 
@@ -197,4 +121,4 @@ theme 分为 token、配方、平台映射、作用域和偏好；Swift 的主�
 
 当前以 `design/tokens/theme.json` 为单一设计基准，使用 Python 3.9+ 的 tools/tokens/generate.py 生成 Swift、Dart、ArkTS 数据；--check 检测漂移。平台类型转换和主题作用域由各端维护。未来是否扩展为独立分组文件可再决定，不额外维护重复 token 源。
 
-独立消费不等于已经决定独立版本发布。版本策略、前缀、命名空间、包源和许可证见 [待定决策](compatibility.md)，不采用参考库私有发布地址。本轮不提交上传或发布流程。
+独立消费不等于已经决定独立版本发布。版本策略、前缀、命名空间、包源和许可证见 [待定决策](compatibility.md)，不采用参考库私有发布地址。
