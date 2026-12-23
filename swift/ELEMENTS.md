@@ -2,6 +2,30 @@
 
 `SXXWElementsUIKit` 提供通用控件的唯一实现；`SXXWElementsSwiftUI` 只负责这些 UIKit 对象的生命周期、Binding、环境和呈现适配。直接依赖既有 theme，不依赖 route，不包含交易、钱包或网络行为。声明 iOS 13、Swift tools 5.9 / Swift 5 模式；示例宿主为 iOS 15。声明下限与本轮实际运行版本分别记录。
 
+## UIKit 列表页面
+
+在独立列表的 `viewDidLoad` 中调用 `SXXWSystemElements.applyListPage(to: self)`。它采用主题分组底色和行内标题，清除当前导航项标准、滚动边缘、紧凑及紧凑滚动边缘的底色与阴影。iOS 26 起沿用系统 Liquid Glass 导航控件和滚动边缘，低版本让内容从栏下方开始。标题、按钮、搜索、刷新、选择及数据由宿主管理，共享导航栏和其它页面保持原样。
+
+```swift
+import SXXWElementsUIKit
+
+final class OptionsPage: UIViewController {
+    let table = SXXWSystemElements.groupedList(estimatedRowHeight: 56)
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        SXXWSystemElements.applyListPage(to: self)
+        table.frame = view.bounds
+        table.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(table)
+    }
+}
+```
+
+- 已有 `UITableViewController(style: .insetGrouped)` 时，调用 `configureGroupedList(tableView)`。两种接入均使用自动行高、系统分隔线和原生圆角。
+- iOS 14 起用 `listContent(for: cell)` 取得支持换行的系统行配置，再设置标题、说明和图标。
+- 自绘卡片用 `configureCardList(tableView, estimatedRowHeight: 110)`，保留传入表的分组和标题吸附行为，宿主处理卡片间距。地图内嵌表可单独选用表格配置，页面外观由所在容器控制。
+
 ## 接入与所有权
 
 ```swift

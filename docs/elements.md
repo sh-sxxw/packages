@@ -2,6 +2,8 @@
 
 elements 已实现 P0 与 [P1 通用控件](elements-p1.md)，两批均复用现有 theme。Swift 以 UIKit 为单一控件实现，SwiftUI 通过封装接入。TabBar 标签动画与 ALiquidGlassTabBar 主底栏的对齐见[导航外观范围](elements-navigation-alignment.md)，交易和品牌专项留作后续。实际 API 与运行覆盖见 [接入](elements-implementation.md)、[P0 验证](elements-validation.md)及 [P1 验证](elements-p1-validation.md)。总范围见[需求](requirements.md)，包关系与拟议目录见[架构](architecture.md)。
 
+[UIKit 列表页面](../swift/ELEMENTS.md#uikit-列表页面)由 `SXXWSystemElements` 提供，可独立配置页面、分组表、卡片表及内容行。宿主保留表格数据源和导航行为。
+
 ## 职责与依赖
 
 elements 提供可组合的控件、容器和组件级反馈，消费 [theme](theme.md) 的语义颜色、排版、间距、圆角与交互配方。依赖方向为 `elements → theme`，不依赖 [route](route.md)，也不反向依赖消费 App、认证、钱包、交易、网络或业务全局实例。

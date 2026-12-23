@@ -4,6 +4,66 @@ import XCTest
 import SXXWElementsUIKit
 
 final class SystemElementsTests: XCTestCase {
+    #if os(iOS)
+    @available(iOS 15.0, *)
+    @MainActor func testListPageKeepsNavigationLocalAndPreservesHostItems() throws {
+        let root = UIViewController()
+        let nav = UINavigationController(rootViewController: root)
+        nav.navigationBar.prefersLargeTitles = true
+        let page = UIViewController()
+        let search = UISearchController()
+        let action = UIBarButtonItem(barButtonSystemItem: .add, target: nil, action: nil)
+        page.title = "Places"
+        page.navigationItem.prompt = "Loading"
+        page.navigationItem.searchController = search
+        page.navigationItem.rightBarButtonItem = action
+        nav.pushViewController(page, animated: false)
+        SXXWSystemElements.applyListPage(to: page)
+        let item = page.navigationItem
+        XCTAssertEqual(item.largeTitleDisplayMode, .never)
+        XCTAssertEqual(item.backButtonDisplayMode, .minimal)
+        XCTAssertEqual(item.title, "Places")
+        XCTAssertEqual(item.prompt, "Loading")
+        XCTAssertTrue(item.searchController === search)
+        XCTAssertTrue(item.rightBarButtonItem === action)
+        for slot in [item.standardAppearance, item.scrollEdgeAppearance,
+                     item.compactAppearance, item.compactScrollEdgeAppearance] {
+            let appearance = try XCTUnwrap(slot)
+            XCTAssertNil(appearance.backgroundEffect)
+            // UIKit may canonicalize transparent colors to nil when copying a bar appearance.
+            XCTAssertNil(appearance.backgroundImage)
+            XCTAssertEqual(appearance.backgroundColor?.cgColor.alpha ?? 0, 0)
+            XCTAssertEqual(appearance.shadowColor?.cgColor.alpha ?? 0, 0)
+        }
+        nav.popViewController(animated: false)
+        XCTAssertTrue(nav.navigationBar.prefersLargeTitles)
+        XCTAssertNil(root.navigationItem.standardAppearance)
+        XCTAssertEqual(page.view.backgroundColor, UIColor.systemGroupedBackground)
+    }
+
+    @available(iOS 14.0, *)
+    @MainActor func testGroupedRowsAndCustomCardsKeepNativeLayout() {
+        let table = SXXWSystemElements.groupedList(estimatedRowHeight: 78)
+        XCTAssertEqual(table.style, .insetGrouped)
+        XCTAssertEqual(table.backgroundColor, UIColor.systemGroupedBackground)
+        XCTAssertEqual(table.separatorStyle, .singleLine)
+        XCTAssertEqual(table.rowHeight, UITableView.automaticDimension)
+        XCTAssertEqual(table.estimatedRowHeight, 78)
+        let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
+        let row = SXXWSystemElements.listContent(for: cell)
+        XCTAssertEqual(row.textProperties.numberOfLines, 0)
+        XCTAssertEqual(row.secondaryTextProperties.numberOfLines, 0)
+        XCTAssertEqual(row.secondaryTextProperties.color, UIColor.secondaryLabel)
+        XCTAssertEqual(row.textProperties.font, cell.defaultContentConfiguration().textProperties.font)
+        let cards = UITableView(frame: .zero, style: .plain)
+        SXXWSystemElements.configureCardList(cards, estimatedRowHeight: 110)
+        XCTAssertEqual(cards.style, .plain)
+        XCTAssertEqual(cards.backgroundColor, .clear)
+        XCTAssertEqual(cards.separatorStyle, .none)
+        XCTAssertEqual(cards.estimatedRowHeight, 110)
+    }
+    #endif
+
     @MainActor func testNativeCardAndEmbeddedControlsShareRadiusAndAppearance() throws {
         let first = SXXWSystemTheme.makeTheme()
         let second = SXXWSystemTheme.makeTheme()
