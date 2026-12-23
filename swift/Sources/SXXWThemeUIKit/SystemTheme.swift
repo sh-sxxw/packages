@@ -67,6 +67,20 @@ public enum SXXWSystemTheme {
         private static func value(_ key: String) -> CGFloat { CGFloat(SXXWTokenData.scalars[key]!) }
     }
 
+    /// A fresh effect for a floating surface. The owning view handles Reduce Transparency.
+    @MainActor public static func floatingEffect(fallback: UIBlurEffect.Style = .systemThinMaterial,
+                                                  tintColor: UIColor? = nil,
+                                                  prefersGlass: Bool = true) -> UIVisualEffect {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *), prefersGlass {
+            let glass = UIGlassEffect(style: .regular)
+            glass.tintColor = tintColor
+            return glass
+        }
+        #endif
+        return UIBlurEffect(style: fallback)
+    }
+
     /// Create a scope for themed controls embedded in a system-styled hierarchy.
     /// A host that already sets window.overrideUserInterfaceStyle should leave the mode at .system.
     @MainActor public static func makeTheme() -> SXXWUIKitTheme {

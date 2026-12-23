@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 新增 `SXXWGlassSurface` 与 `SXXWSystemElements.glassButton(prominent:)`。加载胶囊复用浮动材质，开启“降低透明度”时自动切换为不透明背景。
 - 新增 `SXXWSystemElements` 卡片样式与空态标签，以及支持多行测量和胶囊样式的 `SXXWPaddedLabel`。
 - 新增 `SXXWColorSwatch` 和 `SXXWLoadingPill`。色块随主题刷新边框，加载胶囊支持延迟显示、取消、文案更新和减少动态效果。
 - 独立玻璃栏拖动释放以抬手触点计算目标，避免跨过标签边界时误选相邻项。

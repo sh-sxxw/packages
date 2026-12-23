@@ -4,6 +4,7 @@ import UIKit
 /// Nonblocking progress over existing content. The host owns the task and the placement.
 @MainActor
 public final class SXXWLoadingPill: SXXWElementView {
+    private let surface = SXXWGlassSurface()
     private let row = UIStackView()
     private let label = UILabel()
     private let progress: SXXWProgress
@@ -48,8 +49,7 @@ public final class SXXWLoadingPill: SXXWElementView {
         isAccessibilityElement = true
         accessibilityTraits = [.staticText, .updatesFrequently]
         clipsToBounds = true
-        let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
-        pin(blur, in: self)
+        pin(surface, in: self)
         progress.isAnimating = false
         progress.isAccessibilityElement = false
         progress.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -74,6 +74,7 @@ public final class SXXWLoadingPill: SXXWElementView {
                                              bottom: padding, trailing: (try? t.spacing("s14")) ?? 14)
         row.spacing = (try? t.spacing("itemGap")) ?? 8
         layer.cornerRadius = (try? t.radius("r16")) ?? 16
+        surface.surfaceCornerRadius = layer.cornerRadius
     }
 
     private func setVisible(_ visible: Bool) {

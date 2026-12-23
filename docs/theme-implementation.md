@@ -34,7 +34,7 @@
 - UIKit：`SXXWUIKitTheme` 按当前 trait 解析，`SXXWResolvedTheme` 提供颜色、语义/组件颜色、字体与标量，基础颜色枚举提供 CSS 名；`SXXWThemeViewController` 负责作用域更新和重新绑定。
 - SwiftUI：`SXXWThemeScope` 和 `SXXWThemedController` 封装同一 UIKit 主题与 controller；Environment 与 Binding 接入不建立第二个解析器。稳定身份复用原生对象，显式传递自定义环境，拆卸不销毁共享状态。
 
-UIKit 页面可选用 [SXXWSystemTheme](../swift/README.md#uikit-系统样式) 统一系统语义色、排版和间距。每次调用 `makeTheme()` 都创建独立作用域，跨端标准配方保持不变。
+UIKit 页面可选用 [SXXWSystemTheme](../swift/README.md#uikit-系统样式) 统一系统语义色、排版和间距。每次调用 `makeTheme()` 都创建独立作用域，跨端标准配方保持不变。`floatingEffect` 负责选择原生玻璃或模糊材质，视图层负责响应“降低透明度”。
 
 SDK 声明 iOS 13、tools 5.9、Swift 5 mode；当前测试环境为 Xcode 27.1/Swift 6.4，不能据此声称已在最低版本运行。catalog 应用目标独立采用 iOS 15，以符合本机 Xcode 对应用目标的要求。准确 API、接入、存储、字体缩放与原生示例见 [Swift README](../swift/README.md)。
 

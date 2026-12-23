@@ -51,7 +51,29 @@ loading.message = "正在加载"
 - `applyCard(to:backgroundColor:)` 为已有视图设置背景和连续圆角，保留裁剪、阴影与手势。`emptyLabel()` 适合居中多行提示，需要图标和重试按钮时可用 `SXXWStateView`。
 - `SXXWPaddedLabel` 默认只加内边距。`applyPillStyle()` 设置中性样式，传入 `tint` 可强调标签。允许换行时设置 `numberOfLines = 0`，用 `fittingSize(maxWidth:)` 按含内边距的总宽度测量。
 - `SXXWColorSwatch` 通过 `backgroundColor` 接收示例颜色。`border` 支持 `.none`、`.outline()`、`.selected()`，后两种可指定动态颜色。边框随外观刷新，宿主负责尺寸、点击和无障碍说明。
-- `SXXWLoadingPill` 初始隐藏，设置 `message` 后默认立即显示，可用 `displayDelay` 指定等待秒数。更新文案不重计延迟，设为 `nil` 会取消等待或收起胶囊。宿主约束位置和最大宽度，文字按可用宽度换行。胶囊复用 `SXXWProgress`，允许触摸下层内容。
+- `SXXWLoadingPill` 初始隐藏，设置 `message` 后默认立即显示，可用 `displayDelay` 指定等待秒数。更新文案不重计延迟，设为 `nil` 会取消等待或收起胶囊。宿主约束位置和最大宽度，文字按可用宽度换行。胶囊复用 `SXXWGlassSurface` 和 `SXXWProgress`，允许触摸下层内容。
+
+### 浮动操作
+
+浮动操作栏使用一层 `SXXWGlassSurface`，独立按钮使用 `glassButton(prominent:)`。分组内容沿用卡片背景，系统导航栏保留原生材质，避免重复叠加玻璃。原生玻璃效果需要 Swift 6.2 及以上编译器和 iOS 26 及以上系统。
+
+```swift
+let bar = SXXWGlassSurface(cornerRadius: 16)
+let filter = UIButton(type: .system)
+filter.setTitle("筛选", for: .normal)
+bar.contentView.addSubview(filter) // 由宿主在 contentView 内布局。
+
+// 独立放在操作栏外。
+if #available(iOS 15, *) {
+    var config = SXXWSystemElements.glassButton(prominent: true)
+    config.title = "完成"
+    let done = UIButton(configuration: config)
+}
+```
+
+`SXXWGlassSurface` 继承 `UIVisualEffectView`，默认圆角为 0。`materialMode` 默认 `.automatic`，优先使用 `.regular` Liquid Glass，可用 `glassTint` 着色。原生玻璃不可用或选择 `.compatible` 时使用 `fallback`，默认 `.systemThinMaterial`。开启“降低透明度”或选择 `.opaque` 时使用 `opaqueColor`，默认 `.secondarySystemBackground`。
+
+`glassButton(prominent:)` 从 iOS 15 起返回 `UIButton.Configuration`。默认使用 `.glass()`，传入 `true` 时使用 `.prominentGlass()`。原生玻璃不可用时分别回退到 `.tinted()` 和 `.filled()`。
 
 ## P1 公开入口
 

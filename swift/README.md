@@ -27,6 +27,8 @@ let theme = SXXWSystemTheme.makeTheme()
 
 每次调用都创建独立的 `SXXWUIKitTheme`，为控件配置明暗两套系统配色以及卡片、标签和页面边距。若宿主已设置窗口的 `overrideUserInterfaceStyle`，保持主题模式为 `.system` 即可随窗口切换。直接调用 `SXXWUIKitTheme()` 仍使用原标准配方。接入示例见 [UIKit 页面组件](ELEMENTS.md#uikit-页面组件)。
 
+`SXXWSystemTheme.floatingEffect(fallback:tintColor:prefersGlass:)` 返回 `UIVisualEffect`。使用 Swift 6.2 及以上编译器构建且运行于 iOS 26 及以上时，默认创建 `.regular` Liquid Glass，可选填 `tintColor`。其他环境或传入 `prefersGlass: false` 时使用 `fallback` 指定的模糊材质，默认为 `.systemThinMaterial`。该方法只创建效果。需要自动响应“降低透明度”时使用 [SXXWGlassSurface](ELEMENTS.md#浮动操作)。
+
 ## UIKit 接入
 
 ```swift

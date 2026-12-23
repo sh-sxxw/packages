@@ -5,6 +5,17 @@ import SXXWThemeUIKit
 /// Native counterparts for hosts that already own the view hierarchy and its constraints.
 @MainActor
 public enum SXXWSystemElements {
+    /// Standalone actions only. Items already sharing a system bar background can stay plain.
+    @available(iOS 15.0, *)
+    public static func glassButton(prominent: Bool = false) -> UIButton.Configuration {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            return prominent ? .prominentGlass() : .glass()
+        }
+        #endif
+        return prominent ? .filled() : .tinted()
+    }
+
     /// Preserve the host's clipping, layout, shadow and gesture handling.
     public static func applyCard(to view: UIView, backgroundColor: UIColor = SXXWSystemTheme.Colors.card) {
         view.backgroundColor = backgroundColor
