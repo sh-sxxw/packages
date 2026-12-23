@@ -8,7 +8,7 @@
 
 层级为基础颜色 → 语义/组件引用 → 各端原生类型。透明度保留浮点，CSS 名和稳定 token ID 不变；时长为毫秒，circle 按尺寸比例计算。生成工具和独立参考 API 核对命令见 [token 工具](../tools/tokens/README.md)。
 
-主题角色的数据齐全不表示对应控件已交付。本轮没有 Button、Input、Dialog 等 elements 或任何路由实现；示例只使用平台系统控件展示主题。
+主题示例只使用平台系统控件展示主题。Button、Input、Dialog 等控件由 [elements](elements-implementation.md) 提供。
 
 ## 跨端共同规则
 
@@ -28,11 +28,13 @@
 
 ## Swift
 
-根 [Package.swift](../Package.swift) 只包含 `SXXWThemeCore`、`SXXWThemeUIKit`、`SXXWThemeSwiftUI` 三个 library product。
+根 [Package.swift](../Package.swift) 提供 `SXXWThemeCore`、`SXXWThemeUIKit`、`SXXWThemeSwiftUI` 三个主题产品，另有两个独立的 elements 产品。
 
 - Core：`SXXWColor`、`SXXWThemeOverrides`、`SXXWThemeConfiguration`、`SXXWThemeController` 和可选 `SXXWThemeStorage`，不依赖 UI 框架。
 - UIKit：`SXXWUIKitTheme` 按当前 trait 解析，`SXXWResolvedTheme` 提供颜色、语义/组件颜色、字体与标量，基础颜色枚举提供 CSS 名；`SXXWThemeViewController` 负责作用域更新和重新绑定。
 - SwiftUI：`SXXWThemeScope` 和 `SXXWThemedController` 封装同一 UIKit 主题与 controller；Environment 与 Binding 接入不建立第二个解析器。稳定身份复用原生对象，显式传递自定义环境，拆卸不销毁共享状态。
+
+UIKit 页面可选用 [SXXWSystemTheme](../swift/README.md#uikit-系统样式) 统一系统语义色、排版和间距。每次调用 `makeTheme()` 都创建独立作用域，跨端标准配方保持不变。
 
 SDK 声明 iOS 13、tools 5.9、Swift 5 mode；当前测试环境为 Xcode 27.1/Swift 6.4，不能据此声称已在最低版本运行。catalog 应用目标独立采用 iOS 15，以符合本机 Xcode 对应用目标的要求。准确 API、接入、存储、字体缩放与原生示例见 [Swift README](../swift/README.md)。
 

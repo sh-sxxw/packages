@@ -19,6 +19,40 @@ button.onPress = { /* 宿主开始操作并设置 isLoading */ }
 
 组件持有显式注入的主题，监听同一 controller 并按当前 traits 更新样式；不创建全局主题或查找全局窗口。`setTheme` 可在保持同一控件时切换作用域。宿主提供值、文案、错误、操作和生命周期；主题刷新不重建编辑对象，不产生用户事件。
 
+## UIKit 页面组件
+
+以下接口使用[当前源码](README.md#uikit-系统样式)，按需接入已有页面。宿主保留布局、文案和任务状态。
+
+```swift
+import UIKit
+import SXXWElementsUIKit
+
+let theme = SXXWSystemTheme.makeTheme()
+let card = UIView()
+SXXWSystemElements.applyCard(to: card)
+let empty = SXXWSystemElements.emptyLabel()
+empty.text = "暂无内容"
+let messageCard = SXXWSystemElements.card(content: empty)
+
+let tag = SXXWPaddedLabel()
+tag.text = "已收藏"
+tag.applyPillStyle(tint: .systemBlue)
+
+let swatch = SXXWColorSwatch(theme: theme)
+swatch.backgroundColor = .systemIndigo
+swatch.border = .selected()
+
+let loading = SXXWLoadingPill(theme: theme, displayDelay: 0.25)
+loading.message = "正在加载"
+// 任务结束或取消时设置 loading.message = nil。
+```
+
+- `card(content:)` 将内容嵌入带 14 点内边距和 16 点连续圆角的 `SXXWCard`，按可用宽度适应多行内容。
+- `applyCard(to:backgroundColor:)` 为已有视图设置背景和连续圆角，保留裁剪、阴影与手势。`emptyLabel()` 适合居中多行提示，需要图标和重试按钮时可用 `SXXWStateView`。
+- `SXXWPaddedLabel` 默认只加内边距。`applyPillStyle()` 设置中性样式，传入 `tint` 可强调标签。允许换行时设置 `numberOfLines = 0`，用 `fittingSize(maxWidth:)` 按含内边距的总宽度测量。
+- `SXXWColorSwatch` 通过 `backgroundColor` 接收示例颜色。`border` 支持 `.none`、`.outline()`、`.selected()`，后两种可指定动态颜色。边框随外观刷新，宿主负责尺寸、点击和无障碍说明。
+- `SXXWLoadingPill` 初始隐藏，设置 `message` 后默认立即显示，可用 `displayDelay` 指定等待秒数。更新文案不重计延迟，设为 `nil` 会取消等待或收起胶囊。宿主约束位置和最大宽度，文字按可用宽度换行。胶囊复用 `SXXWProgress`，允许触摸下层内容。
+
 ## P1 公开入口
 
 下列 P1 控件均由 UIKit 绘制并处理交互。SwiftUI 保留同一原生对象并适配 Binding 与环境。运行覆盖见 [Swift P1 验收记录](P1_VALIDATION.md)。

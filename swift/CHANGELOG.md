@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 新增可选的 `SXXWSystemTheme`，统一 UIKit 语义色、字体、间距和卡片、标签样式。`makeTheme()` 按作用域创建独立主题，保留原标准配方。
 - 修复显式自定义可变字体的字重映射，按文字角色设置 `wght` 轴并保留其余轴与单次 Dynamic Type 缩放；catalog 提供中文字体回退和完整控件、导航字体适配。
 
 - 新增三个独立 theme 产品：平台无关的配置与控制器、UIKit 解析与作用域 host、SwiftUI 同实例封装。

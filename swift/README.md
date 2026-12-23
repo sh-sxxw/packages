@@ -14,6 +14,19 @@ SPM 清单位于仓库根；通过本地仓库路径或本仓 URL 引用，选�
 
 在 Xcode 添加依赖时选 Exact Version `0.0.4`，并为目标选择 `SXXWElementsUIKit` 或 `SXXWElementsSwiftUI`。
 
+## UIKit 系统样式
+
+`SXXWSystemTheme` 的 `Colors` 提供 UIKit 动态语义色，`Typography` 定义字体和字重，`Metrics` 从共享设计数据读取间距与圆角。该预设尚未包含在 `0.0.4` 中，可在 Xcode 锁定包含此接口的提交，或使用本地 `packages` 仓库。
+
+```swift
+import SXXWThemeUIKit
+
+// 在主线程为当前页面或窗口创建一次，传给同一作用域的控件。
+let theme = SXXWSystemTheme.makeTheme()
+```
+
+每次调用都创建独立的 `SXXWUIKitTheme`，为控件配置明暗两套系统配色以及卡片、标签和页面边距。若宿主已设置窗口的 `overrideUserInterfaceStyle`，保持主题模式为 `.system` 即可随窗口切换。直接调用 `SXXWUIKitTheme()` 仍使用原标准配方。接入示例见 [UIKit 页面组件](ELEMENTS.md#uikit-页面组件)。
+
 ## UIKit 接入
 
 ```swift

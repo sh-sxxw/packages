@@ -10,6 +10,8 @@ elements 提供可组合的控件、容器和组件级反馈，消费 [theme](th
 
 宿主拥有数据、已提交的选择值、文本、错误、loading、业务动作及资源生命周期；组件可维护焦点、hover、按压、拖动、动画和弹层草稿等短暂 UI 状态。路由表、页面构建、认证和页面级模态生命周期归 route/宿主。组件级弹层须能独立使用，不要求安装或创建统一路由容器。
 
+[UIKit 页面组件](../swift/ELEMENTS.md#uikit-页面组件) 补充已有视图的卡片样式、纯文字空态、内边距标签、色块和非阻塞加载胶囊。宿主决定色块的选中状态和加载任务的起止。此扩展仅面向 UIKit，保留三端原有 P0/P1 行为。
+
 ## 参考事实与清单标记
 
 参考快照为 `omni-broker/a_packages@3c256f1dc2d470e3b9d7fe788f2d295528708e25`，实际参考目录为 `a_elements/`。参考包许可为 `Proprietary. All rights reserved.`；P0 基线按设计与行为独立实现。后续 Flutter 的 TabBar/ALiquidGlassTabBar 按用户追加授权复用相关源码并保留来源；UIKit/ArkUI 继续各自实现，不迁移参考字体或品牌资产，新库许可仍待定。来源、许可和可复用边界见[参考审计](reference-audit.md)。
