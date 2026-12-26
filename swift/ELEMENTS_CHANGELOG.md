@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 新增 `SXXWMonthGrid` 和 `SXXWMonthGridView`。宿主可配置周首、每日标记、禁用日期、相邻月份与选中六边形的文字颜色，并控制选中和翻月结果。两种接入共用六行布局、选中动效、滑动翻页与辅助功能操作。
 - 新增 `SXXWGlassSurface` 与 `SXXWSystemElements.glassButton(prominent:)`。加载胶囊复用浮动材质，开启“降低透明度”时自动切换为不透明背景。
 - 新增 `SXXWSystemElements` 卡片样式与空态标签，以及支持多行测量和胶囊样式的 `SXXWPaddedLabel`。
 - 新增 `SXXWColorSwatch` 和 `SXXWLoadingPill`。色块随主题刷新边框，加载胶囊支持延迟显示、取消、文案更新和减少动态效果。

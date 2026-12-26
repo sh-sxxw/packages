@@ -110,6 +110,7 @@ if #available(iOS 15, *) {
 | 单值滑杆 | `SXXWSlider`、`SXXWSliderConfiguration` | `SXXWSliderView` |
 | 规范数字串 / 输入对 | `SXXWNumberInput`、`SXXWInputNumberFormat`、`SXXWInputPair` | `SXXWNumberInputView`、`SXXWInputPairView` |
 | 日历与日期面板 | `SXXWDateCalendar`、`SXXWDatePicker`、`SXXWDateRangePicker` | `SXXWDateCalendarView`、`SXXWDateRangeCalendarView`、`SXXWDatePickerView`、`SXXWDateRangePickerView` |
+| [受控月历](#受控月历) | `SXXWMonthGrid` | `SXXWMonthGridView` |
 | 锚定弹层 / 文字提示 | `SXXWPopupController<Value>`、`SXXWPopupButton<Value>`、`SXXWTooltip` | `SXXWPopupButtonView<Value,Content>`、`SXXWTooltipView` |
 | 确定或不定进度 / 独立通知角标 | `SXXWValueProgress`、`SXXWCountBadge` | `SXXWValueProgressView`、`SXXWCountBadgeView` |
 
@@ -155,6 +156,38 @@ Popup 使用触发器所属 presenter 和窗口，不查找全局顶层；按内
 Progress `nil` 表示不定、有限值夹取 0…1、非有限值拒绝；减少动态效果保留可见静态状态。CountBadge 的 count 必须非负，cap 默认 99 且大于 0；默认隐藏零，dot 使用独立模式与非空可访问名称。
 
 实际验证与限制见 [Swift P1验收记录](P1_VALIDATION.md)。
+
+### 受控月历
+
+需要在同一页面展示每日标记、点选日期或左右滑动翻月时，可以使用 `SXXWMonthGrid`。宿主提供月份标题和图例。月历保留六行日期，五周和六周的月份共用同一高度。UIKit 和 SwiftUI 共用日期按钮、选中动效和跟手翻页。
+
+```swift
+let month = try SXXWCivilDate(key: "2026-12-01")
+let days = (1...SXXWCivilDate.days(in: month.month, year: month.year)).map { day in
+    SXXWMonthGrid.Day(title: String(day), marker: day == 3 ? .dot : .none,
+                      isEnabled: day != 10, accessibilityLabel: "2026年12月\(day)日",
+                      accessibilityValue: day == 3 ? "已完成" : nil)
+}
+let page = SXXWMonthGrid.Page(month: month, firstWeekday: 2,
+                              weekdayLabels: ["一", "二", "三", "四", "五", "六", "日"],
+                              days: days, selectedDay: 3)
+let grid = SXXWMonthGrid(theme: theme)
+grid.update(page)
+grid.onSelect = { [weak grid] day in grid?.select(day: day, animated: true) }
+```
+
+- `firstWeekday` 使用 Foundation 编号，周日为 1、周一为 2。`weekdayLabels` 从选定周首开始提供七项。RTL 由控件镜像，调用方保持原顺序。
+- `days` 从 1 日排到月末，每日提供一项。宿主选择 `.none`、`.dot`、`.ring`、`.ellipsis` 或 `.hexagon` 并提供对应的无障碍文案。`selectedDay` 从 1 开始，传 `nil` 可取消高亮。
+- `onSelect` 只报告可用且尚未选中的日期。`onPage` 传入上月 `-1` 或下月 `+1`。宿主通过 `update(_:previous:next:animated:)` 提交页面，或用 `select(day:animated:)` 仅更新选中日。没有提供相邻页的方向不可翻动。程序更新不会触发这两个回调。
+
+UIKit 和 SwiftUI 都可用 `tintColor` 调整强调色。选中的六边形会填满强调色，宿主可用 `selectedTitleColor` 指定其上的日期文字颜色，传 `nil` 恢复主题的 `datePickerEndpointForeground`。其他日期沿用原有文字颜色。
+
+SwiftUI 在宿主状态变化时传入新的页面，用 `.disabled(_:)` 禁用整个网格。完整的跨年翻页及宿主拒绝更新示例见 [ElementsCatalog](Examples/ElementsCatalog/Sources/P1Catalog.swift)。
+
+```swift
+SXXWMonthGridView(page: calendar.current, previous: calendar.previous, next: calendar.next,
+                  theme: theme, onSelect: { calendar.select($0) }, onPage: { calendar.move($0) })
+```
 
 ## P0 公开入口
 

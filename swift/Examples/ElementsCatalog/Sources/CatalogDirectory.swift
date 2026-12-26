@@ -3,9 +3,9 @@ import SwiftUI
 import SXXWElementsUIKit
 
 enum CatalogSection: String, CaseIterable {
-    case button, iconButton, input, searchInput, secureInput, checkbox, toggle, segmented, card, badge, divider, state, skeleton, progress, dialog, sheet, menu, appBar, tabBar, liquidGlassTabBar, overlay, radio, mixedCheckbox, slider, datePicker, dateRangePicker, popup, tooltip, valueProgress, countBadge, numberInput, inputPair
+    case button, iconButton, input, searchInput, secureInput, checkbox, toggle, segmented, card, badge, divider, state, skeleton, progress, dialog, sheet, menu, appBar, tabBar, liquidGlassTabBar, overlay, radio, mixedCheckbox, slider, datePicker, dateRangePicker, monthGrid, popup, tooltip, valueProgress, countBadge, numberInput, inputPair
     static let groups: [(String, [CatalogSection])] = [
-        ("P1 输入与选择", [.radio,.mixedCheckbox,.slider,.numberInput,.inputPair,.datePicker,.dateRangePicker]),
+        ("P1 输入与选择", [.radio,.mixedCheckbox,.slider,.numberInput,.inputPair,.datePicker,.dateRangePicker,.monthGrid]),
         ("P1 展示与弹层", [.valueProgress,.countBadge,.popup,.tooltip]),
         ("操作", [.button, .iconButton]),
         ("输入与选择", [.input, .searchInput, .secureInput, .checkbox, .toggle, .segmented]),
@@ -21,6 +21,7 @@ enum CatalogSection: String, CaseIterable {
         case .slider: return "滑杆"
         case .datePicker: return "日期选择"
         case .dateRangePicker: return "日期区间"
+        case .monthGrid: return "月历"
         case .popup: return "弹出层"
         case .tooltip: return "文字提示"
         case .valueProgress: return "确定与线形进度"
@@ -51,12 +52,13 @@ enum CatalogSection: String, CaseIterable {
         }
     }
     var isP1: Bool {
-        switch self { case .radio,.mixedCheckbox,.slider,.datePicker,.dateRangePicker,.popup,.tooltip,.valueProgress,.countBadge,.numberInput,.inputPair: return true; default: return false }
+        switch self { case .radio,.mixedCheckbox,.slider,.datePicker,.dateRangePicker,.monthGrid,.popup,.tooltip,.valueProgress,.countBadge,.numberInput,.inputPair: return true; default: return false }
     }
     var detail: String {
         switch self {
         case .radio,.mixedCheckbox,.slider: return "P1受控选择、程序同步、拒绝回读和参考动效。"
         case .datePicker,.dateRangePicker: return "严格纯日期、选择草稿、确认取消和禁用边界。"
+        case .monthGrid: return "点按日期或左右滑动翻月，宿主决定是否接受。"
         case .popup,.tooltip: return "同一局部锚定底层，触屏可用、限高滚动和关闭清理。"
         case .numberInput,.inputPair: return "稳定原生编辑对象，规范字符串和独立输入组合。"
         case .countBadge,.valueProgress: return "复用theme的新通用展示能力，不内建业务状态。"

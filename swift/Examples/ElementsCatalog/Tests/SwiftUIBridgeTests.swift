@@ -133,6 +133,9 @@ private struct SkeletonHarness: View {
     @Published var callback = "initial"
     @Published var width: CGFloat = 380
     @Published var date: SXXWCivilDate? = try! .init(key: "2026-12-03")
+    @Published var monthGrid = CatalogMonth()
+    @Published var selectedTitleColor: UIColor? = .systemYellow
+    @Published var direction = LayoutDirection.leftToRight
     @Published var range: SXXWDateRange? = try! .init(start: .init(key: "2026-12-03"),end: .init(key: "2026-12-05"))
     @Published var constraints = try! SXXWDateConstraints(disabledDates: [.init(key: "2026-12-10")])
     var events: [String] = [], writes = 0, results: [SXXWDismissReason] = []
@@ -143,6 +146,29 @@ private struct P1DateDemoHarness: View {
     @ObservedObject var model: P1BridgeModel
     let theme: SXXWUIKitTheme
     var body: some View { P1SwiftUISample(theme: theme,section: .datePicker).disabled(!model.enabled) }
+}
+private struct MonthGridHarness: View {
+    @ObservedObject var model: P1BridgeModel
+    let theme: SXXWUIKitTheme
+    var body: some View {
+        if model.mounted {
+            let callback = model.callback
+            SXXWMonthGridView(page: model.monthGrid.current, previous: model.monthGrid.previous,
+                              next: model.monthGrid.next, tintColor: .systemIndigo,
+                              selectedTitleColor: model.selectedTitleColor, theme: theme,
+                              onSelect: { day in
+                model.events.append("\(callback):day:\(day)")
+                if model.accepts { model.monthGrid.select(day) }
+            }, onPage: { offset in
+                model.events.append("\(callback):page:\(offset)")
+                if model.accepts { model.monthGrid.move(offset) }
+            })
+            .frame(width: model.width)
+            .environment(\.layoutDirection, model.direction)
+            .environment(\.sxxwReducedMotion, model.reduced)
+            .disabled(!model.enabled)
+        }
+    }
 }
 private struct P1BridgeHarness: View {
     @ObservedObject var model: P1BridgeModel
@@ -1054,6 +1080,67 @@ final class SwiftUIBridgeTests: XCTestCase {
         await requireEventually { model.text == "12345.60" }
         XCTAssertEqual(number.input.text,"12,345.60"); XCTAssertTrue(number.input.textField === field)
     }
+    @MainActor func testMonthGridControlledRequestsEnvironmentAndRemoval() async throws {
+        let model = P1BridgeModel(), theme = SXXWUIKitTheme()
+        model.accepts = false
+        model.monthGrid.select(12)
+        let host = UIHostingController(rootView: MonthGridHarness(model: model, theme: theme))
+        let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { self.find(SXXWMonthGrid.self, in: host.view) != nil }
+        let grid = try XCTUnwrap(find(SXXWMonthGrid.self, in: host.view))
+        func day(_ id: String, in view: UIView) -> UIButton? {
+            if view.accessibilityIdentifier == id { return view as? UIButton }
+            for child in view.subviews {
+                if let button = day(id, in: child) { return button }
+            }
+            return nil
+        }
+        let selected = try XCTUnwrap(day("month-grid-2026-12-12", in: grid))
+        let target = try XCTUnwrap(day("month-grid-2026-12-6", in: grid))
+        XCTAssertTrue(selected.isSelected)
+        XCTAssertEqual(grid.tintColor, .systemIndigo)
+        XCTAssertEqual(selected.currentTitleColor, .systemYellow)
+        model.selectedTitleColor = nil
+        let fallback = theme.resolve(for: grid.traitCollection).componentColor(.datePickerEndpointForeground)
+        await requireEventually { grid.selectedTitleColor == nil && selected.currentTitleColor == fallback }
+        XCTAssertEqual(grid.bounds.height, grid.intrinsicContentSize.height, accuracy: 0.5)
+        XCTAssertTrue(model.events.isEmpty)
+        target.sendActions(for: .touchUpInside)
+        XCTAssertTrue(grid.accessibilityScroll(.left))
+        XCTAssertEqual(model.events, ["initial:day:6", "initial:page:1"])
+        XCTAssertTrue(selected.isSelected)
+        XCTAssertFalse(target.isSelected)
+
+        model.accepts = true
+        model.callback = "new"
+        model.monthGrid.select(17)
+        model.width = 308
+        model.direction = .rightToLeft
+        model.reduced = true
+        try theme.controller.setMode(.dark)
+        await requireEventually {
+            grid.bounds.width == 308 && grid.prefersReducedMotion &&
+            grid.effectiveUserInterfaceLayoutDirection == .rightToLeft &&
+            day("month-grid-2026-12-17", in: grid)?.isSelected == true
+        }
+        XCTAssertTrue(find(SXXWMonthGrid.self, in: host.view) === grid)
+        XCTAssertTrue(day("month-grid-2026-12-6", in: grid) === target)
+        XCTAssertEqual(grid.overrideUserInterfaceStyle, .dark)
+        XCTAssertEqual(model.events.count, 2)
+        target.sendActions(for: .touchUpInside)
+        await requireEventually { target.isSelected }
+        XCTAssertTrue(grid.accessibilityScroll(.right))
+        await requireEventually { day("month-grid-2027-1-6", in: grid) != nil && model.monthGrid.month.year == 2027 }
+        XCTAssertEqual(model.events, ["initial:day:6", "initial:page:1", "new:day:6", "new:page:1"])
+        model.enabled = false
+        await requireEventually { !grid.isEnabled }
+        XCTAssertFalse(grid.accessibilityScroll(.left))
+        XCTAssertEqual(model.events.count, 4)
+        model.mounted = false
+        await requireEventually { grid.window == nil && grid.onSelect == nil && grid.onPage == nil }
+    }
+
     @MainActor func testP1InlineDateDraftThemeHostRefusalAndExternalConstraintUpdate() async throws {
         let model = P1BridgeModel(),theme = SXXWUIKitTheme(configuration: .init(fontFamily: "NotoSansSC-Thin")),day7 = try SXXWCivilDate(key: "2026-12-07"),day8 = try SXXWCivilDate(key: "2026-12-08")
         let host = UIHostingController(rootView: P1BridgeHarness(model: model,theme: theme,kind: "date")),window = mount(host)

@@ -1,6 +1,6 @@
 # ElementsCatalog · UIKit 与 SwiftUI
 
-独立 iOS 示例，消费本仓 `SXXWElementsUIKit` / `SXXWElementsSwiftUI`，复用既有 theme。两种宿主均提供 P0 的 20 组控件、P1 的 11 组通用控件和原生主底栏场景。交易组件和 route 没有入口或占位实现。
+独立 iOS 示例，消费本仓 `SXXWElementsUIKit` / `SXXWElementsSwiftUI`，复用既有 theme。两种宿主均提供 P0 的 20 组控件、P1 的 12 个示例页和原生主底栏场景。交易组件和 route 没有入口或占位实现。
 
 目录与页面的信息结构参考 a_elements 的 component catalog、SamplePage、SpecPreviewFrame、UIKitPreviewCard 及对应控件示例：目录 → 标题/说明 → 状态调节 → 分组预览 → 下方 caption。手机使用原生列表与 push 替代网页侧栏；正文上限 820pt，窄屏水平 20pt、顶部 24pt，预览卡片 r8、1pt 边框、预览区 24v/20h、caption 10v/16h。UIKit 与 SwiftUI 页面中的控件均为同一 UIKit 实现，SwiftUI 只组合宿主内容和包装器。
 
@@ -74,7 +74,9 @@ SwiftUI 桥接以 UIKit `systemLayoutSizeFitting` 处理提议宽度和自然高
 
 ## P1 页面与操作
 
-新增 `radio`、`mixedCheckbox`、`slider`、`numberInput`、`inputPair`、`datePicker`、`dateRangePicker`、`popup`、`tooltip`、`valueProgress`、`countBadge`；同一 page 加 `--swiftui` 优先查看 SwiftUI 封装，也可在目录切换 UIKit。每项都提供操作入口，样式和动效复用 UIKit。新增 API 见 [Swift elements](../../ELEMENTS.md)。
+页面包括 `radio`、`mixedCheckbox`、`slider`、`numberInput`、`inputPair`、`datePicker`、`dateRangePicker`、`monthGrid`、`popup`、`tooltip`、`valueProgress`、`countBadge`。同一 page 加 `--swiftui` 查看 SwiftUI 封装，也可在目录切换 UIKit。每项都提供操作入口，样式和动效复用 UIKit。新增 API 见 [Swift elements](../../ELEMENTS.md)。
+
+用 `--page monthGrid` 或 `--page monthGrid --swiftui` 打开[受控月历](../../ELEMENTS.md#受控月历)。点选 6 日，向左滑动到来年 1 月，再滑回 12 月可检查选中日保留。每月 10 日禁用。关闭“允许宿主更新”后，点选或翻月只记录请求。点按“程序选中 6 日”可静默更新高亮。
 
 Slider 可拖动、程序更新或关闭“允许宿主更新”观察回弹。数字串可切换分隔符、填入精确示例；输入对在窄宽度整项换行。日期同时提供 inline 与组件面板，12月10日默认禁用，点击只改草稿，确认/取消各有入口。Popup 可编辑中文，退出重开保留原 content 对象；Count/Dot 独立示例允许0和超过上限。系统/亮/暗与减弱动画由宿主显式控制，不改变 theme 模块。
 

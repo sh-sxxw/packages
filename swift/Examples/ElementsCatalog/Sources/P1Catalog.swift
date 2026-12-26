@@ -11,6 +11,50 @@ private func p1Constraints(_ additional: SXXWCivilDate? = nil) -> SXXWDateConstr
     return try! .init(minimum: try! .init(key: "2026-11-01"),maximum: try! .init(key: "2027-02-28"),disabledDates: disabled)
 }
 
+/// Both catalog hosts use the same date bounds and retain the selection across page changes.
+struct CatalogMonth {
+    static let caption = "实心圆表示已完成，空心圆表示已安排。\n六边形标注重要日期，10 日待定。"
+    private(set) var month = p1Month
+    private var selection = p1Day(3)
+    var title: String { "\(month.year)年\(month.month)月" }
+    var current: SXXWMonthGrid.Page { page(month) }
+    var previous: SXXWMonthGrid.Page? { neighbor(-1).map(page) }
+    var next: SXXWMonthGrid.Page? { neighbor(1).map(page) }
+
+    mutating func move(_ offset: Int) {
+        if let target = neighbor(offset) { month = target }
+    }
+
+    mutating func select(_ day: Int) {
+        if let date = try? SXXWCivilDate(year: month.year, month: month.month, day: day) { selection = date }
+    }
+
+    private func neighbor(_ offset: Int) -> SXXWCivilDate? {
+        guard let target = month.addingMonths(offset), p1Constraints().allows(target) else { return nil }
+        return target
+    }
+
+    private func page(_ date: SXXWCivilDate) -> SXXWMonthGrid.Page {
+        let count = SXXWCivilDate.days(in: date.month, year: date.year)
+        let days = (1...count).map { day -> SXXWMonthGrid.Day in
+            let marker: SXXWMonthGrid.Marker
+            let value: String?
+            switch day {
+            case 3, 17: (marker, value) = (.dot, "已完成")
+            case 6, 20: (marker, value) = (.ring, "已安排")
+            case 10: (marker, value) = (.ellipsis, "待定")
+            case 12, 24: (marker, value) = (.hexagon, "重要日期")
+            default: (marker, value) = (.none, nil)
+            }
+            return .init(title: String(day), marker: marker, isEnabled: day != 10,
+                         accessibilityLabel: "\(date.year)年\(date.month)月\(day)日", accessibilityValue: value,
+                         accessibilityIdentifier: "month-grid-\(date.year)-\(date.month)-\(day)")
+        }
+        return .init(month: date, firstWeekday: 2, weekdayLabels: p1Weekdays, days: days,
+                     selectedDay: selection.firstOfMonth == date ? selection.day : nil)
+    }
+}
+
 /// One bounded demo continuation; leaving a page cancels it without retaining a control.
 @MainActor
 private final class P1DemoScheduler: ObservableObject {
@@ -139,6 +183,7 @@ struct P1SwiftUISample: View {
     @State private var zero = false
     @State private var dotVisible = true
     @State private var date: SXXWCivilDate? = p1Day(3)
+    @State private var calendar = CatalogMonth()
     @State private var range: SXXWDateRange? = try! .init(start: p1Day(3),end: p1Day(5))
     @State private var disableCurrent = false
     @StateObject private var demo = P1DemoScheduler()
@@ -222,6 +267,23 @@ struct P1SwiftUISample: View {
             })
         case .inputPair:
             return AnyView(VStack(alignment: .leading,spacing: 24) { preview("240 + 8 + 96，不足宽度整块换行，两个编辑对象独立") { SXXWInputPairView(first: firstBinding,second: secondBinding,firstLabel: "第一输入",secondLabel: "第二输入",theme: theme).disabled(!enabled) }; nativeText("第一：\(first) · 第二：\(second)") })
+        case .monthGrid:
+            return AnyView(VStack(alignment: .leading, spacing: 24) {
+                preview(CatalogMonth.caption) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        nativeText(calendar.title, style: .body, identifier: "month-grid-title")
+                        SXXWMonthGridView(page: calendar.current, previous: calendar.previous, next: calendar.next,
+                                          theme: theme, onSelect: { day in
+                            if accept { calendar.select(day) }
+                            record("选中请求 \(day) 日")
+                        }, onPage: { offset in
+                            if accept { calendar.move(offset) }
+                            record(offset > 0 ? "下月请求" : "上月请求")
+                        }).disabled(!enabled)
+                    }
+                }
+                SXXWButtonView("程序选中 6 日", variant: .tonal, theme: theme) { calendar.select(6) }
+            })
         case .datePicker:
             return AnyView(VStack(alignment: .leading,spacing: 24) {
                 motion { demo.datePicker?.prefersReducedMotion = reduced; if demo.datePicker?.activeController == nil { _ = demo.datePicker?.show() } else { demo.datePicker?.close() } }
@@ -337,6 +399,31 @@ final class P1UIKitSample: SXXWElementView {
             var first = "",second = ""; let host = CatalogLabel("第一： · 第二：",theme: theme,style: .state)
             pair.onFirstChanged = { [weak self,weak pair,weak host] next in if self?.accept == true { first = next } else { _ = pair?.firstInput.setText(first) }; host?.text = "第一：\(first) · 第二：\(second)"; self?.record("第一输入请求") }
             pair.onSecondChanged = { [weak self,weak pair,weak host] next in if self?.accept == true { second = next } else { _ = pair?.secondInput.setText(second) }; host?.text = "第一：\(first) · 第二：\(second)"; self?.record("第二输入请求") }; card("240 + 8 + 96，不足宽度整块换行，两个编辑对象独立",[pair]); column.addArrangedSubview(host)
+        case .monthGrid:
+            var calendar = CatalogMonth()
+            let grid = SXXWMonthGrid(theme: theme)
+            let title = CatalogLabel(calendar.title, theme: theme, style: .body)
+            title.label.accessibilityIdentifier = "month-grid-title"
+            grid.update(calendar.current, previous: calendar.previous, next: calendar.next)
+            enableTargets.append { [weak grid] in grid?.isEnabled = $0 }
+            let select: (Int) -> Void = { [weak grid] day in
+                calendar.select(day)
+                grid?.select(day: day, animated: true)
+            }
+            grid.onSelect = { [weak self] day in
+                if self?.accept == true { select(day) }
+                self?.record("选中请求 \(day) 日")
+            }
+            grid.onPage = { [weak self, weak title, weak grid] offset in
+                if self?.accept == true {
+                    calendar.move(offset)
+                    title?.text = calendar.title
+                    grid?.update(calendar.current, previous: calendar.previous, next: calendar.next, animated: true)
+                }
+                self?.record(offset > 0 ? "下月请求" : "上月请求")
+            }
+            card(CatalogMonth.caption, [title, grid])
+            action("程序选中 6 日") { select(6) }
         case .datePicker:
             let picker = SXXWDatePicker(value: p1Day(3),initialMonth: p1Month,constraints: p1Constraints(),placeholder: "选择日期",confirmTitle: "确认日期",cancelTitle: "取消日期",theme: theme); picker.weekdayLabels = p1Weekdays
             let calendar = SXXWDateCalendar(date: p1Day(3),initialMonth: p1Month,constraints: p1Constraints(),confirmTitle: "确认日期",cancelTitle: "取消草稿",theme: theme); calendar.weekdayLabels = p1Weekdays

@@ -252,6 +252,36 @@ final class ElementsCatalogUITests: XCTestCase {
             capture(app,(wrapper ? "p1-swiftui-" : "p1-uikit-")+"popup-result"); app.terminate()
         }
     }
+    @MainActor func testMonthGridSelectionAndPagingInBothHosts() {
+        for wrapper in [false, true] {
+            let app = launch("monthGrid", swiftUI: wrapper)
+            let title = app.staticTexts["month-grid-title"].firstMatch
+            XCTAssertTrue(title.waitForExistence(timeout: 6))
+            func center(_ id: String) -> XCUICoordinate {
+                app.buttons["month-grid-\(id)"].firstMatch.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+            }
+            let origin = title.frame.minY
+            center("2026-12-17").press(forDuration: 0.05, thenDragTo: center("2026-12-3"))
+            XCTAssertLessThan(title.frame.minY, origin, "A vertical drag inside the month must scroll its parent")
+            revealP1Preview(app)
+            let target = app.buttons["month-grid-2026-12-6"].firstMatch
+            XCTAssertFalse(app.buttons["month-grid-2026-12-10"].firstMatch.isEnabled)
+            target.tap()
+            XCTAssertTrue(target.isSelected)
+            center("2026-12-12").press(forDuration: 0.08, thenDragTo: center("2026-12-8"))
+            waitForLabel(title, containing: "2027年1月")
+            let january = app.buttons["month-grid-2027-1-6"].firstMatch
+            XCTAssertTrue(january.waitForExistence(timeout: 5))
+            XCTAssertFalse(january.isSelected)
+            capture(app, wrapper ? "month-grid-swiftui" : "month-grid-uikit")
+            center("2027-1-5").press(forDuration: 0.08, thenDragTo: center("2027-1-9"))
+            waitForLabel(title, containing: "2026年12月")
+            XCTAssertTrue(target.isSelected)
+            waitForLabel(app.staticTexts["p1-events"], containing: "事件：3")
+            app.terminate()
+        }
+    }
+
     @MainActor func testP1DateNativeDraftCancelConfirmInBothHosts() {
         for wrapper in [true,false] {
           for appearance in ["亮色","暗色"] {
@@ -343,6 +373,7 @@ final class ElementsCatalogUITests: XCTestCase {
         case "numberInput": target = app.textFields["规范数字串"].firstMatch
         case "inputPair": target = app.textFields["第一输入"].firstMatch
         case "datePicker","dateRangePicker": target = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@","2026-12-03")).firstMatch
+        case "monthGrid": target = app.buttons["month-grid-2026-12-6"].firstMatch
         case "popup": target = app.buttons["打开弹出层"].firstMatch
         case "tooltip": target = app.buttons["查看控件说明"].firstMatch
         case "valueProgress": target = app.descendants(matching: .any).matching(identifier: "线形进度").firstMatch
