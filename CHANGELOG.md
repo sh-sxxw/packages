@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.0.8
+
+- 调低 iOS 26 及以上 [上滑面板](swift/ELEMENTS.md#原生-sheet-背景) 的玻璃透明度，减少底图对文字的干扰。旧系统的毛玻璃保持原样。
+
 ## 0.0.7
 
 - Swift Elements 新增 [UIKit 原生 Sheet 背景](swift/ELEMENTS.md#原生-sheet-背景)。整个面板在 iOS 26 起使用 Liquid Glass，旧系统使用毛玻璃。

@@ -1,5 +1,9 @@
 # Swift elements changelog
 
+## 0.0.8
+
+- [原生 Sheet](ELEMENTS.md#原生-sheet-背景) 的 Liquid Glass 随深浅色切换系统底色，降低背景透出程度。其他浮层、旧系统毛玻璃和辅助功能的实色回退保持原样。
+
 ## 0.0.7
 
 - UIKit 新增 [`SXXWSystemElements.applySheetBackground(to:)`](ELEMENTS.md#原生-sheet-背景)。从 iOS 15 起可为原生 `.pageSheet` 设置单层背景。iOS 26 起使用 Liquid Glass，旧系统使用 `.systemMaterial` 毛玻璃，并遵循系统“降低透明度”设置。

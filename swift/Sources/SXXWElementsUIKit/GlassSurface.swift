@@ -65,7 +65,9 @@ extension SXXWSystemElements {
         guard let root = controller.viewIfLoaded else { return }
         root.backgroundColor = .clear
         guard !root.subviews.contains(where: { $0 is SheetSurface }) else { return }
-        let surface = SheetSurface(fallback: .systemMaterial, opaqueColor: .systemGroupedBackground)
+        let surface = SheetSurface(fallback: .systemMaterial,
+                                   glassTint: .systemBackground.withAlphaComponent(0.32),
+                                   opaqueColor: .systemGroupedBackground)
         #if compiler(>=6.2.1) && !targetEnvironment(macCatalyst)
         if #available(iOS 26.1, *) {
             // Keep UIKit's large detent from filling the space behind the glass with a solid color.

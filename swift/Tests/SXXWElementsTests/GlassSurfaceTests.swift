@@ -23,12 +23,19 @@ final class GlassSurfaceTests: XCTestCase {
         let surfaces = nav.view.subviews.compactMap { $0 as? SXXWGlassSurface }
         XCTAssertEqual(surfaces.count, 1)
         if !UIAccessibility.isReduceTransparencyEnabled {
-            #if compiler(>=6.2.1) && !targetEnvironment(macCatalyst)
-            if #available(iOS 26.1, *) { XCTAssertTrue(sheet.backgroundEffect is UIGlassEffect) }
-            #endif
             #if compiler(>=6.2)
             if #available(iOS 26, *) {
-                XCTAssertTrue(surfaces.first?.effect is UIGlassEffect)
+                let tint = try XCTUnwrap((surfaces.first?.effect as? UIGlassEffect)?.tintColor)
+                for style in [UIUserInterfaceStyle.light, .dark] {
+                    let traits = UITraitCollection(userInterfaceStyle: style)
+                    XCTAssertEqual(tint.resolvedColor(with: traits),
+                                   UIColor.systemBackground.resolvedColor(with: traits).withAlphaComponent(0.32))
+                }
+                #if compiler(>=6.2.1) && !targetEnvironment(macCatalyst)
+                if #available(iOS 26.1, *) {
+                    XCTAssertEqual((sheet.backgroundEffect as? UIGlassEffect)?.tintColor, tint)
+                }
+                #endif
             } else {
                 XCTAssertTrue(surfaces.first?.effect is UIBlurEffect)
             }

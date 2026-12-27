@@ -286,7 +286,7 @@ func presentOptions(_ page: UITableViewController, from presenter: UIViewControl
 }
 ```
 
-容器底层复用一层 `SXXWGlassSurface`。iOS 26 起使用 Liquid Glass，旧系统使用 `.systemMaterial` 毛玻璃。开启“降低透明度”时切换为实色分组背景。重复调用不会叠加材质。
+容器底层复用一层 `SXXWGlassSurface`。iOS 26 起使用 Liquid Glass，`v0.0.8` 起用随深浅色切换的系统背景色调低玻璃透明度。旧系统使用 `.systemMaterial` 毛玻璃。开启“降低透明度”时切换为实色分组背景。重复调用不会叠加材质。
 
 导航栈中的每页及其表格都要保持背景透明，刷新主题时也要保留这一设置。分组卡片保留实色，子页面无需再铺玻璃。面板高度、拖动、关闭及页面跳转仍由宿主和 UIKit 管理。
 
