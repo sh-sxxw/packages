@@ -175,8 +175,8 @@ struct ElementsSwiftUISample: View {
                 SXXWButtonView("设置未匹配值",variant: .tonal) { selected = .missing }
                 SXXWButtonView("切换底部分隔线",variant: .tonal) { tabDivider.toggle() }
             })
-        case .liquidGlassTabBar:
-            return AnyView(EmptyView()) // The catalog opens a dedicated tab container.
+        case .liquidGlassTabBar, .table:
+            return AnyView(EmptyView()) // These pages use dedicated containers.
         case .overlay:
             return AnyView(VStack(spacing: 24) {
                 preview("蒙层只报告点击，不自动关闭") { SXXWOverlayView() { record("蒙层点击请求") }.frame(height: 72) }
@@ -299,5 +299,17 @@ final class ElementsSwiftUIHostController: UIHostingController<SXXWThemeScope<El
         let dark = resolved.appearance == .dark
         themeButton?.image = UIImage(systemName: dark ? "sun.max" : "moon")
         themeButton?.accessibilityLabel = dark ? "切换亮色预览" : "切换暗色预览"
+    }
+}
+
+/// SwiftUI supplies the current rows and sends actions back to the same catalog host.
+@MainActor
+struct CatalogReadingList: View {
+    @ObservedObject var preferences: CatalogReadingPreferences
+    let isFrequency: Bool
+    let onAction: (SXXWTableAction) -> Void
+
+    var body: some View {
+        SXXWTableView(sections: preferences.sections(forFrequency: isFrequency), onAction: onAction)
     }
 }

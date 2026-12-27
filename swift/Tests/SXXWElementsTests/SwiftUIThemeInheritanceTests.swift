@@ -32,6 +32,9 @@ final class SwiftUIThemeInheritanceTests: XCTestCase {
         _ = SXXWMonthGridView(page: .init(month: month, firstWeekday: 1,
             weekdayLabels: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
             days: (1...31).map { .init(title: String($0), accessibilityLabel: String($0)) }, selectedDay: nil))
+        #if os(iOS)
+        _ = SXXWTableView(sections: [], emptyText: "No options")
+        #endif
     }
 
     @MainActor func testContainersAndContentFactoriesWaitForMounting() {

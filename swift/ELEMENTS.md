@@ -2,6 +2,85 @@
 
 `SXXWElementsUIKit` 提供通用控件的唯一实现；`SXXWElementsSwiftUI` 只负责这些 UIKit 对象的生命周期、Binding、环境和呈现适配。直接依赖既有 theme，不依赖 route，不包含交易、钱包或网络行为。声明 iOS 13、Swift tools 5.9 / Swift 5 模式；示例宿主为 iOS 15。声明下限与本轮实际运行版本分别记录。
 
+## UIKit 与 SwiftUI 业务列表
+
+从 `v0.0.6` 起，iPhone、iPad 的设置、偏好选择、入口和只读信息页共用 [`SXXWTableViewController`](Sources/SXXWElementsUIKit/TableViewController.swift)。[`SXXWTableView`](Sources/SXXWElementsSwiftUI/TableView.swift) 把这个控制器嵌入 SwiftUI。两种入口共用分组数据、事件和行样式，业务页面只提供本地化文案、图片与状态。
+
+### 共用数据
+
+```swift
+import SXXWElementsUIKit
+
+func readingOptions(enabled: Bool) -> [SXXWTableSection] {
+    [.init(id: "reading", header: "阅读", rows: [
+        .init(id: "reminders", title: "更新提醒", accessory: .toggle(enabled)),
+        .init(id: "frequency", title: "提醒频率", value: "每天", accessory: .disclosure, isEnabled: enabled),
+        .init(id: "version", title: "版本", value: "1.0", isSelectable: false)
+    ])]
+}
+```
+
+### UIKit 入口
+
+```swift
+@MainActor
+func makeReadingPage(openFrequency: @escaping () -> Void) -> SXXWTableViewController {
+    let page = SXXWTableViewController(sections: readingOptions(enabled: false))
+    page.title = "阅读设置"
+    page.onAction = { [weak page] action in
+        switch action {
+        case .toggle("reminders", let enabled):
+            page?.update(sections: readingOptions(enabled: enabled))
+        case .select("frequency"):
+            openFrequency()
+        default: break
+        }
+    }
+    return page
+}
+```
+
+页面可以直接 push，也可以用 UIKit 子控制器嵌入。已有导航栏按钮、导航栈和设置存储交给宿主。控制器管理表格的数据源和代理，事件通过 `onAction` 交付。
+
+### SwiftUI 入口
+
+```swift
+import SwiftUI
+import SXXWElementsSwiftUI
+
+struct ReadingPage: View {
+    @State private var enabled = false
+    let openFrequency: () -> Void
+
+    var body: some View {
+        SXXWTableView(sections: readingOptions(enabled: enabled)) { action in
+            switch action {
+            case .toggle("reminders", let next): enabled = next
+            case .select("frequency"): openFrequency()
+            default: break
+            }
+        }
+    }
+}
+```
+
+列表自身滚动，给它可用的页面高度。SwiftUI 的 `.disabled(_:)`、布局方向和最近的 `SXXWThemeScope` 会传给 UIKit。独立托管根视图仍需注入 App 的同一主题实例。完整的两级导航、勾选和复位流程可在 [ElementsCatalog](Examples/ElementsCatalog/README.md#业务列表) 操作。
+
+### 行为和外观
+
+| 需求 | 使用方式 |
+| --- | --- |
+| 分组、长文案 | `SXXWTableSection` 提供 `header`、`footer` 和 `rows`。标题、说明和值均可换行。阿拉伯语等从右到左的界面会镜像排列，辅助功能字号下把值放到标题下方。 |
+| 普通操作、二级页、外链、单选 | `.none`、`.disclosure`、`.externalLink`、`.checkmark` 触发 `.select(id:)`。宿主决定是否跳转、打开链接或更新勾选。 |
+| 开关 | `.toggle(Bool)` 只通过开关发出 `.toggle(id:isOn:)`。宿主接受时更新数据，拒绝时保留原值。程序更新和换肤不产生业务事件。 |
+| 只读、禁用、危险操作 | `isSelectable: false` 保留正常对比度并取消行点击。`isEnabled: false` 禁用整行及开关。`isDestructive: true` 仅改变外观，确认和执行由宿主负责。 |
+| 长列表、空状态 | 分组 ID 在表内唯一，行 ID 跨分组唯一。使用稳定业务键，不用下标或译文。`initialScrollRowID` 在目标行首次可用时居中一次。无行时显示 `emptyText`，`update(sections:)` 保留原空态文案。 |
+| 主题 | UIKit 从最近容器或窗口继承，`setTheme(_:)` 可覆盖，`inheritTheme()` 恢复。SwiftUI 可移除 `theme:` 回到环境主题。换配色保留滚动位置，字体、尺寸或间距变化时重新测量。 |
+
+采用系统 `insetGrouped` 圆角和分隔线布局。App 通过 `backgroundPage`、`backgroundCard`、`borderPrimary`、`brandDefault`、`switchOnTrack`、`contentPrimary`、`contentSecondary`、`contentDisabled` 和 `downNegative` 配置配色。行标题、说明和右侧值依次使用 `bodyLarge`、`bodySmall`、`bodyMedium`。`control.height` 决定最小行高，触控下限 44pt。SF Symbols 和模板图按 `control.iconSize` 布局，原彩图标按原始点数等比缩放并限制上限。
+
+已有自定义数据源、拖动排序、侧滑编辑、复杂输入或地图卡片时，可以继续使用下面的样式工具，保留业务交互。
+
 ## UIKit 列表页面
 
 在独立列表的 `viewDidLoad` 中调用 `SXXWSystemElements.applyListPage(to: self)`。它采用系统分组底色和行内标题，清除当前导航项标准、滚动边缘、紧凑及紧凑滚动边缘的底色与阴影。iOS 26 起沿用系统 Liquid Glass 导航控件和滚动边缘，低版本让内容从栏下方开始。宿主创建 `OptionsPage()`，页面从[窗口](#接入与所有权)继承主题，配置列表后再应用页面角色。标题、按钮、搜索、刷新、选择及数据由宿主管理。

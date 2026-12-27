@@ -1,5 +1,9 @@
 # Swift elements changelog
 
+## 0.0.6
+
+- 新增 `SXXWTableViewController`、`SXXWTableView` 和共用的分组、行与动作模型。支持动态行高、开关、只读信息、外链、首次定位、暗色与局部主题。宿主处理选择和更新数据，换肤及程序更新不触发用户事件。见[接入说明](ELEMENTS.md#uikit-与-swiftui-业务列表)与[可操作示例](Examples/ElementsCatalog/README.md#业务列表)。
+
 ## 0.0.5
 
 - UIKit 和 SwiftUI 主题控件支持省略 `theme:`。显式实例优先，移除覆盖后恢复继承。系统卡片和开关保留未挂载时的系统样式。已接入的原生底栏托管页面同步主题环境。

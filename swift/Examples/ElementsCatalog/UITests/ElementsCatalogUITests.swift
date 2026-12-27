@@ -185,6 +185,49 @@ final class ElementsCatalogUITests: XCTestCase {
             app.terminate()
         }
     }
+    @MainActor func testBusinessTableInBothHosts() {
+        for wrapper in [false, true] {
+            let app = launch("table", swiftUI: wrapper)
+            let host = wrapper ? "swiftui" : "uikit"
+            let popular = app.cells["reading.popular"]
+            let reminders = app.switches["reading.reminders.toggle"]
+            let frequency = app.cells["reading.frequency"]
+            XCTAssertTrue(popular.waitForExistence(timeout: 10))
+            XCTAssertTrue(reminders.waitForExistence(timeout: 5))
+            XCTAssertEqual(reminders.value as? String, "0")
+            XCTAssertFalse(popular.isSelected)
+            XCTAssertEqual(frequency.value as? String, "每日摘要")
+            popular.tap()
+            XCTAssertTrue(popular.isSelected)
+            reminders.tap()
+            XCTAssertEqual(reminders.value as? String, "1")
+            capture(app, host + "-table-light")
+
+            frequency.tap()
+            let instant = app.cells["reading.instant"]
+            XCTAssertTrue(instant.waitForExistence(timeout: 5))
+            instant.tap()
+            XCTAssertTrue(instant.isSelected)
+            app.buttons["elements-theme-toggle"].tap()
+            XCTAssertTrue(instant.isSelected)
+            capture(app, host + "-table-frequency-dark")
+            app.navigationBars.buttons["BackButton"].firstMatch.tap()
+            XCTAssertTrue(frequency.waitForExistence(timeout: 5))
+            XCTAssertEqual(reminders.value as? String, "1")
+            XCTAssertTrue(popular.isSelected)
+            XCTAssertEqual(frequency.value as? String, "即时提醒")
+            capture(app, host + "-table-dark")
+
+            let reset = app.cells["reading.reset"]
+            if !reset.isHittable { app.tables.firstMatch.swipeUp() }
+            reset.tap()
+            XCTAssertEqual(reminders.value as? String, "0")
+            XCTAssertFalse(popular.isSelected)
+            XCTAssertEqual(frequency.value as? String, "每日摘要")
+            app.terminate()
+        }
+    }
+
     @MainActor func testAllTwentyPagesInBothHostsLaunchAndRender() {
         let pages = ["button", "iconButton", "input", "searchInput", "secureInput", "checkbox", "toggle", "segmented", "card", "badge", "divider", "state", "skeleton", "progress", "dialog", "sheet", "menu", "appBar", "tabBar", "overlay"]
         for wrapper in [false, true] {

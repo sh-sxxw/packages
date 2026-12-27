@@ -155,7 +155,7 @@ final class ElementsSampleController: SXXWThemeViewController {
         case .menu: menuPage()
         case .appBar: appBarPage()
         case .tabBar: tabPage()
-        case .liquidGlassTabBar: break // The catalog opens a dedicated tab container.
+        case .liquidGlassTabBar, .table: break // These pages use dedicated containers.
         case .overlay: overlayPage()
         }
         refreshTheme()

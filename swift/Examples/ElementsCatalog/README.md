@@ -1,6 +1,6 @@
 # ElementsCatalog · UIKit 与 SwiftUI
 
-独立 iOS 示例，消费本仓 `SXXWElementsUIKit` / `SXXWElementsSwiftUI`，复用既有 theme。两种宿主均提供 P0 的 20 组控件、P1 的 12 个示例页和原生主底栏场景。交易组件和 route 没有入口或占位实现。
+独立 iOS 示例，消费本仓 `SXXWElementsUIKit` / `SXXWElementsSwiftUI`，复用既有 theme。两种宿主均提供 P0 的 20 组控件、P1 的 12 个示例页、原生主底栏和业务列表场景。交易组件和 route 没有入口或占位实现。
 
 目录与页面的信息结构参考 a_elements 的 component catalog、SamplePage、SpecPreviewFrame、UIKitPreviewCard 及对应控件示例：目录 → 标题/说明 → 状态调节 → 分组预览 → 下方 caption。手机使用原生列表与 push 替代网页侧栏；正文上限 820pt，窄屏水平 20pt、顶部 24pt，预览卡片 r8、1pt 边框、预览区 24v/20h、caption 10v/16h。UIKit 与 SwiftUI 页面中的控件均为同一 UIKit 实现，SwiftUI 只组合宿主内容和包装器。
 
@@ -57,7 +57,19 @@ xcrun simctl launch '<DEVICE_ID>' org.sxxw.packages.ElementsCatalog --page input
 
 宿主自行切换页面时，可使用独立玻璃栏。接入示例展示如何传入普通图标和可选的选中图标，图标淡化由 UIKit 处理。[独立玻璃栏示例](../../ELEMENTS.md#独立玻璃栏兼容入口)
 
-若 App 已运行，先关闭该 App 再启动，新的 launch arguments 才会生效。可用页面 ID 为 `button`、`iconButton`、`input`、`searchInput`、`secureInput`、`checkbox`、`toggle`、`segmented`、`card`、`badge`、`divider`、`state`、`skeleton`、`progress`、`dialog`、`sheet`、`menu`、`appBar`、`tabBar`、`liquidGlassTabBar`、`overlay`。不传 page 时显示目录；两种宿主均通过同一 UIKit 导航容器 push 页面，未实现 route 模块。
+若 App 已运行，先关闭该 App 再启动，新的 launch arguments 才会生效。可用页面 ID 为 `button`、`iconButton`、`input`、`searchInput`、`secureInput`、`checkbox`、`toggle`、`segmented`、`card`、`badge`、`divider`、`state`、`skeleton`、`progress`、`dialog`、`sheet`、`menu`、`appBar`、`tabBar`、`liquidGlassTabBar`、`overlay`、`table`。不传 page 时显示目录；两种宿主均通过同一 UIKit 导航容器 push 页面，未实现 route 模块。
+
+## 业务列表
+
+打开任一宿主的「页面示例 → 业务列表」，也可用 `--page table` 或 `--page table --swiftui` 直接进入。两个宿主使用同一套示例数据，各自保存当前页面的选择。退出示例后重置，不请求通知权限。
+
+1. 在「文章排序」选择「最受欢迎」。初始「更新提醒」关闭，「提醒频率」不可点。
+2. 打开「更新提醒」，进入「提醒频率」选择「即时提醒」，返回后检查该行的值。
+3. 点击右上角切换明暗，确认勾选、开关和频率保留。点击「恢复默认设置」，确认排序回到「最新发布」，提醒关闭，频率回到「每日摘要」。
+
+[目录控制器](Sources/CatalogDirectory.swift) 在原有导航栈中打开两级页面。UIKit 使用 `SXXWTableViewController`，由宿主处理 `onAction` 后调用 `update(sections:)`。[SwiftUI 示例](Sources/ElementsSwiftUISample.swift) 观察相同的数据模型，把新分组传给 `SXXWTableView`。两者都沿用当前主题，行 ID 在选择和换肤后保持不变。
+
+[SwiftUI 桥接测试](Tests/SwiftUIBridgeTests.swift)中的 `testTableUpdatesInPlaceAndRestoresTheLatestThemeScope` 检查主题来源、禁用、回调替换和释放。[原生交互测试](UITests/ElementsCatalogUITests.swift)中的 `testBusinessTableInBothHosts` 操作两套入口，检查开关、勾选、详情返回和复位，并保留浅深色截图。
 
 ## 字体与布局
 

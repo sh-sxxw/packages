@@ -13,3 +13,7 @@ description: 维护 packages 的 Swift、HarmonyOS 或 Flutter 通用控件，�
    - **HarmonyOS**　从 [Index.ets](../../../harmony/packages/elements/Index.ets) 找到导出控件，按[接入示例](../../../harmony/packages/elements/README.md#接入)传递当前作用域的 `$$.theme`。分开检查纯模型与 ArkUI 刷新，用 catalog 验证真实手势、弹层、焦点和节点复用。
    - **Flutter**　从 [sxxw_elements](../../../flutter/packages/sxxw_elements/lib/sxxw_elements.dart) 找到实现，按[接入示例](../../../flutter/packages/sxxw_elements/README.md#接入)从当前 context 读取主题扩展。可选玻璃插件保留在[扩展包](../../../flutter/packages/sxxw_elements_glass)，避免抬高核心包的系统下限。
 3. 按[验证矩阵](../../../SKILLS_SPEC.md)执行受影响的平台测试。样式变更核对[联动验收](../../../docs/app-theme.md#联动验收)。外部更新不伪造用户事件，按事件契约去重，拖动可多次报告值变化，结束与取消互斥。输入框覆盖中文组字和选区，浮层覆盖确认、取消和卸载，动效检查中间帧、快速反向和减少动画。修改底栏时分别验证选择、重选和程序化更新。
+
+## Apple 业务列表
+
+先核对锁定版本。`v0.0.6` 起支持[统一业务列表](../../../swift/ELEMENTS.md#uikit-与-swiftui-业务列表)，设置、选项和信息页优先使用 `SXXWTableViewController` 或 `SXXWTableView`。两种入口共用 `SXXWTableSection` 和 `SXXWTableRow`，宿主提供稳定 ID、已本地化的内容和当前值，处理 `SXXWTableAction` 后回写。保留复杂表单、自绘卡片和侧滑编辑的既有行为。用[本体测试](../../../swift/Tests/SXXWElementsTests/TableViewControllerTests.swift)及[双宿主示例](../../../swift/Examples/ElementsCatalog/README.md#业务列表)检查复用、开关回读、首次定位、换肤、长文案与返回。

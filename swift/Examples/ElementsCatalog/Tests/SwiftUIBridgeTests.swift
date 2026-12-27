@@ -427,6 +427,85 @@ final class SwiftUIBridgeTests: XCTestCase {
         XCTAssertEqual(model.events, ["latest:3", "latest:1"])
     }
 
+    #if os(iOS)
+    @MainActor func testTableUpdatesInPlaceAndRestoresTheLatestThemeScope() async throws {
+        let first = SXXWUIKitTheme(), second = SXXWUIKitTheme(), local = SXXWUIKitTheme()
+        let detail = SXXWTableRow(id: "detail", title: "Details", accessory: .disclosure)
+        let initial = [SXXWTableSection(id: "settings", rows: [detail])]
+        func sections(isOn: Bool) -> [SXXWTableSection] {
+            [SXXWTableSection(id: "settings", rows: [
+                SXXWTableRow(id: "alerts", title: "Alerts", accessory: .toggle(isOn)), detail
+            ])]
+        }
+        func content(_ scope: SXXWUIKitTheme, _ data: [SXXWTableSection], explicit: SXXWUIKitTheme? = nil,
+                     disabled: Bool = false, mounted: Bool = true, direction: LayoutDirection = .leftToRight,
+                     onAction: @escaping (SXXWTableAction) -> Void) -> some View {
+            SXXWThemeScope(theme: scope) {
+                if mounted {
+                    SXXWTableView(sections: data, emptyText: "Empty", theme: explicit, onAction: onAction)
+                        .disabled(disabled)
+                        .environment(\.layoutDirection, direction)
+                }
+            }
+        }
+        func findTable(in parent: UIViewController) -> SXXWTableViewController? {
+            if let table = parent as? SXXWTableViewController { return table }
+            return parent.children.lazy.compactMap { findTable(in: $0) }.first
+        }
+
+        var original: [SXXWTableAction] = [], latest: [SXXWTableAction] = []
+        let record: (SXXWTableAction) -> Void = { latest.append($0) }
+        let host = UIHostingController(rootView: content(first, initial) { original.append($0) })
+        let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        let top = IndexPath(row: 0, section: 0)
+        await requireEventually {
+            findTable(in: host)?.tableView.cellForRow(at: top)?.accessibilityIdentifier == "detail"
+        }
+        let controller = try XCTUnwrap(findTable(in: host))
+        let table = try XCTUnwrap(controller.tableView)
+        XCTAssertTrue(controller.theme === first)
+        table.delegate?.tableView?(table, didSelectRowAt: top)
+        XCTAssertEqual(original, [.select(id: "detail")])
+
+        let off = sections(isOn: false)
+        host.rootView = content(first, off, explicit: local, onAction: record)
+        await requireEventually {
+            controller.theme === local && controller.sections == off &&
+                table.cellForRow(at: top)?.accessibilityIdentifier == "alerts"
+        }
+        host.rootView = content(second, off, explicit: local, disabled: true, direction: .rightToLeft, onAction: record)
+        await requireEventually { !table.isUserInteractionEnabled && table.semanticContentAttribute == .forceRightToLeft }
+        let disabledToggle = try XCTUnwrap(table.cellForRow(at: top)?.accessoryView as? UISwitch)
+        XCTAssertFalse(disabledToggle.isEnabled)
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 1, section: 0))
+        XCTAssertTrue(controller.theme === local)
+        host.rootView = content(second, off, onAction: record)
+        await requireEventually { controller.theme === second && table.isUserInteractionEnabled }
+        XCTAssertTrue(latest.isEmpty)
+
+        let toggle = try XCTUnwrap(table.cellForRow(at: top)?.accessoryView as? UISwitch)
+        XCTAssertTrue(toggle.isEnabled)
+        XCTAssertEqual(table.semanticContentAttribute, .forceLeftToRight)
+        toggle.setOn(true, animated: false)
+        toggle.sendActions(for: .valueChanged)
+        XCTAssertEqual(latest, [.toggle(id: "alerts", isOn: true)])
+        let on = sections(isOn: true)
+        host.rootView = content(second, on, onAction: record)
+        await requireEventually {
+            controller.sections == on && (table.cellForRow(at: top)?.accessoryView as? UISwitch)?.isOn == true
+        }
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 1, section: 0))
+        XCTAssertEqual(original, [.select(id: "detail")])
+        XCTAssertEqual(latest, [.toggle(id: "alerts", isOn: true), .select(id: "detail")])
+        XCTAssertTrue(findTable(in: host) === controller)
+        XCTAssertTrue(controller.tableView === table)
+
+        host.rootView = content(second, on, mounted: false, onAction: record)
+        await requireEventually { findTable(in: host) == nil && controller.onAction == nil }
+    }
+    #endif
+
     @MainActor func testMainTabsRetainSwiftUIPageStateWhenSelectionAndVisibilityChange() async throws {
         let model = MainTabBridgeModel()
         let host = UIHostingController(rootView: MainTabHarness(model: model, theme: SXXWUIKitTheme()))

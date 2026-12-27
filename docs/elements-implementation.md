@@ -24,6 +24,8 @@
 
 组合控件应让内部视图随所在层级更新。显式 `theme:` 会固定主题来源，UIKit 需要恢复继承时调用 `inheritTheme()`。对于原生控件和静态样式，在主题变化时重新应用相应属性。
 
+从 `v0.0.6` 起，iOS 设置和选项页可用[业务列表](../swift/ELEMENTS.md#uikit-与-swiftui-业务列表)。UIKit 推入或嵌入 `SXXWTableViewController`，SwiftUI 直接显示 `SXXWTableView`。两者共用行 ID 和事件，由宿主回写选择、确认开关并执行导航。保留自有数据源的页面可以继续使用[列表样式工具](../swift/ELEMENTS.md#uikit-列表页面)。
+
 ## P0 的 20 组能力
 
 | 组 | 范围 | 本轮核心契约 |

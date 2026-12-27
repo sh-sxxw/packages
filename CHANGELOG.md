@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.0.6
+
+- Swift Elements 新增[统一业务列表](swift/ELEMENTS.md#uikit-与-swiftui-业务列表)。UIKit 和 SwiftUI 共用表格控制器，支持分组选项、开关、勾选、外链、空态和首次定位。颜色、排版和行尺寸继承 App 主题。
+
 ## 0.0.5
 
 ### Swift 主题继承

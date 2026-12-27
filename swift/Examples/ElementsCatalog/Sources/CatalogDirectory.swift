@@ -1,10 +1,13 @@
 import UIKit
 import SwiftUI
 import SXXWElementsUIKit
+import SXXWElementsSwiftUI
 
 enum CatalogSection: String, CaseIterable {
     case button, iconButton, input, searchInput, secureInput, checkbox, toggle, segmented, card, badge, divider, state, skeleton, progress, dialog, sheet, menu, appBar, tabBar, liquidGlassTabBar, overlay, radio, mixedCheckbox, slider, datePicker, dateRangePicker, monthGrid, popup, tooltip, valueProgress, countBadge, numberInput, inputPair
+    case table
     static let groups: [(String, [CatalogSection])] = [
+        ("页面示例", [.table]),
         ("P1 输入与选择", [.radio,.mixedCheckbox,.slider,.numberInput,.inputPair,.datePicker,.dateRangePicker,.monthGrid]),
         ("P1 展示与弹层", [.valueProgress,.countBadge,.popup,.tooltip]),
         ("操作", [.button, .iconButton]),
@@ -16,6 +19,7 @@ enum CatalogSection: String, CaseIterable {
     ]
     var title: String {
         switch self {
+        case .table: return "业务列表"
         case .radio: return "单选组"
         case .mixedCheckbox: return "三态复选框"
         case .slider: return "滑杆"
@@ -56,6 +60,7 @@ enum CatalogSection: String, CaseIterable {
     }
     var detail: String {
         switch self {
+        case .table: return "调整文章排序，打开更新提醒并选择提醒频率。"
         case .radio,.mixedCheckbox,.slider: return "P1受控选择、程序同步、拒绝回读和参考动效。"
         case .datePicker,.dateRangePicker: return "严格纯日期、选择草稿、确认取消和禁用边界。"
         case .monthGrid: return "点按日期或左右滑动翻月，宿主决定是否接受。"
@@ -122,6 +127,7 @@ final class CatalogDirectoryController: SXXWThemeViewController, UITableViewData
         let theme = launchTheme ?? self.theme
         let controller: UIViewController
         if section.isP1 { controller = P1CatalogController(theme: theme,section: section,usesSwiftUI: usesSwiftUI) }
+        else if section == .table { controller = CatalogTableController(theme: theme, usesSwiftUI: usesSwiftUI) }
         else if section == .liquidGlassTabBar { controller = LiquidGlassCatalogController(theme: theme, usesSwiftUI: usesSwiftUI) }
         else if usesSwiftUI { controller = ElementsSwiftUIHostController(theme: theme, section: section) }
         else { controller = ElementsSampleController(section: section) }
@@ -164,5 +170,143 @@ final class CatalogPreviewCard: SXXWElementView {
         backgroundColor = t.color(.backgroundWidget); layer.borderColor = t.color(.borderPrimary).cgColor
         separator.backgroundColor = t.color(.borderPrimary)
         captionContainer.backgroundColor = t.color(.backgroundPage); caption.font = t.font(.bodySmall); caption.textColor = t.color(.contentSecondary)
+    }
+}
+
+/// One set of choices for a list and its detail page. Each catalog host gets a fresh example.
+@MainActor
+final class CatalogReadingPreferences: ObservableObject {
+    @Published var newestFirst = true
+    @Published var reminders = false
+    @Published var daily = true
+
+    func sections(forFrequency: Bool) -> [SXXWTableSection] {
+        if forFrequency {
+            return [
+                SXXWTableSection(id: "frequency", header: "发送方式", rows: [
+                    SXXWTableRow(id: "reading.daily", title: "每日摘要", subtitle: "每天汇总一次新文章",
+                                 accessory: daily ? .checkmark : .none),
+                    SXXWTableRow(id: "reading.instant", title: "即时提醒", subtitle: "每篇新文章单独提醒",
+                                 accessory: daily ? .none : .checkmark)
+                ])
+            ]
+        }
+        return [
+            SXXWTableSection(id: "sort", header: "文章排序", rows: [
+                SXXWTableRow(id: "reading.newest", title: "最新发布", image: UIImage(systemName: "clock"),
+                             accessory: newestFirst ? .checkmark : .none),
+                SXXWTableRow(id: "reading.popular", title: "最受欢迎", image: UIImage(systemName: "flame"),
+                             accessory: newestFirst ? .none : .checkmark)
+            ]),
+            SXXWTableSection(id: "notifications", header: "订阅提醒",
+                             footer: "打开更新提醒后可调整频率。示例不会发送通知。", rows: [
+                SXXWTableRow(id: "reading.reminders", title: "更新提醒", image: UIImage(systemName: "bell"),
+                             accessory: .toggle(reminders)),
+                SXXWTableRow(id: "reading.frequency", title: "提醒频率", value: daily ? "每日摘要" : "即时提醒",
+                             image: UIImage(systemName: "calendar"), accessory: .disclosure, isEnabled: reminders)
+            ]),
+            SXXWTableSection(id: "reset", rows: [
+                SXXWTableRow(id: "reading.reset", title: "恢复默认设置",
+                             isEnabled: !newestFirst || reminders || !daily, isDestructive: true)
+            ])
+        ]
+    }
+}
+
+/// Keep navigation in the catalog's existing UIKit stack for both hosts.
+@MainActor
+private final class CatalogTableController: SXXWThemeViewController {
+    private let usesSwiftUI: Bool
+    private let preferences: CatalogReadingPreferences
+    private let isFrequency: Bool
+    private let heading = UILabel()
+    private weak var nativeTable: SXXWTableViewController?
+
+    init(theme: SXXWUIKitTheme, usesSwiftUI: Bool, editingFrequencyOf preferences: CatalogReadingPreferences? = nil) {
+        self.usesSwiftUI = usesSwiftUI
+        self.preferences = preferences ?? CatalogReadingPreferences()
+        isFrequency = preferences != nil
+        super.init(theme: theme)
+        title = isFrequency ? "提醒频率" : CatalogSection.table.title
+    }
+
+    required init?(coder: NSCoder) { fatalError("Use init") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        heading.text = title
+        heading.adjustsFontForContentSizeCategory = true
+        heading.accessibilityTraits.insert(.header)
+        navigationItem.titleView = heading
+        let appearance = UIBarButtonItem(image: UIImage(systemName: "moon"), style: .plain,
+                                         target: self, action: #selector(toggleAppearance))
+        appearance.accessibilityIdentifier = "elements-theme-toggle"
+        navigationItem.rightBarButtonItem = appearance
+        let onAction: (SXXWTableAction) -> Void = { [weak self] action in self?.handle(action) }
+        let child: UIViewController
+        if usesSwiftUI {
+            let host = UIHostingController(rootView: SXXWThemeScope(theme: theme) {
+                CatalogReadingList(preferences: preferences, isFrequency: isFrequency, onAction: onAction)
+            })
+            host.view.backgroundColor = .clear
+            child = host
+        } else {
+            let table = SXXWTableViewController(sections: preferences.sections(forFrequency: isFrequency))
+            table.onAction = onAction
+            nativeTable = table
+            child = table
+        }
+        addChild(child)
+        child.view.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(child.view)
+        NSLayoutConstraint.activate([
+            child.view.topAnchor.constraint(equalTo: view.topAnchor),
+            child.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            child.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            child.view.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
+        child.didMove(toParent: self)
+        refreshTheme()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        nativeTable?.update(sections: preferences.sections(forFrequency: isFrequency))
+    }
+
+    private func handle(_ action: SXXWTableAction) {
+        switch action {
+        case .select("reading.newest"): preferences.newestFirst = true
+        case .select("reading.popular"): preferences.newestFirst = false
+        case .toggle("reading.reminders", let enabled): preferences.reminders = enabled
+        case .select("reading.frequency") where preferences.reminders:
+            let detail = CatalogTableController(theme: theme, usesSwiftUI: usesSwiftUI, editingFrequencyOf: preferences)
+            navigationController?.pushViewController(detail, animated: true)
+            return
+        case .select("reading.daily"): preferences.daily = true
+        case .select("reading.instant"): preferences.daily = false
+        case .select("reading.reset"):
+            preferences.newestFirst = true
+            preferences.reminders = false
+            preferences.daily = true
+        default: return
+        }
+        nativeTable?.update(sections: preferences.sections(forFrequency: isFrequency))
+    }
+
+    @objc private func toggleAppearance() {
+        let dark = theme.resolve(for: traitCollection).appearance == .dark
+        try? theme.controller.setMode(dark ? .light : .dark)
+    }
+
+    override func applyTheme(_ resolved: SXXWResolvedTheme) {
+        super.applyTheme(resolved)
+        heading.font = resolved.font(.titleMedium)
+        heading.textColor = resolved.color(.contentPrimary)
+        heading.sizeToFit()
+        let dark = resolved.appearance == .dark
+        navigationItem.rightBarButtonItem?.image = UIImage(systemName: dark ? "sun.max" : "moon")
+        navigationItem.rightBarButtonItem?.accessibilityLabel = dark ? "切换亮色预览" : "切换暗色预览"
+        navigationItem.rightBarButtonItem?.tintColor = resolved.color(.brandDefault)
     }
 }

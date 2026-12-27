@@ -2,17 +2,19 @@
 
 当前提供三个 theme product，以及 P0/P1 `SXXWElementsUIKit`、`SXXWElementsSwiftUI`。UIKit 维护主题解析和唯一控件实现，SwiftUI 复用相同对象；route 未实现。elements 接入和契约见 [elements API](ELEMENTS.md)，原生画廊见 [ElementsCatalog](Examples/ElementsCatalog/README.md)，变更见 [CHANGELOG](ELEMENTS_CHANGELOG.md)。
 
-SPM 清单位于仓库根；通过本地仓库路径或本仓 URL 引用，选择所需 product。清单采用 tools 5.9、Swift 5 language mode、iOS 13 SDK 产品下限。当前实际验证工具链是 Xcode 27.1 / Swift 6.4，不能据此声称已在 Swift 5.9 编译器或 iOS 13 设备运行通过。UIKit/SwiftUI 产品不支持缺少 UIKit 的系统。
+SPM 清单位于仓库根；通过本地仓库路径或本仓 URL 引用，选择所需 product。清单采用 tools 5.9、Swift 5 language mode、iOS 13 SDK 产品下限。`v0.0.6` 使用 Xcode 27.3 / Swift 6.4.4，在 iOS 27.3 的 iPhone 和 iPad 模拟器运行测试。iOS 13 下限通过编译检查，未在该系统或 Swift 5.9 编译器上运行。UIKit/SwiftUI 产品不支持缺少 UIKit 的系统。
 
 ## SwiftPM 版本接入
 
 原生主底栏与原生导航栏样式从 `v0.0.1` 起可用。`v0.0.4` 让独立玻璃栏先开始滑动和图标渐变，再交付页面选择。宿主可以通过精确版本接入。
 
 ```swift
-.package(url: "https://github.com/sh-sxxw/packages.git", exact: "0.0.5")
+.package(url: "https://github.com/sh-sxxw/packages.git", exact: "0.0.6")
 ```
 
-从 `v0.0.5` 起，UIKit 和 SwiftUI 均支持[主题继承](../docs/app-theme.md#swift-主题继承)。在 Xcode 中添加依赖时可选 Exact Version `0.0.5`，按需为目标添加 `SXXWThemeUIKit`、`SXXWThemeSwiftUI`、`SXXWElementsUIKit` 或 `SXXWElementsSwiftUI`。
+从 `v0.0.5` 起，UIKit 和 SwiftUI 均支持[主题继承](../docs/app-theme.md#swift-主题继承)。在 Xcode 中添加依赖时可选 Exact Version `0.0.6`，按需为目标添加 `SXXWThemeUIKit`、`SXXWThemeSwiftUI`、`SXXWElementsUIKit` 或 `SXXWElementsSwiftUI`。
+
+从 `v0.0.6` 起，设置、选项和信息页可使用[统一业务列表](ELEMENTS.md#uikit-与-swiftui-业务列表)。UIKit 直接使用 `SXXWTableViewController`，SwiftUI 通过 `SXXWTableView` 复用同一实现。
 
 ## UIKit 系统样式
 

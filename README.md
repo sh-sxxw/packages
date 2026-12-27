@@ -8,6 +8,8 @@
 
 从 `v0.0.5` 起支持[主题继承](docs/app-theme.md#swift-主题继承)。App 持有一份 `SXXWUIKitTheme`，在每个 UIKit 窗口设置 `window.sxxwTheme = theme`，或在 SwiftUI 根视图使用 `SXXWThemeScope(theme: theme) { ... }`。支持主题的页面和 Elements 默认继承，局部覆盖才传 `theme:`。接入前核对消费工程的锁定版本，详见[变更记录](CHANGELOG.md)。
 
+从 `v0.0.6` 起，iPhone 和 iPad 的[业务列表](swift/ELEMENTS.md#uikit-与-swiftui-业务列表)提供 UIKit 和 SwiftUI 两种入口。设置、选项和信息页共用分组布局与交互，沿用各 App 的主题。
+
 ## 使用与维护
 
 | 目标 | 文档 |
@@ -16,6 +18,7 @@
 | 确认范围、模块依赖与平台支持 | [需求](docs/requirements.md) · [架构](docs/architecture.md) · [兼容性](docs/compatibility.md) |
 | 接入主题、修改覆盖和偏好 | [主题契约](docs/theme.md) · [主题接入](docs/theme-implementation.md) |
 | 使用或开发通用控件 | [基础控件](docs/elements.md) · [P1 扩展](docs/elements-p1.md) · [控件接入](docs/elements-implementation.md) |
+| 统一 iPhone、iPad 的设置、选项和信息列表 | [UIKit 和 SwiftUI 接入](swift/ELEMENTS.md#uikit-与-swiftui-业务列表) · [双宿主示例](swift/Examples/ElementsCatalog/README.md#业务列表) |
 | 对齐视觉和交互 | [动效](docs/elements-motion.md) · [导航外观](docs/elements-navigation-alignment.md) · [Swift 与鸿蒙 P1 对照](docs/elements-p1-alignment.md) |
 | 选择维护流程与验证命令 | [协作约定](AGENTS.md) · [本仓技能与任务规范](SKILLS_SPEC.md) |
 
