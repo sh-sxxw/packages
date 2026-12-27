@@ -258,6 +258,31 @@ final class ElementsCatalogUITests: XCTestCase {
             }
         }
     }
+    @MainActor func testTimeRangeDragAndPanInBothHosts() {
+        for wrapper in [true, false] {
+            let app = launch("slider", swiftUI: wrapper)
+            XCTAssertTrue(app.buttons["暗色"].firstMatch.waitForExistence(timeout: 8))
+            app.buttons[wrapper ? "暗色" : "亮色"].firstMatch.tap()
+            let start = app.descendants(matching: .any).matching(identifier: "开始时间").firstMatch
+            let end = app.descendants(matching: .any).matching(identifier: "结束时间").firstMatch
+            for _ in 0..<4 where !start.isHittable { app.swipeUp() }
+            XCTAssertTrue(start.isHittable && end.isHittable)
+            XCTAssertEqual(start.value as? String, "08:30")
+            XCTAssertEqual(end.value as? String, "17:45")
+            let point = start.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            point.press(forDuration: 0.3, thenDragTo: point.withOffset(CGVector(dx: -28, dy: 0)))
+            XCTAssertNotEqual(start.value as? String, "08:30")
+            XCTAssertEqual(end.value as? String, "17:45")
+            let oldStart = start.value as? String
+            let middle = start.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .withOffset(CGVector(dx: (end.frame.midX - start.frame.midX) / 2, dy: 0))
+            middle.press(forDuration: 0.3, thenDragTo: middle.withOffset(CGVector(dx: 24, dy: 0)))
+            XCTAssertNotEqual(start.value as? String, oldStart)
+            XCTAssertNotEqual(end.value as? String, "17:45")
+            capture(app, wrapper ? "swiftui-time-range" : "uikit-time-range")
+            app.terminate()
+        }
+    }
     @MainActor func testP1MixedCheckboxNativeCyclesAndRejectsHostInBothHosts() {
         for wrapper in [true,false] {
             let app = launch("mixedCheckbox",swiftUI: wrapper),check = app.buttons["三态选项"].firstMatch

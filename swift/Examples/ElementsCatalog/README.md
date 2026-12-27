@@ -96,6 +96,8 @@ SwiftUI 桥接以 UIKit `systemLayoutSizeFitting` 处理提议宽度和自然高
 
 页面包括 `radio`、`mixedCheckbox`、`slider`、`numberInput`、`inputPair`、`datePicker`、`dateRangePicker`、`monthGrid`、`popup`、`tooltip`、`valueProgress`、`countBadge`。同一 page 加 `--swiftui` 查看 SwiftUI 封装，也可在目录切换 UIKit。每项都提供操作入口，样式和动效复用 UIKit。新增 API 见 [Swift elements](../../ELEMENTS.md)。
 
+打开 `--page slider`，滚动到[双端时间滑块](../../ELEMENTS.md#双端时间滑块)。拖动起点或终点，观察下方时间。平移高亮部分时，起止间隔保持不变。轻点分布柱，页面显示该小时的数量。关闭「允许宿主更新」后，松手应返回上一次已接受的时间。
+
 用 `--page monthGrid` 或 `--page monthGrid --swiftui` 打开[受控月历](../../ELEMENTS.md#受控月历)。点选 6 日，向左滑动到来年 1 月，再滑回 12 月可检查选中日保留。每月 10 日禁用。关闭“允许宿主更新”后，点选或翻月只记录请求。点按“程序选中 6 日”可静默更新高亮。
 
 Slider 可拖动、程序更新或关闭“允许宿主更新”观察回弹。数字串可切换分隔符、填入精确示例；输入对在窄宽度整项换行。日期同时提供 inline 与组件面板，12月10日默认禁用，点击只改草稿，确认/取消各有入口。Popup 可编辑中文，退出重开保留原 content 对象；Count/Dot 独立示例允许0和超过上限。系统/亮/暗与减弱动画由宿主显式控制，不改变 theme 模块。

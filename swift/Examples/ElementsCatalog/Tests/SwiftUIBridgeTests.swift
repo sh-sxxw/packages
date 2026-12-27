@@ -137,6 +137,7 @@ private struct SkeletonHarness: View {
     @Published var european = false
     @Published var mixed = SXXWCheckboxState.unchecked
     @Published var slider = 3.0
+    @Published var times = 60...180
     @Published var text = "1234.50"
     var numberWrites: [String] = []
     @Published var first = "Left"
@@ -213,6 +214,42 @@ private struct P1BridgeHarness: View {
 }
 
 final class SwiftUIBridgeTests: XCTestCase {
+    @MainActor func testTimeRangeSliderBindingScopeAndRemoval() async throws {
+        let first = SXXWUIKitTheme(), second = SXXWUIKitTheme()
+        let model = P1BridgeModel()
+        model.accepts = false
+        let binding = Binding(get: { model.times }, set: { if model.accepts { model.times = $0 } })
+        func content(_ scope: SXXWUIKitTheme, mounted: Bool = true, enabled: Bool = true) -> some View {
+            SXXWThemeScope(theme: scope) {
+                if mounted {
+                    SXXWTimeRangeSliderView(duration: 240, selection: binding, step: 1,
+                                            startLabel: "Start", endLabel: "End", distribution: [1, 3, 2])
+                        .frame(width: 260)
+                        .disabled(!enabled)
+                }
+            }
+        }
+        let host = UIHostingController(rootView: content(first))
+        let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { self.find(SXXWTimeRangeSlider.self, in: host.view)?.bounds.width == 260 }
+        let slider = try XCTUnwrap(find(SXXWTimeRangeSlider.self, in: host.view))
+        XCTAssertTrue(slider.theme === first)
+        XCTAssertEqual(slider.bounds.height, slider.intrinsicContentSize.height, accuracy: 1)
+        let handles = try XCTUnwrap(slider.accessibilityElements as? [UIAccessibilityElement])
+        handles[0].accessibilityIncrement()
+        XCTAssertEqual(slider.selection, 60...180)
+        model.accepts = true
+        handles[1].accessibilityIncrement()
+        XCTAssertEqual(slider.selection, 60...181)
+        XCTAssertEqual(model.times, 60...181)
+        model.times = 0...120
+        host.rootView = content(second, enabled: false)
+        await requireEventually { slider.selection == 0...120 && slider.theme === second && !slider.isEnabled }
+        XCTAssertTrue(find(SXXWTimeRangeSlider.self, in: host.view) === slider)
+        host.rootView = content(second, mounted: false)
+        await requireEventually { slider.window == nil && slider.onValueChanged == nil }
+    }
     @MainActor func testCatalogButtonsShareHostAndKeepExplicitPreviewIsolated() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let light = try SXXWThemeOverrides.empty.withColor(.brandDefault, SXXWColor(hex: "#713DB5"))

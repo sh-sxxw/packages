@@ -5,6 +5,12 @@ import SXXWElementsUIKit
 
 private let p1Month = try! SXXWCivilDate(key: "2026-12-01")
 private let p1Weekdays = ["一","二","三","四","五","六","日"]
+private let timeCounts = [1, 0, 0, 0, 1, 0, 7, 14, 24, 8, 4, 6, 15, 9, 3, 10, 14, 24, 17, 6, 7, 3, 1, 0]
+private let timeLabels = ["00", "06", "12", "18", "24"]
+private func clockLabel(_ value: Int) -> String { String(format: "%02d:%02d", value / 3600, value / 60 % 60) }
+private func intervalLabel(_ range: ClosedRange<Int>) -> String {
+    clockLabel(range.lowerBound) + " – " + clockLabel(range.upperBound)
+}
 private func p1Day(_ day: Int) -> SXXWCivilDate { try! .init(year: 2026,month: 12,day: day) }
 private func p1Constraints(_ additional: SXXWCivilDate? = nil) -> SXXWDateConstraints {
     var disabled: Set<SXXWCivilDate> = [p1Day(10)]; if let additional { disabled.insert(additional) }
@@ -171,6 +177,7 @@ struct P1SwiftUISample: View {
     @State private var choice: Int? = 1
     @State private var mixed = SXXWCheckboxState.mixed
     @State private var amount = 3.0
+    @State private var times = 30600...63900
     @State private var number = "1234.50"
     @State private var first = ""
     @State private var second = ""
@@ -262,6 +269,15 @@ struct P1SwiftUISample: View {
                 motion { amount = amount == 10 ? 0 : 10 }
                 preview("0/3/6/9/10 网格，拖动预览，拒绝后归回宿主") { SXXWSliderView(value: sliderBinding,configuration: try! .init(minimum: 0,maximum: 10,step: 3),accessibleName: "P1滑杆",labels: ["0","2.5","5","7.5","10"],theme: theme,onStart: { _ in record("开始") },onEnd: { _ in record("结束") },onCancel: { _ in record("取消") }).disabled(!enabled) }
                 SXXWButtonView("程序更新滑杆",variant: .tonal,theme: theme) { amount = amount == 10 ? 0 : 10 }; nativeText("宿主值：\(amount)")
+                preview("拖动两端调整时间，拖动中间平移，轻点查看每小时数量") {
+                    SXXWTimeRangeSliderView(
+                        duration: 86400, selection: Binding(get: { times }, set: { if accept { times = $0 } }),
+                        step: 60, startLabel: "开始时间", endLabel: "结束时间",
+                        distribution: timeCounts, labels: timeLabels, valueFormatter: clockLabel,
+                        onBarTap: { record("\($0) 时 · \(timeCounts[$0])") }
+                    ).disabled(!enabled)
+                }
+                nativeText(intervalLabel(times))
             })
         case .numberInput:
             return AnyView(VStack(alignment: .leading,spacing: 24) {
@@ -391,6 +407,21 @@ final class P1UIKitSample: SXXWElementView {
             slider.onStart = { [weak self] _ in self?.record("开始") }; slider.onValueChanged = { [weak self,weak slider,weak host] value in if self?.accept == true { try? slider?.setValue(value); host?.text = "宿主值：\(value)" }; self?.record("滑杆请求 \(value)") }; slider.onEnd = { [weak self] _ in self?.record("结束") }; slider.onCancel = { [weak self] _ in self?.record("取消") }
             let flip = { [weak slider,weak host] in guard let slider else { return }; try? slider.setValue(slider.value == 10 ? 0 : 10); host?.text = "宿主值：\(slider.value)" }; motion(flip)
             card("0/3/6/9/10 网格，拖动预览，拒绝后归回宿主",[slider]); action("程序更新滑杆",flip); column.addArrangedSubview(host)
+            let timeline = SXXWTimeRangeSlider(startLabel: "开始时间", endLabel: "结束时间")
+            timeline.configure(duration: 86400, selection: 30600...63900, step: 60)
+            timeline.distribution = timeCounts
+            timeline.labels = timeLabels
+            timeline.valueFormatter = clockLabel
+            let times = CatalogLabel(intervalLabel(timeline.selection), theme: theme, style: .state)
+            timeline.onValueChanged = { [weak self, weak timeline, weak times] value in
+                guard self?.accept == true else { return }
+                timeline?.setSelection(value)
+                times?.text = intervalLabel(value)
+            }
+            timeline.onBarTap = { [weak self] in self?.record("\($0) 时 · \(timeCounts[$0])") }
+            enableTargets.append { [weak timeline] in timeline?.isEnabled = $0 }
+            card("拖动两端调整时间，拖动中间平移，轻点查看每小时数量", [timeline])
+            column.addArrangedSubview(times)
         case .numberInput:
             let input = SXXWNumberInput(text: "1234.50",label: "规范数字串",theme: theme); input.actionTitle = "填入示例"; input.actionImage = UIImage(systemName: "ellipsis")
             enableTargets.append { [weak input] in input?.isEnabled = $0 }

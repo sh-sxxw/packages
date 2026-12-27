@@ -299,6 +299,7 @@ func presentOptions(_ page: UITableViewController, from presenter: UIViewControl
 | 单选 / 分组 | `SXXWRadio`、`SXXWRadioGroup<Value>` | `SXXWRadioView`、`SXXWRadioGroupView<Value>` |
 | 三态选择 | `SXXWMixedCheckbox`、`SXXWCheckboxState` | `SXXWMixedCheckboxView` |
 | 单值滑杆 | `SXXWSlider`、`SXXWSliderConfiguration` | `SXXWSliderView` |
+| 双端时间滑块 | `SXXWTimeRangeSlider` | `SXXWTimeRangeSliderView` |
 | 规范数字串 / 输入对 | `SXXWNumberInput`、`SXXWInputNumberFormat`、`SXXWInputPair` | `SXXWNumberInputView`、`SXXWInputPairView` |
 | 日历与日期面板 | `SXXWDateCalendar`、`SXXWDatePicker`、`SXXWDateRangePicker` | `SXXWDateCalendarView`、`SXXWDateRangeCalendarView`、`SXXWDatePickerView`、`SXXWDateRangePickerView` |
 | [受控月历](#受控月历) | `SXXWMonthGrid` | `SXXWMonthGridView` |
@@ -347,6 +348,38 @@ Popup 使用触发器所属 presenter 和窗口，不查找全局顶层；按内
 Progress `nil` 表示不定、有限值夹取 0…1、非有限值拒绝；减少动态效果保留可见静态状态。CountBadge 的 count 必须非负，cap 默认 99 且大于 0；默认隐藏零，dot 使用独立模式与非空可访问名称。
 
 实际验证与限制见 [Swift P1验收记录](P1_VALIDATION.md)。
+
+### 双端时间滑块
+
+`v0.0.10` 起可用。宿主将开始和结束位置换算成相对同一原点的整秒偏移。时间轴从左向右递增，可拖动两端调整时间，拖住中间平移选区。手柄靠近时上下错开，VoiceOver 可分别增减。时区、自然日长度、结束边界是否包含在内均由宿主处理。
+
+```swift
+import SXXWElementsUIKit
+
+let slider = SXXWTimeRangeSlider(startLabel: "开始时间", endLabel: "结束时间")
+slider.configure(duration: 86400, selection: 30600...63900, step: 60)
+slider.labels = ["00", "06", "12", "18", "24"]
+slider.distribution = [2, 6, 13, 27, 9, 5, 20, 8]
+slider.valueFormatter = { String(format: "%02d:%02d", $0 / 3600, $0 / 60 % 60) }
+slider.onValueChanged = { [weak slider] range in slider?.setSelection(range) }
+```
+
+- `duration` 是实际时长，上例为 24 小时。每次移动按 `step` 秒增减，切换到秒级时传 1。`minimumSpan` 默认 0，允许两个手柄重合。程序赋值会约束到合法范围，保留原精度且不触发用户事件。
+- `onValueChanged` 报告拖动和无障碍请求。宿主接受变更时用 `setSelection(_:)` 回写。释放或取消后显示最近一次回写的值，`onEnd` 和 `onCancel` 互斥。更改刻度、禁用、退到后台或卸载会静默停止手势。
+- `labels` 等距排列，`distribution` 为空则隐藏分布柱。数组按相等时间间隔分组，最后一组不足一个间隔时，`lastBinFraction` 传实际时长与间隔的比值，例如 23 小时按 6 小时分组，用四个数并传 `5.0 / 6`。提供 `onBarTap` 后，轻点返回从 0 开始的分组下标并保留选区。
+
+SwiftUI 用 `Binding` 保存选区。完整双宿主示例在 [ElementsCatalog 滑杆页](Examples/ElementsCatalog/Sources/P1Catalog.swift)。
+
+```swift
+@State private var times = 30600...63900
+
+var body: some View {
+    SXXWTimeRangeSliderView(duration: 86400, selection: $times, step: 60,
+                            startLabel: "开始时间", endLabel: "结束时间",
+                            distribution: [2, 6, 13, 27, 9, 5, 20, 8],
+                            labels: ["00", "06", "12", "18", "24"])
+}
+```
 
 ### 受控月历
 

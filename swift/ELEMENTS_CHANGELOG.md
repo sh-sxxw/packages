@@ -1,5 +1,9 @@
 # Swift elements changelog
 
+## 0.0.10
+
+- 新增 [`SXXWTimeRangeSlider` 和 `SXXWTimeRangeSliderView`](ELEMENTS.md#双端时间滑块)。UIKit 与 SwiftUI 共用受控选区、拖动和 VoiceOver 步进。支持自定义分组宽度、末尾不足一个间隔的柱子及点击回调。
+
 ## 0.0.9
 
 - [原生 Sheet](ELEMENTS.md#原生-sheet-背景) 的 Liquid Glass 使用 50% 不透明度的系统底色。半屏和展开状态沿用相同设置。
