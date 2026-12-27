@@ -1080,6 +1080,88 @@ final class SwiftUIBridgeTests: XCTestCase {
         await requireEventually { model.text == "12345.60" }
         XCTAssertEqual(number.input.text,"12,345.60"); XCTAssertTrue(number.input.textField === field)
     }
+    @MainActor private func monthDay(_ id: String, in view: UIView) -> UIButton? {
+        if view.accessibilityIdentifier == id { return view as? UIButton }
+        for child in view.subviews {
+            if let button = monthDay(id, in: child) { return button }
+        }
+        return nil
+    }
+
+    @MainActor func testMonthGridScopeReplacementAndLocalOverrides() async throws {
+        var calendar = CatalogMonth()
+        calendar.select(12)
+        let first = SXXWUIKitTheme(configuration: try SXXWSystemTheme.configuration(tint: .systemBlue, onTint: .white))
+        let style = try SXXWThemeOverrides(scalars: ["typography.titleMedium.size": 18])
+        let second = SXXWUIKitTheme(configuration: try SXXWSystemTheme.configuration(
+            tint: .systemOrange, onTint: .black, style: style))
+        func content(_ scope: SXXWUIKitTheme, explicit: SXXWUIKitTheme? = nil,
+                     tint: UIColor? = nil, ink: UIColor? = nil, disabled: Bool = false) -> some View {
+            SXXWThemeScope(theme: scope) {
+                SXXWMonthGridView(page: calendar.current, tintColor: tint, selectedTitleColor: ink, theme: explicit)
+                    .disabled(disabled)
+            }
+        }
+        let host = UIHostingController(rootView: content(first))
+        let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { self.find(SXXWMonthGrid.self, in: host.view) != nil }
+        let grid = try XCTUnwrap(find(SXXWMonthGrid.self, in: host.view))
+        let selected = try XCTUnwrap(monthDay("month-grid-2026-12-12", in: grid))
+        let marked = try XCTUnwrap(monthDay("month-grid-2026-12-24", in: grid))
+        func matches(_ theme: SXXWUIKitTheme) -> Bool {
+            let palette = theme.resolve(for: grid.traitCollection)
+            return grid.theme === theme && selected.isSelected &&
+                marked.titleLabel?.font.pointSize == min(palette.font(.titleMedium).pointSize, 21) &&
+                selected.currentTitleColor == palette.componentColor(.datePickerEndpointForeground) &&
+                marked.currentTitleColor == palette.componentColor(.datePickerEndpoint)
+        }
+        XCTAssertTrue(matches(first))
+        host.rootView = content(second)
+        await requireEventually { matches(second) }
+        host.rootView = content(second, explicit: first)
+        await requireEventually { matches(first) }
+        host.rootView = content(second, tint: .systemPurple, ink: .systemYellow)
+        await requireEventually {
+            grid.theme === second && marked.currentTitleColor == .systemPurple && selected.currentTitleColor == .systemYellow
+        }
+        host.rootView = content(second, disabled: true)
+        await requireEventually { !grid.isEnabled && !marked.isEnabled && grid.selectedTitleColor == nil }
+        host.rootView = content(second)
+        await requireEventually { grid.isEnabled && matches(second) }
+        try second.controller.update(SXXWSystemTheme.configuration(tint: .systemRed, onTint: .white).withMode(.dark))
+        await requireEventually { grid.overrideUserInterfaceStyle == .dark && matches(second) }
+        XCTAssertTrue(find(SXXWMonthGrid.self, in: host.view) === grid)
+        XCTAssertTrue(monthDay("month-grid-2026-12-12", in: grid) === selected)
+    }
+
+    @MainActor func testMonthGridFallbackBelongsToEachMountedGrid() async throws {
+        let calendar = CatalogMonth()
+        func content(_ theme: SXXWUIKitTheme?) -> some View {
+            VStack {
+                SXXWMonthGridView(page: calendar.current).environment(\.sxxwTheme, theme)
+                SXXWMonthGridView(page: calendar.current)
+            }
+        }
+        let host = UIHostingController(rootView: content(nil))
+        let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        func grids(_ root: UIView) -> [SXXWMonthGrid] {
+            if let grid = root as? SXXWMonthGrid { return [grid] }
+            return root.subviews.flatMap(grids)
+        }
+        await requireEventually { grids(host.view).count == 2 }
+        let pair = grids(host.view)
+        let first = try XCTUnwrap(pair.first), second = try XCTUnwrap(pair.last)
+        let firstTheme = first.theme, secondTheme = second.theme
+        XCTAssertFalse(firstTheme === secondTheme)
+        let scoped = SXXWUIKitTheme()
+        host.rootView = content(scoped)
+        await requireEventually { first.theme === scoped && second.theme === secondTheme }
+        host.rootView = content(nil)
+        await requireEventually { first.theme === firstTheme && second.theme === secondTheme }
+    }
+
     @MainActor func testMonthGridControlledRequestsEnvironmentAndRemoval() async throws {
         let model = P1BridgeModel(), theme = SXXWUIKitTheme()
         model.accepts = false
@@ -1089,15 +1171,8 @@ final class SwiftUIBridgeTests: XCTestCase {
         defer { window.isHidden = true; window.rootViewController = nil }
         await requireEventually { self.find(SXXWMonthGrid.self, in: host.view) != nil }
         let grid = try XCTUnwrap(find(SXXWMonthGrid.self, in: host.view))
-        func day(_ id: String, in view: UIView) -> UIButton? {
-            if view.accessibilityIdentifier == id { return view as? UIButton }
-            for child in view.subviews {
-                if let button = day(id, in: child) { return button }
-            }
-            return nil
-        }
-        let selected = try XCTUnwrap(day("month-grid-2026-12-12", in: grid))
-        let target = try XCTUnwrap(day("month-grid-2026-12-6", in: grid))
+        let selected = try XCTUnwrap(monthDay("month-grid-2026-12-12", in: grid))
+        let target = try XCTUnwrap(monthDay("month-grid-2026-12-6", in: grid))
         XCTAssertTrue(selected.isSelected)
         XCTAssertEqual(grid.tintColor, .systemIndigo)
         XCTAssertEqual(selected.currentTitleColor, .systemYellow)
@@ -1122,16 +1197,16 @@ final class SwiftUIBridgeTests: XCTestCase {
         await requireEventually {
             grid.bounds.width == 308 && grid.prefersReducedMotion &&
             grid.effectiveUserInterfaceLayoutDirection == .rightToLeft &&
-            day("month-grid-2026-12-17", in: grid)?.isSelected == true
+            monthDay("month-grid-2026-12-17", in: grid)?.isSelected == true
         }
         XCTAssertTrue(find(SXXWMonthGrid.self, in: host.view) === grid)
-        XCTAssertTrue(day("month-grid-2026-12-6", in: grid) === target)
+        XCTAssertTrue(monthDay("month-grid-2026-12-6", in: grid) === target)
         XCTAssertEqual(grid.overrideUserInterfaceStyle, .dark)
         XCTAssertEqual(model.events.count, 2)
         target.sendActions(for: .touchUpInside)
         await requireEventually { target.isSelected }
         XCTAssertTrue(grid.accessibilityScroll(.right))
-        await requireEventually { day("month-grid-2027-1-6", in: grid) != nil && model.monthGrid.month.year == 2027 }
+        await requireEventually { monthDay("month-grid-2027-1-6", in: grid) != nil && model.monthGrid.month.year == 2027 }
         XCTAssertEqual(model.events, ["initial:day:6", "initial:page:1", "new:day:6", "new:page:1"])
         model.enabled = false
         await requireEventually { !grid.isEnabled }

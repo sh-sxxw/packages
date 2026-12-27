@@ -217,5 +217,11 @@ public final class SXXWUIKitTheme: ObservableObject {
         let configuration = controller.configuration
         return UIColor { traits in SXXWResolvedTheme(configuration: configuration, traits: traits, local: .empty).color(token) }
     }
+
+    /// Component equivalent of dynamicColor(_:), resolved using the native control's own traits.
+    @MainActor public func dynamicComponentColor(_ token: SXXWComponentColorToken) -> UIColor {
+        let configuration = controller.configuration
+        return UIColor { traits in SXXWResolvedTheme(configuration: configuration, traits: traits, local: .empty).componentColor(token) }
+    }
 }
 #endif

@@ -1,4 +1,5 @@
 #if canImport(UIKit)
+import CoreText
 import UIKit
 
 /// A controlled, six-row Gregorian month. The host supplies all visible and spoken text.
@@ -51,6 +52,18 @@ public final class SXXWMonthGrid: SXXWElementView, UIGestureRecognizerDelegate {
     public var onSelect: ((Int) -> Void)?
     /// Supply a new page in response to -1 (previous month) or +1 (next month).
     public var onPage: ((Int) -> Void)?
+
+    /// An explicit tint overrides the calendar endpoint. Nil restores this grid's theme,
+    /// even when its container has a different tint.
+    public override var tintColor: UIColor! {
+        get { super.tintColor }
+        set {
+            guard localTint != newValue else { return }
+            localTint = newValue
+            refreshTheme()
+        }
+    }
+    private var localTint: UIColor?
 
     /// Foreground on a filled hexagon. Nil follows the theme's date picker endpoint.
     public var selectedTitleColor: UIColor? {
@@ -109,8 +122,10 @@ public final class SXXWMonthGrid: SXXWElementView, UIGestureRecognizerDelegate {
     }
 
     public override func applyTheme(_ resolved: SXXWResolvedTheme) {
-        current.applyTheme(resolved)
-        preview.applyTheme(resolved)
+        super.tintColor = localTint ?? resolved.componentColor(.datePickerEndpoint)
+        let style = MonthStyle(resolved, tint: localTint)
+        current.applyTheme(style)
+        preview.applyTheme(style)
     }
 
     public override func layoutSubviews() {
@@ -268,6 +283,34 @@ public final class SXXWMonthGrid: SXXWElementView, UIGestureRecognizerDelegate {
     }
 }
 
+/// Resolve fonts and marker colors once per theme update for both panels.
+@MainActor
+private struct MonthStyle {
+    let weekdayFont, dateFont, markedFont: UIFont
+    let primary, secondary, disabled, inverse, range: UIColor
+
+    init(_ theme: SXXWResolvedTheme, tint: UIColor?) {
+        func digits(_ role: SXXWTextRole) -> UIFont {
+            let font = theme.font(role)
+            let descriptor = font.fontDescriptor.addingAttributes([.featureSettings: [[
+                kCTFontFeatureTypeIdentifierKey: kNumberSpacingType,
+                kCTFontFeatureSelectorIdentifierKey: kMonospacedNumbersSelector
+            ]]])
+            return UIFont(descriptor: descriptor, size: min(font.pointSize, 21))
+        }
+        let weekday = theme.font(.bodySmall)
+        weekdayFont = weekday.withSize(min(weekday.pointSize, 20))
+        dateFont = digits(.bodyLarge)
+        markedFont = digits(.titleMedium)
+        primary = theme.componentColor(.datePickerValue)
+        secondary = theme.color(.contentSecondary)
+        disabled = theme.color(.contentTertiary)
+        inverse = theme.componentColor(.datePickerEndpointForeground)
+        let fill = theme.componentColor(.datePickerRange)
+        range = tint?.withAlphaComponent(fill.cgColor.alpha) ?? fill
+    }
+}
+
 /// One reusable set of date buttons per visible page. Empty slots have no view or focus target.
 private final class Panel: UIView {
     private(set) var page: SXXWMonthGrid.Page?
@@ -319,14 +362,13 @@ private final class Panel: UIView {
         }
     }
 
-    func applyTheme(_ theme: SXXWResolvedTheme) {
-        let font = sxxwP1Font(theme, .bodySmall, size: 13)
+    func applyTheme(_ style: MonthStyle) {
         for label in weekdays {
-            label.font = font.withSize(min(font.pointSize, 20))
-            label.textColor = theme.color(.contentSecondary)
+            label.font = style.weekdayFont
+            label.textColor = style.secondary
         }
         indicator.setNeedsDisplay()
-        for button in buttons { button.applyTheme(theme) }
+        for button in buttons { button.applyTheme(style) }
     }
 
     private func button(for day: Int?) -> DayButton? {
@@ -466,10 +508,7 @@ private final class DayButton: UIButton {
         }
     }
     private(set) var marker = SXXWMonthGrid.Marker.none
-    private var primary = UIColor.label
-    private var secondary = UIColor.secondaryLabel
-    private var disabled = UIColor.tertiaryLabel
-    private var inverse = UIColor.systemBackground
+    private var style: MonthStyle?
     private var filled = true
 
     override init(frame: CGRect) {
@@ -491,11 +530,8 @@ private final class DayButton: UIButton {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError("Use init") }
 
-    func applyTheme(_ theme: SXXWResolvedTheme) {
-        primary = theme.componentColor(.datePickerValue)
-        secondary = theme.color(.contentSecondary)
-        disabled = theme.color(.contentTertiary)
-        inverse = theme.componentColor(.datePickerEndpointForeground)
+    func applyTheme(_ style: MonthStyle) {
+        self.style = style
         updateFont()
         paint(filled: filled)
     }
@@ -512,40 +548,43 @@ private final class DayButton: UIButton {
     }
 
     private func updateFont() {
-        let font = UIFont.monospacedDigitSystemFont(ofSize: 16, weight: marker == .hexagon ? .semibold : .medium)
-        titleLabel?.font = UIFontMetrics(forTextStyle: .callout).scaledFont(for: font, maximumPointSize: 21, compatibleWith: traitCollection)
+        guard let style else { return }
+        titleLabel?.font = marker == .hexagon ? style.markedFont : style.dateFont
     }
 
     override func tintColorDidChange() { super.tintColorDidChange(); paint(filled: filled) }
 
     func paint(filled: Bool = true) {
         self.filled = filled
+        guard let style else { return }
         accessibilityTraits = .button
         if isSelected { accessibilityTraits.insert(.selected) }
         if !isEnabled { accessibilityTraits.insert(.notEnabled) }
         let foreground: UIColor
-        if marker == .hexagon && isSelected && filled { foreground = selectedTitleColor ?? inverse }
-        else if !isEnabled { foreground = marker == .ellipsis ? secondary : disabled }
-        else { foreground = marker == .hexagon ? tintColor : primary }
+        if marker == .hexagon && isSelected && filled { foreground = selectedTitleColor ?? style.inverse }
+        else if !isEnabled { foreground = marker == .ellipsis ? style.secondary : style.disabled }
+        else { foreground = marker == .hexagon ? tintColor : style.primary }
         setTitleColor(foreground, for: .normal)
         setNeedsDisplay()
     }
 
     override func draw(_ rect: CGRect) {
+        guard let style else { return }
         let x = bounds.midX, y = bounds.midY + (isSelected ? 14 : 16)
         switch marker {
         case .none: break
         case .hexagon:
-            tintColor.withAlphaComponent(0.15).setFill()
+            guard !isSelected || !filled else { return }
+            style.range.setFill()
             hexagon(in: bounds).fill()
         case .ellipsis:
-            secondary.setFill()
+            style.secondary.setFill()
             for dx: CGFloat in [-4, 0, 4] {
                 UIBezierPath(ovalIn: CGRect(x: x + dx - 1, y: y - 1, width: 2, height: 2)).fill()
             }
         case .dot, .ring:
             let dot = UIBezierPath(ovalIn: CGRect(x: x - 2.5, y: y - 2.5, width: 5, height: 5))
-            secondary.set()
+            style.secondary.set()
             if marker == .dot { dot.fill() } else { dot.stroke() }
         }
     }

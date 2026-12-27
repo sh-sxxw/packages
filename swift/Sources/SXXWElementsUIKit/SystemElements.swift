@@ -25,12 +25,21 @@ public enum SXXWSystemElements {
 
     /// A native grouped surface with shared padding for a single content view or stack.
     public static func card(content: UIView) -> SXXWCard {
-        let card = SXXWCard(content: content, padding: SXXWSystemTheme.Metrics.cardPadding,
-                            theme: SXXWSystemTheme.makeTheme())
+        card(content: content, theme: SXXWSystemTheme.makeTheme())
+    }
+
+    /// Keep the card and its embedded elements in the same host scope.
+    public static func card(content: UIView, theme: SXXWUIKitTheme) -> SXXWCard {
+        let card = SXXWCard(content: content, padding: SXXWSystemTheme.Metrics.cardPadding, theme: theme)
         // A row measured at its natural width may need extra lines after the host constrains it.
         card.setContentHuggingPriority(.defaultLow, for: .vertical)
         card.layer.cornerCurve = .continuous
         return card
+    }
+
+    /// The native switch retains UIKit sizing, interaction and accessibility.
+    public static func toggle(theme: SXXWUIKitTheme) -> UISwitch {
+        SystemToggle(theme: theme)
     }
 
     /// Text-only state, also suitable for a table's backgroundView. Use SXXWStateView for actions.
@@ -43,6 +52,23 @@ public enum SXXWSystemElements {
         label.numberOfLines = 0
         return label
     }
+}
+
+private final class SystemToggle: UISwitch {
+    private let theme: SXXWUIKitTheme
+    private var observation: SXXWThemeObservation?
+
+    init(theme: SXXWUIKitTheme) {
+        self.theme = theme
+        super.init(frame: .zero)
+        onTintColor = theme.dynamicComponentColor(.switchOnTrack)
+        observation = try? theme.controller.observe(deliverCurrent: false) { [weak self] _ in
+            guard let self else { return }
+            self.onTintColor = self.theme.dynamicComponentColor(.switchOnTrack)
+        }
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError("Use init(theme:)") }
 }
 
 /// A label with matching drawing and measurement insets, including manual annotation layout.

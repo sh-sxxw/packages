@@ -268,21 +268,23 @@ struct P1SwiftUISample: View {
         case .inputPair:
             return AnyView(VStack(alignment: .leading,spacing: 24) { preview("240 + 8 + 96，不足宽度整块换行，两个编辑对象独立") { SXXWInputPairView(first: firstBinding,second: secondBinding,firstLabel: "第一输入",secondLabel: "第二输入",theme: theme).disabled(!enabled) }; nativeText("第一：\(first) · 第二：\(second)") })
         case .monthGrid:
-            return AnyView(VStack(alignment: .leading, spacing: 24) {
-                preview(CatalogMonth.caption) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        nativeText(calendar.title, style: .body, identifier: "month-grid-title")
-                        SXXWMonthGridView(page: calendar.current, previous: calendar.previous, next: calendar.next,
-                                          theme: theme, onSelect: { day in
-                            if accept { calendar.select(day) }
-                            record("选中请求 \(day) 日")
-                        }, onPage: { offset in
-                            if accept { calendar.move(offset) }
-                            record(offset > 0 ? "下月请求" : "上月请求")
-                        }).disabled(!enabled)
+            return AnyView(SXXWThemeScope(theme: theme) {
+                VStack(alignment: .leading, spacing: 24) {
+                    preview(CatalogMonth.caption) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            nativeText(calendar.title, style: .body, identifier: "month-grid-title")
+                            SXXWMonthGridView(page: calendar.current, previous: calendar.previous, next: calendar.next,
+                                              onSelect: { day in
+                                if accept { calendar.select(day) }
+                                record("选中请求 \(day) 日")
+                            }, onPage: { offset in
+                                if accept { calendar.move(offset) }
+                                record(offset > 0 ? "下月请求" : "上月请求")
+                            }).disabled(!enabled)
+                        }
                     }
+                    SXXWButtonView("程序选中 6 日", variant: .tonal, theme: theme) { calendar.select(6) }
                 }
-                SXXWButtonView("程序选中 6 日", variant: .tonal, theme: theme) { calendar.select(6) }
             })
         case .datePicker:
             return AnyView(VStack(alignment: .leading,spacing: 24) {

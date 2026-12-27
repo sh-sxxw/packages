@@ -51,16 +51,21 @@ button.onPress = { /* 宿主开始操作并设置 isLoading */ }
 import UIKit
 import SXXWElementsUIKit
 
-let theme = SXXWSystemTheme.makeTheme()
+// 在 App 入口创建，页面和组件复用同一实例。
+let theme = SXXWUIKitTheme(configuration: try SXXWSystemTheme.configuration(
+    tint: .systemBlue, onTint: .white,
+    style: .init(scalars: ["typography.bodySmall.size": 13])
+))
 let card = UIView()
 SXXWSystemElements.applyCard(to: card)
 let empty = SXXWSystemElements.emptyLabel()
 empty.text = "暂无内容"
-let messageCard = SXXWSystemElements.card(content: empty)
+let messageCard = SXXWSystemElements.card(content: empty, theme: theme)
+let toggle = SXXWSystemElements.toggle(theme: theme)
 
 let tag = SXXWPaddedLabel()
 tag.text = "已收藏"
-tag.applyPillStyle(tint: .systemBlue)
+tag.applyPillStyle(tint: theme.dynamicColor(.brandDefault))
 
 let swatch = SXXWColorSwatch(theme: theme)
 swatch.backgroundColor = .systemIndigo
@@ -71,7 +76,8 @@ loading.message = "正在加载"
 // 任务结束或取消时设置 loading.message = nil。
 ```
 
-- `card(content:)` 将内容嵌入带 14 点内边距和 16 点连续圆角的 `SXXWCard`，按可用宽度适应多行内容。
+- `card(content:theme:)` 将内容嵌入带 14 点内边距的 `SXXWCard`，背景和圆角跟随宿主主题。省略主题时沿用系统样式和 16 点连续圆角。
+- `toggle(theme:)` 返回原生 `UISwitch`，开启时使用主题的 `switchOnTrack`。更换配色保留开关状态。
 - `applyCard(to:backgroundColor:)` 为已有视图设置背景和连续圆角，保留裁剪、阴影与手势。`emptyLabel()` 适合居中多行提示，需要图标和重试按钮时可用 `SXXWStateView`。
 - `SXXWPaddedLabel` 默认只加内边距。`applyPillStyle()` 设置中性样式，传入 `tint` 可强调标签。允许换行时设置 `numberOfLines = 0`，用 `fittingSize(maxWidth:)` 按含内边距的总宽度测量。
 - `SXXWColorSwatch` 通过 `backgroundColor` 接收示例颜色。`border` 支持 `.none`、`.outline()`、`.selected()`，后两种可指定动态颜色。边框随外观刷新，宿主负责尺寸、点击和无障碍说明。
@@ -180,13 +186,15 @@ grid.onSelect = { [weak grid] day in grid?.select(day: day, animated: true) }
 - `days` 从 1 日排到月末，每日提供一项。宿主选择 `.none`、`.dot`、`.ring`、`.ellipsis` 或 `.hexagon` 并提供对应的无障碍文案。`selectedDay` 从 1 开始，传 `nil` 可取消高亮。
 - `onSelect` 只报告可用且尚未选中的日期。`onPage` 传入上月 `-1` 或下月 `+1`。宿主通过 `update(_:previous:next:animated:)` 提交页面，或用 `select(day:animated:)` 仅更新选中日。没有提供相邻页的方向不可翻动。程序更新不会触发这两个回调。
 
-UIKit 和 SwiftUI 都可用 `tintColor` 调整强调色。选中的六边形会填满强调色，宿主可用 `selectedTitleColor` 指定其上的日期文字颜色，传 `nil` 恢复主题的 `datePickerEndpointForeground`。其他日期沿用原有文字颜色。
+月历从宿主主题读取选中背景 `datePickerEndpoint`、选中前景 `datePickerEndpointForeground` 和未选中六边形底色 `datePickerRange`。星期、普通日期与六边形标记日期分别使用 `bodySmall`、`bodyLarge`、`titleMedium`。当前月与翻页预览共用同一套样式。仅局部需要不同颜色时才传 `tintColor` 或 `selectedTitleColor`，设回 `nil` 即恢复组件主题。
 
-SwiftUI 在宿主状态变化时传入新的页面，用 `.disabled(_:)` 禁用整个网格。完整的跨年翻页及宿主拒绝更新示例见 [ElementsCatalog](Examples/ElementsCatalog/Sources/P1Catalog.swift)。
+SwiftUI 月历优先使用显式传入的 `theme`，其次继承最近的 `SXXWThemeScope`，两者都没有时保留自己的默认主题。不同容器的主题相互独立。宿主状态变化时传入新的页面，用 `.disabled(_:)` 禁用整个网格。完整的跨年翻页及宿主拒绝更新示例见 [ElementsCatalog](Examples/ElementsCatalog/Sources/P1Catalog.swift)。
 
 ```swift
-SXXWMonthGridView(page: calendar.current, previous: calendar.previous, next: calendar.next,
-                  theme: theme, onSelect: { calendar.select($0) }, onPage: { calendar.move($0) })
+SXXWThemeScope(theme: theme) {
+    SXXWMonthGridView(page: calendar.current, previous: calendar.previous, next: calendar.next,
+                      onSelect: { calendar.select($0) }, onPage: { calendar.move($0) })
+}
 ```
 
 ## P0 公开入口

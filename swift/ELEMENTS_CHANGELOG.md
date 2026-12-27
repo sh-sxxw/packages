@@ -2,6 +2,9 @@
 
 ## 未发布
 
+- 月历从宿主主题获取日期颜色和字体，SwiftUI 支持继承 `SXXWThemeScope`。保留局部颜色覆盖和选中状态，修复同一容器内多个主题受父视图颜色影响的问题。
+- `SXXWSystemElements` 新增 `card(content:theme:)` 和 `toggle(theme:)`，让卡片和原生开关复用 App 主题。
+
 - 新增 `SXXWMonthGrid` 和 `SXXWMonthGridView`。宿主可配置周首、每日标记、禁用日期、相邻月份与选中六边形的文字颜色，并控制选中和翻月结果。两种接入共用六行布局、选中动效、滑动翻页与辅助功能操作。
 - 新增 `SXXWGlassSurface` 与 `SXXWSystemElements.glassButton(prominent:)`。加载胶囊复用浮动材质，开启“降低透明度”时自动切换为不透明背景。
 - 新增 `SXXWSystemElements` 卡片样式与空态标签，以及支持多行测量和胶囊样式的 `SXXWPaddedLabel`。

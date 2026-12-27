@@ -20,12 +20,20 @@ SPM 清单位于仓库根；通过本地仓库路径或本仓 URL 引用，选�
 
 ```swift
 import SXXWThemeUIKit
+import UIKit
 
-// 在主线程为当前页面或窗口创建一次，传给同一作用域的控件。
-let theme = SXXWSystemTheme.makeTheme()
+// 每个 App 在自己的入口配置一次，以下颜色和字号仅作示例。
+let configuration = try SXXWSystemTheme.configuration(
+    tint: .systemBlue, onTint: .white,
+    style: .init(scalars: ["typography.bodySmall.size": 13, "radius.card": 16])
+)
+let theme = SXXWUIKitTheme(configuration: configuration)
+window.tintColor = theme.dynamicColor(.brandDefault)
 ```
 
-每次调用都创建独立的 `SXXWUIKitTheme`，为控件配置明暗两套系统配色以及卡片、标签和页面边距。若宿主已设置窗口的 `overrideUserInterfaceStyle`，保持主题模式为 `.system` 即可随窗口切换。直接调用 `SXXWUIKitTheme()` 仍使用原标准配方。接入示例见 [UIKit 页面组件](ELEMENTS.md#uikit-页面组件)。
+主色和主色上的前景可传入动态色，分别映射到 `brandDefault`、`brandDefaultInk`，日期选中前景沿用后者。共享样式 `style` 应用于深浅两套配置，单独调整某套时再用 `withOverrides(_:for:)`。已有窗口设置 `overrideUserInterfaceStyle` 时，保持主题模式为 `.system` 即可随窗口切换。
+
+将同一个 `theme` 传给 [UIKit 页面组件](ELEMENTS.md#uikit-页面组件)或 SwiftUI 的 `SXXWThemeScope`。库内不保存 App 的品牌配置。无参 `SXXWSystemTheme.makeTheme()` 每次创建独立系统主题，直接调用 `SXXWUIKitTheme()` 仍使用标准配方。
 
 `SXXWSystemTheme.floatingEffect(fallback:tintColor:prefersGlass:)` 返回 `UIVisualEffect`。使用 Swift 6.2 及以上编译器构建且运行于 iOS 26 及以上时，默认创建 `.regular` Liquid Glass，可选填 `tintColor`。其他环境或传入 `prefersGlass: false` 时使用 `fallback` 指定的模糊材质，默认为 `.systemThinMaterial`。该方法只创建效果。需要自动响应“降低透明度”时使用 [SXXWGlassSurface](ELEMENTS.md#浮动操作)。
 
@@ -68,7 +76,7 @@ try theme.controller.setMode(.dark)
 
 页面外的状态栏、导航容器和 SwiftUI 安全区由 scene 宿主负责。catalog 观察当前 scene 的同一 controller，将 `preferredUserInterfaceStyle` 应用到对应 window，使外层界面也随主题切换；不会修改其他 window 的设置。
 
-`resolve(for:)` 返回当前设置的不可变快照；system 按传入 trait 选择黑/亮，不读进程全局亮度。`dynamicColor(_:)` 是创建时配置的动态色，按查询 trait 取值；配置变更后需通过观察重新创建/应用。`font(_:)` 用 UIFontMetrics 按当前 trait 放大一次；`scaled: false` 只用于读取原始设计尺寸。SwiftUI 转换字体时不要再次缩放。
+`resolve(for:)` 返回当前设置的不可变快照。system 按传入 trait 选择深浅色。`dynamicColor(_:)` 与 `dynamicComponentColor(_:)` 分别从创建时的配置生成基础色和组件动态色，按控件的 trait 取值。替换配置后需通过观察重新应用。`font(_:)` 用 UIFontMetrics 按当前 trait 放大一次，`scaled: false` 只用于读取原始设计尺寸。SwiftUI 转换字体时不要再次缩放。
 
 显式 `fontFamily` 使用自定义可变字体时，UIKit 解析器检测公开的 `wght` 轴，将同一文字角色字重映射到该轴并保留其他轴；静态字体与系统默认字体仍使用原有 traits 路径。字体文件由宿主注册和提供，SDK 不携带字体资源。
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 新增 `SXXWSystemTheme.configuration(tint:onTint:style:)` 和 `dynamicComponentColor(_:)`。App 可以分别配置强调色、前景色、排版和圆角，原生控件与 Elements 可使用同一份配置。
+
 - 新增可选的 UIKit 列表页面样式，支持逐页透明导航、原生分组表、自绘卡片表和多行内容配置。
 
 - 新增 `SXXWSystemTheme.floatingEffect`，按系统版本和宿主偏好选择原生 Liquid Glass 或指定模糊材质。

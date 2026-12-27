@@ -87,18 +87,30 @@ public enum SXXWSystemTheme {
         SXXWUIKitTheme(configuration: configuration)
     }
 
+    /// Resolve the host's dynamic colors for each appearance, then apply its shared style.
+    /// Use withOverrides(_:for:) for additional per-appearance adjustments.
+    @MainActor public static func configuration(tint: UIColor, onTint: UIColor,
+                                                style: SXXWThemeOverrides = .empty) throws -> SXXWThemeConfiguration {
+        try SXXWThemeConfiguration(
+            light: overrides(for: .light, tint: tint, onTint: onTint).merging(style),
+            dark: overrides(for: .dark, tint: tint, onTint: onTint).merging(style)
+        )
+    }
+
     @MainActor private static let configuration = SXXWThemeConfiguration(
         light: overrides(for: .light), dark: overrides(for: .dark)
     )
 
-    @MainActor private static func overrides(for style: UIUserInterfaceStyle) -> SXXWThemeOverrides {
+    @MainActor private static func overrides(for style: UIUserInterfaceStyle, tint: UIColor = Colors.tint,
+                                             onTint: UIColor? = nil) -> SXXWThemeOverrides {
         let traits = UITraitCollection(userInterfaceStyle: style)
-        let roles: [SXXWColorToken: UIColor] = [
+        var roles: [SXXWColorToken: UIColor] = [
             .backgroundPage: Colors.groupedBackground, .backgroundCard: Colors.card,
             .contentPrimary: Colors.label, .contentSecondary: Colors.secondaryLabel,
-            .contentTertiary: Colors.tertiaryLabel, .brandDefault: Colors.tint,
+            .contentTertiary: Colors.tertiaryLabel, .brandDefault: tint,
             .borderPrimary: Colors.separator, .borderCard: Colors.separator
         ]
+        roles[.brandDefaultInk] = onTint
         var colors: [String: SXXWColor] = [:]
         for (token, color) in roles {
             var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
@@ -106,7 +118,9 @@ public enum SXXWSystemTheme {
             func channel(_ value: CGFloat) -> Double { Double(min(1, max(0, value))) }
             colors[token.rawValue] = try? SXXWColor(red: channel(r), green: channel(g), blue: channel(b), alpha: channel(a))
         }
-        return try! SXXWThemeOverrides(colors: colors, scalars: [
+        var components: [String: SXXWColor] = [:]
+        components[SXXWComponentColorToken.datePickerEndpointForeground.rawValue] = colors[SXXWColorToken.brandDefaultInk.rawValue]
+        return try! SXXWThemeOverrides(colors: colors, componentColors: components, scalars: [
             "radius.card": Double(Metrics.cornerRadiusL), "radius.badge": Double(Metrics.pillRadius),
             "spacing.pageHorizontal": Double(Metrics.pageInset), "typography.labelMedium.size": 13,
             "typography.labelMedium.weight": 500

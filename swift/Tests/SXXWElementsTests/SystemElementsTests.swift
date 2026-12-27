@@ -4,6 +4,40 @@ import XCTest
 import SXXWElementsUIKit
 
 final class SystemElementsTests: XCTestCase {
+    @MainActor func testHostPaletteAndCardStyleDoNotLeakBetweenApps() throws {
+        let tint = UIColor { $0.userInterfaceStyle == .dark ? .cyan : .blue }
+        let ink = UIColor { $0.userInterfaceStyle == .dark ? .black : .white }
+        let base = try SXXWSystemTheme.configuration(tint: tint, onTint: ink,
+                                                     style: .init(scalars: ["radius.card": 18]))
+        let scope = SXXWUIKitTheme(configuration: base)
+        let other = SXXWUIKitTheme(configuration: try SXXWSystemTheme.configuration(tint: .orange, onTint: .black))
+        let toggle = SXXWSystemElements.toggle(theme: scope)
+        let anotherToggle = SXXWSystemElements.toggle(theme: other)
+        let card = SXXWSystemElements.card(content: toggle, theme: scope)
+        XCTAssertTrue(card.theme === scope)
+        XCTAssertEqual(card.layer.cornerRadius, 18)
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            let resolved = scope.resolve(for: traits)
+            XCTAssertEqual(toggle.onTintColor?.resolvedColor(with: traits), tint.resolvedColor(with: traits))
+            XCTAssertEqual(anotherToggle.onTintColor?.resolvedColor(with: traits), .orange)
+            XCTAssertEqual(resolved.componentColor(.datePickerEndpoint), resolved.color(.brandDefault))
+            let expectedInk = try SXXWColor(hex: style == .dark ? "#000000" : "#ffffff")
+            XCTAssertEqual(resolved.componentRGBA(.datePickerEndpointForeground), expectedInk)
+            XCTAssertEqual(resolved.rgba(.brandDefaultInk), expectedInk)
+        }
+        toggle.isOn = true
+        let edited = try base.light.withColor(.brandDefault, SXXWColor(hex: "#ff0000"))
+            .withScalar("radius.card", 22)
+        try scope.controller.update(base.withOverrides(edited, for: .light).withMode(.light))
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        XCTAssertEqual(toggle.onTintColor?.resolvedColor(with: dark), .red)
+        XCTAssertTrue(toggle.isOn)
+        XCTAssertEqual(card.layer.cornerRadius, 22)
+        XCTAssertEqual(anotherToggle.onTintColor?.resolvedColor(with: dark), .orange)
+        XCTAssertEqual(other.preferredUserInterfaceStyle, .unspecified)
+    }
+
     #if os(iOS)
     @available(iOS 15.0, *)
     @MainActor func testListPageKeepsNavigationLocalAndPreservesHostItems() throws {

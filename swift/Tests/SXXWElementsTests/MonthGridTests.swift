@@ -171,6 +171,109 @@ final class MonthGridTests: XCTestCase {
         XCTAssertEqual(try button(grid, "1-2").titleColor(for: .normal), theme.componentColor(.datePickerValue))
     }
 
+    @MainActor func testGridUsesHostThemeForBothPanelsAndRetainsExplicitOverrides() throws {
+        let light = try SXXWThemeOverrides.empty
+            .withColor(.brandDefault, SXXWColor(hex: "2060BC"))
+            .withComponentColor(.datePickerEndpointForeground, SXXWColor(hex: "FFFFFF"))
+            .withComponentColor(.datePickerRange, SXXWColor(hex: "00FF0080"))
+            .withScalar("typography.bodySmall.size", 15)
+            .withScalar("typography.titleMedium.size", 18)
+            .withScalar("typography.bodyLarge.size", 17)
+        let dark = try light.withComponentColor(.datePickerEndpoint, SXXWColor(hex: "5DB0FC"))
+            .withComponentColor(.datePickerEndpointForeground, SXXWColor(hex: "101112"))
+        let first = SXXWUIKitTheme(configuration: .init(mode: .light, light: light, dark: dark))
+        let second = SXXWUIKitTheme(configuration: .init(mode: .light, light: try .empty
+            .withColor(.brandDefault, SXXWColor(hex: "FF8800"))))
+        let grid = Grid(theme: first), other = Grid(theme: second)
+        let window = mount(grid)
+        defer { window.isHidden = true }
+        window.tintColor = .systemRed
+        other.frame = grid.frame.offsetBy(dx: 0, dy: 300)
+        grid.superview?.addSubview(other)
+        let current = try page("2026-12-01", selected: 5), next = try page("2027-01-01", selected: 5)
+        grid.update(current, next: next)
+        other.update(current)
+        let selected = try button(grid, "12-5"), marked = try button(grid, "12-10")
+        let original = try active(grid)
+        let standard = first.resolve(for: grid.traitCollection)
+        let orange = second.resolve(for: other.traitCollection).color(.brandDefault)
+        XCTAssertEqual(grid.tintColor, standard.color(.brandDefault))
+        XCTAssertEqual(marked.currentTitleColor, standard.componentColor(.datePickerEndpoint))
+        XCTAssertEqual(selected.currentTitleColor, standard.componentColor(.datePickerEndpointForeground))
+        XCTAssertEqual(try button(other, "12-10").currentTitleColor, orange)
+        XCTAssertEqual(marked.titleLabel?.font.pointSize, min(21, standard.font(.titleMedium).pointSize))
+        XCTAssertEqual(try button(grid, "12-1").titleLabel?.font.pointSize, min(21, standard.font(.bodyLarge).pointSize))
+        let weekday = try XCTUnwrap(original.subviews.compactMap { $0 as? UILabel }.first)
+        XCTAssertEqual(weekday.font.pointSize, min(20, standard.font(.bodySmall).pointSize))
+
+        let pan = MonthPan()
+        pan.send(.began, to: grid, x: -100)
+        let preview = try XCTUnwrap(grid.subviews.first { $0 !== original && !$0.isHidden })
+        let upcoming = try XCTUnwrap(preview.subviews.compactMap { $0 as? UIButton }
+            .first { $0.accessibilityIdentifier == "1-10" })
+        try first.controller.setMode(.dark)
+        let night = first.resolve(for: grid.traitCollection)
+        XCTAssertEqual(grid.tintColor, night.componentColor(.datePickerEndpoint))
+        XCTAssertEqual(upcoming.currentTitleColor, grid.tintColor)
+        XCTAssertEqual(marked.currentTitleColor, grid.tintColor)
+        XCTAssertEqual(selected.currentTitleColor, night.componentColor(.datePickerEndpointForeground))
+        XCTAssertEqual(other.tintColor, orange)
+        grid.tintColor = .systemPink
+        grid.selectedTitleColor = .black
+        grid.setTheme(second)
+        XCTAssertEqual(upcoming.currentTitleColor, .systemPink)
+        XCTAssertEqual(selected.currentTitleColor, .black)
+        grid.selectedTitleColor = nil
+        grid.tintColor = nil
+        grid.tintColor = nil
+        XCTAssertEqual(grid.tintColor, orange)
+        XCTAssertEqual(upcoming.currentTitleColor, orange)
+        XCTAssertEqual(selected.currentTitleColor, second.resolve(for: grid.traitCollection).componentColor(.datePickerEndpointForeground))
+        XCTAssertEqual(try button(grid, "12-5").frame, grid.indicatorFrame)
+        XCTAssertTrue(try button(grid, "12-10") === marked)
+        XCTAssertEqual(grid.intrinsicContentSize.height, 292)
+    }
+
+    @MainActor func testMarkerFillAndEndpointFollowWindowAppearanceAndLiveThemeUpdates() throws {
+        let light = try SXXWThemeOverrides.empty.withComponentColor(.datePickerRange, SXXWColor(hex: "00FF0080"))
+        let dark = try light.withColor(.brandDefault, SXXWColor(hex: "003388"))
+            .withComponentColor(.datePickerRange, SXXWColor(hex: "FF000040"))
+        let theme = SXXWUIKitTheme(configuration: .init(light: light, dark: dark))
+        let grid = Grid(theme: theme)
+        let window = mount(grid)
+        defer { window.isHidden = true }
+        window.overrideUserInterfaceStyle = .light
+        window.layoutIfNeeded()
+        grid.update(try page("2026-12-01", selected: 5))
+        let unselected = try button(grid, "12-10")
+        let selected = try button(grid, "12-5")
+        // Read only the marker layer. The selected date has a separate, solid indicator.
+        func markerPixel(_ button: UIButton) throws -> [UInt8] {
+            let context = try XCTUnwrap(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
+                bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.translateBy(x: -button.bounds.midX, y: -button.bounds.midY)
+            UIGraphicsPushContext(context)
+            defer { UIGraphicsPopContext() }
+            button.draw(button.bounds)
+            return Array(UnsafeBufferPointer(start: context.data!.assumingMemoryBound(to: UInt8.self), count: 4))
+        }
+        XCTAssertEqual(try markerPixel(unselected), [0, 128, 0, 128])
+        XCTAssertEqual(try markerPixel(selected), [0, 0, 0, 0])
+        window.overrideUserInterfaceStyle = .dark
+        window.layoutIfNeeded()
+        XCTAssertEqual(try markerPixel(unselected), [64, 0, 0, 64])
+        grid.tintColor = .blue
+        XCTAssertEqual(try markerPixel(unselected), [0, 0, 64, 64])
+        grid.tintColor = nil
+        let changed = try dark.withColor(.brandDefault, SXXWColor(hex: "00FF00"))
+            .withComponentColor(.datePickerRange, SXXWColor(hex: "0000FF80"))
+        try theme.controller.update(theme.controller.configuration.withOverrides(changed, for: .dark))
+        XCTAssertEqual(unselected.currentTitleColor, theme.resolve(for: grid.traitCollection).color(.brandDefault))
+        XCTAssertEqual(try markerPixel(unselected), [0, 0, 128, 128])
+        XCTAssertTrue(selected.isSelected)
+    }
+
     @MainActor func testDeferredResponseInRTLAndResizeWhileDragging() throws {
         let grid = Grid(theme: SXXWUIKitTheme())
         grid.semanticContentAttribute = .forceRightToLeft
