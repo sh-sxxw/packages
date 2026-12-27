@@ -1,5 +1,9 @@
 # Swift elements changelog
 
+## 0.0.9
+
+- [原生 Sheet](ELEMENTS.md#原生-sheet-背景) 的 Liquid Glass 使用 50% 不透明度的系统底色。半屏和展开状态沿用相同设置。
+
 ## 0.0.8
 
 - [原生 Sheet](ELEMENTS.md#原生-sheet-背景) 的 Liquid Glass 随深浅色切换系统底色，降低背景透出程度。其他浮层、旧系统毛玻璃和辅助功能的实色回退保持原样。

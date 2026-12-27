@@ -29,7 +29,7 @@ final class GlassSurfaceTests: XCTestCase {
                 for style in [UIUserInterfaceStyle.light, .dark] {
                     let traits = UITraitCollection(userInterfaceStyle: style)
                     XCTAssertEqual(tint.resolvedColor(with: traits),
-                                   UIColor.systemBackground.resolvedColor(with: traits).withAlphaComponent(0.32))
+                                   UIColor.systemBackground.resolvedColor(with: traits).withAlphaComponent(0.5))
                 }
                 #if compiler(>=6.2.1) && !targetEnvironment(macCatalyst)
                 if #available(iOS 26.1, *) {

@@ -66,7 +66,7 @@ extension SXXWSystemElements {
         root.backgroundColor = .clear
         guard !root.subviews.contains(where: { $0 is SheetSurface }) else { return }
         let surface = SheetSurface(fallback: .systemMaterial,
-                                   glassTint: .systemBackground.withAlphaComponent(0.32),
+                                   glassTint: .systemBackground.withAlphaComponent(0.5),
                                    opaqueColor: .systemGroupedBackground)
         #if compiler(>=6.2.1) && !targetEnvironment(macCatalyst)
         if #available(iOS 26.1, *) {
