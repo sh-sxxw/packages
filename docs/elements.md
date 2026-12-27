@@ -105,6 +105,8 @@ Swift 另提供[受控月历](../swift/ELEMENTS.md#受控月历)。用户点选�
 
 ## 弹层、取消与焦点所有权
 
+UIKit 宿主可通过 [`SXXWSystemElements.applySheetBackground(to:)`](../swift/ELEMENTS.md#原生-sheet-背景) 为原生 `.pageSheet` 设置单层背景。导航栈共用这层材质，子页面和表格保持透明，分组卡片保留实色。宿主继续配置停靠高度、拖动与关闭行为。居中弹窗和自绘 Dialog 等组件保持原有外观。
+
 Dialog/Sheet 是模态内容；Popup/Popover/Menu 是锚定内容；Overlay 只是背景蒙层。三者必须区分，不以一个全局“弹层管理器”隐式控制所有窗口或页面。
 
 | 项目 | 建议契约 |

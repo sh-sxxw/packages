@@ -1,5 +1,9 @@
 # Swift elements changelog
 
+## 0.0.7
+
+- UIKit 新增 [`SXXWSystemElements.applySheetBackground(to:)`](ELEMENTS.md#原生-sheet-背景)。从 iOS 15 起可为原生 `.pageSheet` 设置单层背景。iOS 26 起使用 Liquid Glass，旧系统使用 `.systemMaterial` 毛玻璃，并遵循系统“降低透明度”设置。
+
 ## 0.0.6
 
 - 新增 `SXXWTableViewController`、`SXXWTableView` 和共用的分组、行与动作模型。支持动态行高、开关、只读信息、外链、首次定位、暗色与局部主题。宿主处理选择和更新数据，换肤及程序更新不触发用户事件。见[接入说明](ELEMENTS.md#uikit-与-swiftui-业务列表)与[可操作示例](Examples/ElementsCatalog/README.md#业务列表)。

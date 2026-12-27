@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.0.7
+
+- Swift Elements 新增 [UIKit 原生 Sheet 背景](swift/ELEMENTS.md#原生-sheet-背景)。整个面板在 iOS 26 起使用 Liquid Glass，旧系统使用毛玻璃。
+
 ## 0.0.6
 
 - Swift Elements 新增[统一业务列表](swift/ELEMENTS.md#uikit-与-swiftui-业务列表)。UIKit 和 SwiftUI 共用表格控制器，支持分组选项、开关、勾选、外链、空态和首次定位。颜色、排版和行尺寸继承 App 主题。

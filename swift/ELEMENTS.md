@@ -263,6 +263,33 @@ if #available(iOS 15, *) {
 
 `glassButton(prominent:)` 从 iOS 15 起返回 `UIButton.Configuration`。默认使用 `.glass()`，传入 `true` 时使用 `.prominentGlass()`。原生玻璃不可用时分别回退到 `.tinted()` 和 `.filled()`。
 
+### 原生 Sheet 背景
+
+从 `v0.0.7` 起，iOS 15 及以上的宿主可在设置 `.pageSheet` 后、调用 `present` 前，将 `UISheetPresentationController` 传给 `SXXWSystemElements.applySheetBackground(to:)`。如果呈现的是导航控制器，整个导航栈共用一层背景。
+
+```swift
+import UIKit
+import SXXWElementsUIKit
+
+@available(iOS 15.0, *)
+@MainActor
+func presentOptions(_ page: UITableViewController, from presenter: UIViewController) {
+    let navigation = UINavigationController(rootViewController: page)
+    navigation.modalPresentationStyle = .pageSheet
+    page.tableView.backgroundColor = .clear
+    if let sheet = navigation.sheetPresentationController {
+        sheet.detents = [.medium(), .large()]
+        sheet.prefersGrabberVisible = true
+        SXXWSystemElements.applySheetBackground(to: sheet)
+    }
+    presenter.present(navigation, animated: true)
+}
+```
+
+容器底层复用一层 `SXXWGlassSurface`。iOS 26 起使用 Liquid Glass，旧系统使用 `.systemMaterial` 毛玻璃。开启“降低透明度”时切换为实色分组背景。重复调用不会叠加材质。
+
+导航栈中的每页及其表格都要保持背景透明，刷新主题时也要保留这一设置。分组卡片保留实色，子页面无需再铺玻璃。面板高度、拖动、关闭及页面跳转仍由宿主和 UIKit 管理。
+
 ## P1 公开入口
 
 下列 P1 控件均由 UIKit 绘制并处理交互。SwiftUI 保留同一原生对象并适配 Binding 与环境。运行覆盖见 [Swift P1 验收记录](P1_VALIDATION.md)。
