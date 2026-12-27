@@ -41,7 +41,13 @@ open class SXXWPopupController<Value>: SXXWThemeViewController, SXXWMotionPrefer
     private var baseFrame = CGRect.zero,lastAnchor = CGRect.null,keyboardTop: CGFloat?
     private var fill = UIColor.clear,border = UIColor.clear,radius: CGFloat = 8
     internal private(set) var presentationFraction: CGFloat = 1
+    // Preserve the designated initializer overridden by existing subclasses.
     public init(content: UIView,theme: SXXWUIKitTheme,onResult: @escaping (SXXWPresentationResult<Value>) -> Void) {
+        self.content = content; delivery = SXXWResultDelivery(onResult)
+        super.init(theme: theme); modalPresentationStyle = .overFullScreen
+    }
+
+    public init(content: UIView,theme: SXXWUIKitTheme? = nil,onResult: @escaping (SXXWPresentationResult<Value>) -> Void) {
         self.content = content; delivery = SXXWResultDelivery(onResult)
         super.init(theme: theme); modalPresentationStyle = .overFullScreen
     }
@@ -50,7 +56,7 @@ open class SXXWPopupController<Value>: SXXWThemeViewController, SXXWMotionPrefer
     /// presenter/anchor cannot currently host a popup.
     @discardableResult public func present(from presenter: UIViewController,anchor: UIView) -> Bool {
         guard !delivery.isCompleted,!isClosing,presentingViewController == nil,anchor.window != nil,presenter.viewIfLoaded?.window === anchor.window,sxxwMenuPresenterIsAvailable(presenter),maximumWidth.isFinite,maximumWidth > 0,contentPadding.isFinite,contentPadding >= 0,gap.isFinite,gap >= 0,maximumHeight.map({ $0.isFinite && $0 > 0 }) ?? true else { return false }
-        self.anchor = anchor; originalWindow = anchor.window
+        self.anchor = anchor; themeAnchor = anchor; originalWindow = anchor.window
         presenter.present(self,animated: false); return true
     }
     open override func viewDidLoad() {
@@ -140,7 +146,7 @@ open class SXXWPopupController<Value>: SXXWThemeViewController, SXXWMotionPrefer
     open override func applyTheme(_ t: SXXWResolvedTheme) {
         view.backgroundColor = .clear; fill = t.componentColor(appearance == .datePicker ? .datePickerPanel : .menuFill); body.backgroundColor = fill
         border = t.componentColor(.datePickerBorder); radius = appearance == .datePicker ? (t.appearance == .dark ? 8 : 6) : ((try? t.radius("menu")) ?? 8)
-        sxxwSetPopupContentTheme(content,theme: theme); view.setNeedsLayout()
+        view.setNeedsLayout()
     }
 }
 
@@ -151,11 +157,6 @@ open class SXXWPopupController<Value>: SXXWThemeViewController, SXXWMotionPrefer
 }
 @MainActor private protocol SXXWPopupControllerProtocol: AnyObject { func sxxwFollowAnchor() }
 extension SXXWPopupController: SXXWPopupControllerProtocol { fileprivate func sxxwFollowAnchor() { followAnchor() } }
-@MainActor private func sxxwSetPopupContentTheme(_ view: UIView,theme: SXXWUIKitTheme) {
-    if let element = view as? SXXWElementView { element.setTheme(theme) }
-    else if let control = view as? SXXWElementControl { control.setTheme(theme) }
-    else { for child in view.subviews { sxxwSetPopupContentTheme(child,theme: theme) } }
-}
 
 /// A stable local trigger owns a popup presentation without a global presenter.
 @MainActor
@@ -167,8 +168,8 @@ public final class SXXWPopupButton<Value>: SXXWElementView {
     private let resultRelay = SXXWP1ResultRelay<Value>()
     public private(set) var activePopup: SXXWPopupController<Value>?
     public var isEnabled = true { didSet { button.isEnabled = isEnabled; if !isEnabled { activePopup?.cancel(.programmatic,animated: false) } } }
-    public init(title: String,content: UIView,theme: SXXWUIKitTheme) {
-        self.content = content; button = SXXWButton(title,variant: .outlined,theme: theme); super.init(theme: theme); pin(button,in: self)
+    public init(title: String,content: UIView,theme: SXXWUIKitTheme? = nil) {
+        self.content = content; button = SXXWButton(title,variant: .outlined); super.init(theme: theme); pin(button,in: self)
         button.onPress = { [weak self] in self?.toggle() }
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init") }
@@ -187,7 +188,7 @@ public final class SXXWPopupButton<Value>: SXXWElementView {
     public override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { activePopup?.cancel(.hostRemoved,animated: false) } }
     internal override func motionPreferenceDidChange() { activePopup?.prefersReducedMotion = sxxwIsMotionReduced(for: self) }
     public override var intrinsicContentSize: CGSize { button.intrinsicContentSize }
-    public override func applyTheme(_ t: SXXWResolvedTheme) { button.setTheme(theme); activePopup?.setTheme(theme) }
+    public override func applyTheme(_ t: SXXWResolvedTheme) { activePopup?.setTheme(theme) }
 }
 
 @MainActor
@@ -197,9 +198,9 @@ public final class SXXWTooltip: SXXWElementView {
     public var isEnabled = true { didSet { button.isEnabled = isEnabled; if !isEnabled { activePopup?.cancel(.programmatic,animated: false) } } }
     public private(set) var activePopup: SXXWPopupController<Void>?
     private let label = UILabel()
-    public init(title: String,text: String,accessibleName: String,theme: SXXWUIKitTheme) {
+    public init(title: String,text: String,accessibleName: String,theme: SXXWUIKitTheme? = nil) {
         precondition(!accessibleName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        self.text = text; button = SXXWButton(title,variant: .text,theme: theme); super.init(theme: theme)
+        self.text = text; button = SXXWButton(title,variant: .text); super.init(theme: theme)
         label.text = text; label.numberOfLines = 0; pin(button,in: self); button.accessibilityLabel = accessibleName; button.accessibilityHint = text
         button.onPress = { [weak self] in self?.show() }; button.addGestureRecognizer(UILongPressGestureRecognizer(target: self,action: #selector(longPress(_:)))); refreshTheme()
     }
@@ -216,7 +217,7 @@ public final class SXXWTooltip: SXXWElementView {
         }
     }
     public override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { activePopup?.cancel(.hostRemoved,animated: false) } }
-    public override func applyTheme(_ t: SXXWResolvedTheme) { button.setTheme(theme); label.font = t.font(.bodySmall); label.adjustsFontForContentSizeCategory = true; label.textColor = t.color(.contentPrimary); activePopup?.setTheme(theme) }
+    public override func applyTheme(_ t: SXXWResolvedTheme) { label.font = t.font(.bodySmall); label.adjustsFontForContentSizeCategory = true; label.textColor = t.color(.contentPrimary); activePopup?.setTheme(theme) }
     public override var intrinsicContentSize: CGSize { button.intrinsicContentSize }
 }
 #endif

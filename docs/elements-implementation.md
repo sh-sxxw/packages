@@ -4,6 +4,8 @@
 
 ## 包与所有权
 
+先按 [App 主题接入](app-theme.md#首次接入)找到现有主题入口。页面和控件从同一份配置获取样式，跨导航或呈现容器时核对继承，更新后执行[联动验收](app-theme.md#联动验收)。
+
 | 平台 | 本轮产品 | 直接依赖 | 实现方式 |
 | --- | --- | --- | --- |
 | Swift UIKit | `SXXWElementsUIKit` | `SXXWThemeUIKit` | 唯一 UIKit 控件与组件级呈现实现 |
@@ -14,7 +16,13 @@
 
 平台 API 与可运行接入示例分别见 [Swift](../swift/ELEMENTS.md)、[Flutter](../flutter/packages/sxxw_elements/README.md)、[HarmonyOS](../harmony/packages/elements/README.md)。
 
-不依赖 route、消费 App 或参考库。宿主提供值、文案、图标、业务动作、错误和 loading；本库不引入账户/钱包、订单、交易计算、网络或持久化。现有 theme 的公开接口和 canonical token 基线保持不变，组件消费其颜色角色、基础参数、字体及作用域。
+不依赖 route、消费 App 或参考库。宿主提供值、文案、图标、业务动作、错误和 loading；本库不引入账户/钱包、订单、交易计算、网络或持久化。组件消费共享主题的颜色角色、基础参数、字体及作用域。
+
+### Swift 页面与控件
+
+从 `v0.0.5` 起按[就近继承规则](app-theme.md#swift-主题继承)接入。窗口已设置 `sxxwTheme` 时，UIKit 页面可直接创建 `SXXWThemeViewController()` 和 `SXXWButton("保存")`。SwiftUI 根视图已有 `SXXWThemeScope` 时，使用 `SXXWButtonView("保存", action: save)`。将宿主的保存动作作为 `save` 传入。
+
+组合控件应让内部视图随所在层级更新。显式 `theme:` 会固定主题来源，UIKit 需要恢复继承时调用 `inheritTheme()`。对于原生控件和静态样式，在主题变化时重新应用相应属性。
 
 ## P0 的 20 组能力
 

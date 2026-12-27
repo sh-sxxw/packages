@@ -96,7 +96,7 @@ public final class SXXWMonthGrid: SXXWElementView, UIGestureRecognizerDelegate {
     private var paging: Bool { dragging || requested != nil || elementMotion.contains("page") }
     internal var indicatorFrame: CGRect? { current.indicator.isHidden ? nil : current.indicator.frame }
 
-    public override init(theme: SXXWUIKitTheme) {
+    public override init(theme: SXXWUIKitTheme? = nil) {
         super.init(theme: theme)
         clipsToBounds = true
         for panel in [current, preview] {

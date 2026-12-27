@@ -13,7 +13,7 @@ public final class SXXWColorSwatch: SXXWElementView {
     public var border: Border { didSet { refreshTheme() } }
     private let cornerRadius: CGFloat?
 
-    public init(border: Border = .outline(), cornerRadius: CGFloat? = nil, theme: SXXWUIKitTheme) {
+    public init(border: Border = .outline(), cornerRadius: CGFloat? = nil, theme: SXXWUIKitTheme? = nil) {
         self.border = border
         self.cornerRadius = cornerRadius
         super.init(theme: theme)

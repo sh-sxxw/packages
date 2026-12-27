@@ -22,23 +22,43 @@ open class SXXWElementView: UIView, SXXWMotionPreferenceProviding {
     public var prefersReducedMotion = false { didSet { if prefersReducedMotion != oldValue { sxxwNotifyMotionPreference(in: self) } } }
     internal func notifyMotionPreference() { storedMotion?.ownerPreferenceChanged(); motionPreferenceDidChange() }
     internal func motionPreferenceDidChange() {}
-    public private(set) var theme: SXXWUIKitTheme
-    private var observation: SXXWThemeObservation?
+    private let binding: SXXWThemeBinding
+    public var theme: SXXWUIKitTheme { binding.theme }
     private var storedMotion: SXXWElementMotion?
     internal var elementMotion: SXXWElementMotion { if let storedMotion { return storedMotion }; let value = SXXWElementMotion(owner: self); storedMotion = value; return value }
     public init(theme: SXXWUIKitTheme) {
-        self.theme = theme
+        binding = SXXWThemeBinding(theme)
         super.init(frame: .zero)
+        configureElement()
+    }
+
+    public init(theme: SXXWUIKitTheme? = nil) {
+        binding = SXXWThemeBinding(theme)
+        super.init(frame: .zero)
+        configureElement()
+    }
+
+    internal init(theme: SXXWUIKitTheme?, fallback: @escaping @MainActor () -> SXXWUIKitTheme) {
+        binding = SXXWThemeBinding(theme, makeDefault: fallback)
+        super.init(frame: .zero)
+        configureElement()
+    }
+
+    private func configureElement() {
         setContentHuggingPriority(.required, for: .vertical)
-        observeTheme()
+        binding.attach(to: self) { [weak self] in self?.refreshTheme() }
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init(theme:)") }
-    public func setTheme(_ value: SXXWUIKitTheme) {
-        if theme !== value { observation?.cancel(); theme = value; observeTheme() }
-        refreshTheme()
+    public func setTheme(_ value: SXXWUIKitTheme) { binding.setOverride(value, refreshIfUnchanged: true) }
+    public func inheritTheme() { binding.setOverride(nil) }
+    // Older UIKit versions have no custom trait notifications for a moved ancestor.
+    open override func layoutSubviews() {
+        if #unavailable(iOS 17.0) { binding.updateSource() }
+        super.layoutSubviews()
     }
-    private func observeTheme() {
-        observation = try? theme.controller.observe(deliverCurrent: false) { [weak self] _ in self?.refreshTheme() }
+    open override func didMoveToSuperview() {
+        super.didMoveToSuperview()
+        binding.updateSource()
     }
     public func refreshTheme() {
         let style = theme.preferredUserInterfaceStyle
@@ -49,7 +69,11 @@ open class SXXWElementView: UIView, SXXWMotionPreferenceProviding {
     open override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection); refreshTheme()
     }
-    open override func didMoveToWindow() { super.didMoveToWindow(); refreshTheme(); storedMotion?.windowChanged() }
+    open override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if !binding.updateSource() { refreshTheme() }
+        storedMotion?.windowChanged()
+    }
 }
 
 @MainActor
@@ -58,29 +82,43 @@ open class SXXWElementControl: UIControl, SXXWMotionPreferenceProviding {
     public var prefersReducedMotion = false { didSet { if prefersReducedMotion != oldValue { sxxwNotifyMotionPreference(in: self) } } }
     internal func notifyMotionPreference() { storedMotion?.ownerPreferenceChanged(); motionPreferenceDidChange() }
     internal func motionPreferenceDidChange() {}
-    public private(set) var theme: SXXWUIKitTheme
+    private let binding: SXXWThemeBinding
+    public var theme: SXXWUIKitTheme { binding.theme }
     public private(set) var isHovered = false
-    private var observation: SXXWThemeObservation?
     private var storedMotion: SXXWElementMotion?
     internal var elementMotion: SXXWElementMotion { if let storedMotion { return storedMotion }; let value = SXXWElementMotion(owner: self); storedMotion = value; return value }
     public override var isEnabled: Bool { didSet { refreshTheme() } }
     public override var isHighlighted: Bool { didSet { refreshTheme() } }
     public init(theme: SXXWUIKitTheme) {
-        self.theme = theme
+        binding = SXXWThemeBinding(theme)
         super.init(frame: .zero)
+        configureElement()
+    }
+
+    public init(theme: SXXWUIKitTheme? = nil) {
+        binding = SXXWThemeBinding(theme)
+        super.init(frame: .zero)
+        configureElement()
+    }
+
+    private func configureElement() {
         setContentHuggingPriority(.required, for: .vertical)
         isAccessibilityElement = true
         addTarget(self, action: #selector(touchActivated), for: .touchUpInside)
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hoverChanged(_:))))
-        observeTheme()
+        binding.attach(to: self) { [weak self] in self?.refreshTheme() }
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init(theme:)") }
-    public func setTheme(_ value: SXXWUIKitTheme) {
-        if theme !== value { observation?.cancel(); theme = value; observeTheme() }
-        refreshTheme()
+    public func setTheme(_ value: SXXWUIKitTheme) { binding.setOverride(value, refreshIfUnchanged: true) }
+    public func inheritTheme() { binding.setOverride(nil) }
+    // Older UIKit versions have no custom trait notifications for a moved ancestor.
+    open override func layoutSubviews() {
+        if #unavailable(iOS 17.0) { binding.updateSource() }
+        super.layoutSubviews()
     }
-    private func observeTheme() {
-        observation = try? theme.controller.observe(deliverCurrent: false) { [weak self] _ in self?.refreshTheme() }
+    open override func didMoveToSuperview() {
+        super.didMoveToSuperview()
+        binding.updateSource()
     }
     public func refreshTheme() {
         let style = theme.preferredUserInterfaceStyle
@@ -110,7 +148,11 @@ open class SXXWElementControl: UIControl, SXXWMotionPreferenceProviding {
     open override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection); refreshTheme()
     }
-    open override func didMoveToWindow() { super.didMoveToWindow(); refreshTheme(); storedMotion?.windowChanged() }
+    open override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if !binding.updateSource() { refreshTheme() }
+        storedMotion?.windowChanged()
+    }
 }
 
 @MainActor

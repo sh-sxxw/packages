@@ -4,20 +4,53 @@
 
 ## 接入
 
-消费模块增加 `"@sxxw/elements": "file:<elements相对路径>"` 与所用的 theme 依赖。由宿主持有 `SxxwThemeController`，通过现有 `SxxwThemeScope` 将 `$$.theme` 传给控件，不创建全局当前主题。
+在消费模块的 [oh-package.json5](../../examples/catalog/oh-package.json5) 中按实际相对路径引入 `@sxxw/theme` 与 `@sxxw/elements`。按 [App 主题接入](../../../docs/app-theme.md) 在窗口根部配置一次品牌色。页面背景、自有组件的标题和 Elements 按钮都使用当前 `$$.theme`。
 
 ```ts
-@Builder
-private preview($$: SxxwThemeContent) {
-  SxxwButton({ theme: $$.theme, label: '保存', onAction: () => this.save() })
-  SxxwInput({ theme: $$.theme, value: this.text, label: '名称',
-    onValueChange: (value: string) => { this.text = value; } })
-}
+import {
+  SxxwAppearance, SxxwColor, SxxwColorToken, SxxwThemeConfig, SxxwThemeContent,
+  SxxwThemeController, SxxwThemeMode, SxxwThemeOverrides, SxxwThemeScope
+} from '@sxxw/theme';
+import { SxxwButton } from '@sxxw/elements';
 
-// 在原生根容器内，词法闭包保留宿主 this，并原样转发主题上下文：
-SxxwThemeScope({ controller: this.themeController,
-  content: ($$: SxxwThemeContent) => { this.preview($$); } })
+@Entry
+@Component
+struct Index {
+  private controller: SxxwThemeController = new SxxwThemeController(
+    new SxxwThemeConfig(SxxwThemeMode.System, new SxxwThemeOverrides()
+      .withColor(SxxwColorToken.brandDefault, SxxwColor.fromHex('#7755CC'))));
+
+  aboutToDisappear(): void { this.controller.dispose(); }
+
+  @Builder
+  private appearanceControl($$: SxxwThemeContent) {
+    Column() {
+      Text('外观').fontColor($$.theme.color(SxxwColorToken.brandDefault).toRGBA())
+      SxxwButton({ theme: $$.theme, label: '切换明暗', onAction: (): void => {
+        const dark = this.controller.theme.appearance === SxxwAppearance.Dark;
+        this.controller.setMode(dark ? SxxwThemeMode.Light : SxxwThemeMode.Dark);
+      } })
+    }
+  }
+
+  @Builder
+  private settingsPage($$: SxxwThemeContent) {
+    Column() {
+      this.appearanceControl($$)
+    }.width('100%').height('100%')
+      .backgroundColor($$.theme.color(SxxwColorToken.backgroundPage).toRGBA())
+  }
+
+  build() {
+    Column() {
+      SxxwThemeScope({ controller: this.controller,
+        content: ($$: SxxwThemeContent): void => { this.settingsPage($$); } })
+    }
+  }
+}
 ```
+
+在 `@Builder` 间原样转发 `$$`，避免缓存首次解析的主题。跨路由时由窗口宿主向各页注入同一控制器，只在宿主销毁时释放。通过 `controller.setConfig(...)` 更换品牌色，核对已打开页面的标题和按钮常态背景一起更新。画廊的 `Elements`、`ElementsP1` 各自创建控制器用于独立预览，业务页面不要照搬。
 
 ArkUI API 12/V1 的 callback 和 controller 在组件生命周期内保持稳定；普通函数参数不是可用的 `@Prop`，不依赖父级每次创建的新函数来刷新捕获快照。需要更换逻辑时让稳定闭包在调用时读取宿主字段：
 

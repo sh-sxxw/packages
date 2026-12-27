@@ -4,6 +4,8 @@
 
 ## 依赖和所有权
 
+**已确认**　公共 theme 提供标准值与解析能力。各 App 在自己的入口配置一次，页面、自有组件及 Elements 共享同一来源。下图表示代码依赖，运行时传递、窗口隔离和配置更新见 [App 主题架构](app-theme.md#架构与职责)。
+
 ```mermaid
 flowchart LR
     Host[宿主与示例] --> Elements[elements]
@@ -38,7 +40,8 @@ Core 中只放确实共享的逻辑，不导入 UIKit/SwiftUI。依赖单向从 
 
 - 裸 UIView/UIControl 使用 UIViewRepresentable；需要控制器容器、导航或呈现生命周期时使用 UIViewControllerRepresentable。Coordinator 连接 UIKit 事件与 SwiftUI Binding/回调，并在更新时取得当前绑定与配置，避免保留过期的值或闭包。
 - make 阶段创建 UIKit 实例，update 阶段只应用必要差异；稳定身份下不为每次 body 更新重建控件。程序同步不伪造用户事件，不循环回写 Binding，不清空输入、选区、焦点、滚动或 loading。
-- SwiftUI Environment 中的主题引用交给同一个 UIKit 主题解析与观察链；系统外观、字号、locale、禁用和布局方向按控件能力映射。自定义环境不能假定自动穿越 Representable 或 UIHostingController 边界，宿主与适配器显式传递。
+- 按[Swift 主题继承](app-theme.md#swift-主题继承)将 App 的主题挂在各窗口，UIKit 页面和主题控件默认跟随最近的视图或窗口作用域。移动和复用时重新绑定，显式指定来源的控件保持原绑定。
+- SwiftUI 包装从最近的环境或显式参数取主题，沿用 UIKit 的解析和观察机制。新建独立 `UIHostingController` 时由宿主重新注入。系统外观、字号、locale、禁用和布局方向按控件能力映射。
 - Layout 适配负责提议尺寸、intrinsicContentSize、自适应高度和布局失效；SwiftUI 管理包装视图的布局属性，包装层不直接改写其 frame/bounds/center/transform。尺寸 API、文字缩放和必要回退按目标 SDK 核实。
 - dismantle/释放阶段解除本层建立的 delegate、观察、计时器及其他资源；宿主所有的 controller、主题和业务服务不由适配器销毁。导航暂时遮挡或 SwiftUI body 重算不等同于永久释放。
 - UIKit 是页面栈与页面级模态的唯一执行方。RouteSwiftUI 通过 UIViewControllerRepresentable 展示 UIKit 导航容器，将 SwiftUI 页工厂包装为 UIHostingController 后交给 RouteUIKit 注册和导航。push/pop/replace/reset/present/dismiss、guard、取消及返回结果沿用同一请求和页面实例，不另建 NavigationStack/NavigationPath 状态机。

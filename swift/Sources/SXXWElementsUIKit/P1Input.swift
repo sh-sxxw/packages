@@ -98,13 +98,13 @@ public final class SXXWNumberInput: SXXWElementView {
     public var onTextChanged: ((String) -> Void)?
     public var onAction: (() -> Void)?
     public var onSubmit: ((String) -> Void)?
-    public init(text: String = "",label: String? = nil,placeholder: String? = nil,numberFormat: SXXWInputNumberFormat = .init(),theme: SXXWUIKitTheme) {
+    public init(text: String = "",label: String? = nil,placeholder: String? = nil,numberFormat: SXXWInputNumberFormat = .init(),theme: SXXWUIKitTheme? = nil) {
         precondition(SXXWInputNumberFormat.isCanonical(text))
         self.text = text; self.numberFormat = numberFormat; self.appliedFormat = numberFormat
         formattedDisplay = numberFormat.display(text)
-        let editor = SXXWGroupedInput(text: formattedDisplay,label: label,placeholder: placeholder,theme: theme)
+        let editor = SXXWGroupedInput(text: formattedDisplay,label: label,placeholder: placeholder)
         input = editor
-        actionButton = SXXWButton("",variant: .text,size: .large,theme: theme)
+        actionButton = SXXWButton("",variant: .text,size: .large)
         super.init(theme: theme); pin(input,in: self)
         input.textField.keyboardType = .numbersAndPunctuation
         actionButton.isHidden = true; actionButton.visualHeightOverride = 28; actionButton.horizontalPaddingOverride = 0
@@ -217,7 +217,7 @@ public final class SXXWNumberInput: SXXWElementView {
         if let begin = field.position(from: field.beginningOfDocument,offset: min(count,range.location)),let end = field.position(from: field.beginningOfDocument,offset: min(count,range.location+range.length)) { field.selectedTextRange = field.textRange(from: begin,to: end) }
     }
     private func updateInteraction() { input.isEnabled = isEnabled; input.isReadOnly = isReadOnly; actionButton.isEnabled = isEnabled && !isReadOnly }
-    public override func applyTheme(_ t: SXXWResolvedTheme) { input.setTheme(theme); actionButton.setTheme(theme); actionSeparatorLine.backgroundColor = t.color(.borderPrimary); input.prefersReducedMotion = prefersReducedMotion; invalidateIntrinsicContentSize() }
+    public override func applyTheme(_ t: SXXWResolvedTheme) { actionSeparatorLine.backgroundColor = t.color(.borderPrimary); input.prefersReducedMotion = prefersReducedMotion; invalidateIntrinsicContentSize() }
     public override var intrinsicContentSize: CGSize { input.intrinsicContentSize }
 }
 
@@ -232,8 +232,8 @@ public final class SXXWInputPair: SXXWElementView {
     public var onSecondChanged: ((String) -> Void)?
     public var isEnabled = true { didSet { firstInput.isEnabled = isEnabled; secondInput.isEnabled = isEnabled } }
     public var isReadOnly = false { didSet { firstInput.isReadOnly = isReadOnly; secondInput.isReadOnly = isReadOnly } }
-    public init(first: String = "",second: String = "",firstLabel: String? = nil,secondLabel: String? = nil,theme: SXXWUIKitTheme) {
-        firstInput = SXXWInput(text: first,label: firstLabel,theme: theme); secondInput = SXXWInput(text: second,label: secondLabel,theme: theme)
+    public init(first: String = "",second: String = "",firstLabel: String? = nil,secondLabel: String? = nil,theme: SXXWUIKitTheme? = nil) {
+        firstInput = SXXWInput(text: first,label: firstLabel); secondInput = SXXWInput(text: second,label: secondLabel)
         super.init(theme: theme); addSubview(firstInput); addSubview(secondInput)
         firstInput.onTextChanged = { [weak self] in self?.onFirstChanged?($0) }; secondInput.onTextChanged = { [weak self] in self?.onSecondChanged?($0) }; refreshTheme()
     }
@@ -263,7 +263,7 @@ public final class SXXWInputPair: SXXWElementView {
         secondInput.frame = CGRect(x: rtl ? bounds.width-m.second.width-(m.wraps ? 0 : m.first.width+8) : m.wraps ? 0 : m.first.width+8,y: m.wraps ? m.first.height+8 : 0,width: m.second.width,height: m.second.height)
         let measured = sizeThatFits(bounds.size); if measured != lastMeasuredSize { lastMeasuredSize = measured; invalidateIntrinsicContentSize() }
     }
-    public override func applyTheme(_ t: SXXWResolvedTheme) { firstInput.setTheme(theme); secondInput.setTheme(theme); invalidateIntrinsicContentSize(); setNeedsLayout() }
+    public override func applyTheme(_ t: SXXWResolvedTheme) { invalidateIntrinsicContentSize(); setNeedsLayout() }
     public override var intrinsicContentSize: CGSize { sizeThatFits(CGSize(width: bounds.width > 0 ? bounds.width : 344,height: 0)) }
 }
 #endif

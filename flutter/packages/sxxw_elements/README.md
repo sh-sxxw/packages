@@ -4,10 +4,16 @@ P0 与 P1 通用控件，依赖同仓的 `sxxw_theme`。P1 包含日期、Slider
 
 ## 接入
 
+按 [App 主题接入](../../../docs/app-theme.md) 在应用根部配置一次品牌色。页面背景、自有组件的标题和 Elements 按钮都读取当前主题。宿主直接依赖两个包。
+
 ```yaml
 dependencies:
+  sxxw_theme:
+    path: /path/to/packages/flutter/packages/sxxw_theme
   sxxw_elements:
     path: /path/to/packages/flutter/packages/sxxw_elements
+flutter:
+  uses-material-design: true
 ```
 
 ```dart
@@ -15,18 +21,70 @@ import 'package:flutter/material.dart';
 import 'package:sxxw_elements/sxxw_elements.dart';
 import 'package:sxxw_theme/sxxw_theme.dart';
 
-// 在宿主 MaterialApp 中装配 theme；字体、语言和业务动作由宿主提供。
-MaterialApp(
-  theme: SxxwTheme.lightTheme,
-  darkTheme: SxxwTheme.darkTheme,
-  home: Scaffold(body: SxxwButton(
-    onPressed: saveFromHost,
-    child: const Text('保存'),
-  )),
-);
+void main() => runApp(const App());
+
+class App extends StatefulWidget {
+  const App({super.key});
+  @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  final controller = SxxwThemeController(
+    initial: SxxwThemeSettings(brandColor: const Color(0xFF7755CC)),
+  );
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SxxwThemeScope(
+    controller: controller,
+    child: Builder(builder: (context) {
+      final theme = SxxwThemeScope.of(context);
+      return MaterialApp(
+        theme: theme.lightTheme,
+        darkTheme: theme.darkTheme,
+        themeMode: theme.mode,
+        home: const SettingsPage(),
+      );
+    }),
+  );
+}
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: context.sxxwColors[SxxwColorToken.backgroundPage],
+    body: const Center(child: AppearanceControl()),
+  );
+}
+
+class AppearanceControl extends StatelessWidget {
+  const AppearanceControl({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final theme = SxxwThemeScope.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final brand = context.sxxwColors[SxxwColorToken.brandDefault];
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Text('外观', style: TextStyle(color: brand)),
+      SxxwButton(
+        onPressed: () => theme.setMode(dark ? ThemeMode.light : ThemeMode.dark),
+        child: const Text('切换明暗'),
+      ),
+    ]);
+  }
+}
 ```
 
-`saveFromHost` 是宿主自己的回调。图标使用 Flutter Material Icons，宿主开启 `uses-material-design: true`；本包不携带中文字体或下载资源。[画廊](../../examples/catalog/README.md) 的字体只属于示例 App。
+把 `SxxwThemeScope` 放在 `MaterialApp` 上方，后续路由继承同一控制器，只有根节点负责释放。调用 `controller.setBrandColor(...)` 后，核对已打开页面的标题和按钮常态背景一起更新。[画廊](../../examples/catalog/README.md) 的 `ElementsPage` 为独立预览复制了初始设置，业务页面不要照搬。
+
+图标使用 Flutter Material Icons。本包不携带中文字体或下载资源，画廊的字体只属于示例 App。
 
 ## P0 能力
 

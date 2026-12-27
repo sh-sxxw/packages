@@ -70,10 +70,22 @@ open class SXXWButton: SXXWElementControl {
     private var trailingIconHeight: NSLayoutConstraint!
     private var leadingInset: NSLayoutConstraint!
     private var trailingInset: NSLayoutConstraint!
+    // Preserve the designated initializer overridden by existing subclasses.
     public init(_ title: String, image: UIImage? = nil, variant: SXXWButtonVariant = .filled,
                 size: SXXWElementSize? = nil, theme: SXXWUIKitTheme, onPress: (() -> Void)? = nil) {
         self.title = title; self.image = image; self.variant = variant; self.size = size; self.onPress = onPress
         super.init(theme: theme)
+        configureButton()
+    }
+
+    public init(_ title: String, image: UIImage? = nil, variant: SXXWButtonVariant = .filled,
+                size: SXXWElementSize? = nil, theme: SXXWUIKitTheme? = nil, onPress: (() -> Void)? = nil) {
+        self.title = title; self.image = image; self.variant = variant; self.size = size; self.onPress = onPress
+        super.init(theme: theme)
+        configureButton()
+    }
+
+    private func configureButton() {
         accessibilityTraits = .button; accessibilityLabel = title
         surface.isUserInteractionEnabled = false; addSubview(surface)
         titleLabel.text = title; titleLabel.numberOfLines = 0; titleLabel.textAlignment = .center
@@ -187,7 +199,7 @@ open class SXXWButton: SXXWElementControl {
 
 @MainActor
 public final class SXXWIconButton: SXXWButton {
-    public init(image: UIImage, accessibleName: String, tooltip: String? = nil, theme: SXXWUIKitTheme,
+    public init(image: UIImage, accessibleName: String, tooltip: String? = nil, theme: SXXWUIKitTheme? = nil,
                 onPress: (() -> Void)? = nil) throws {
         guard !accessibleName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw SXXWElementError.emptyAccessibleName }
         super.init("", image: image, variant: .text, theme: theme, onPress: onPress)
@@ -210,7 +222,7 @@ public final class SXXWMenuButton<Value: Hashable>: SXXWButton {
     public private(set) var options: [SXXWElementOption<Value>]
     public var onSelect: ((Value) -> Void)?
     private var menu: SXXWMenu<Value>?
-    public init(_ title: String, options: [SXXWElementOption<Value>], theme: SXXWUIKitTheme) throws {
+    public init(_ title: String, options: [SXXWElementOption<Value>], theme: SXXWUIKitTheme? = nil) throws {
         guard Set(options.map(\.value)).count == options.count else { throw SXXWElementError.duplicateOption }
         self.options = options
         super.init(title, variant: .tonal, theme: theme)

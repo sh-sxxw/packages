@@ -35,7 +35,7 @@ public final class SXXWMixedCheckbox: SXXWElementControl {
     internal private(set) var markProgress: CGFloat
     internal private(set) var boxScale: CGFloat = 1
     private var colorValues: [UIColor] = [], colorTargets: [UIColor] = []
-    public init(value: SXXWCheckboxState = .unchecked, label: String, theme: SXXWUIKitTheme) {
+    public init(value: SXXWCheckboxState = .unchecked, label: String, theme: SXXWUIKitTheme? = nil) {
         self.value = value; self.label = label
         checkOpacity = value == .checked ? 1 : 0; mixedOpacity = value == .mixed ? 1 : 0; markProgress = value == .unchecked ? 0 : 1
         super.init(theme: theme)
@@ -114,7 +114,7 @@ public final class SXXWRadio: SXXWElementControl {
     private let glyph = SXXWP1SelectionCanvas()
     internal private(set) var selectionFraction: CGFloat
     private var colors: [UIColor] = [], targets: [UIColor] = []
-    public init(isSelected: Bool = false, label: String, theme: SXXWUIKitTheme) {
+    public init(isSelected: Bool = false, label: String, theme: SXXWUIKitTheme? = nil) {
         isSelectedValue = isSelected; self.label = label; selectionFraction = isSelected ? 1 : 0
         super.init(theme: theme); isOpaque = false; textLabel.text = label; textLabel.numberOfLines = 0; textLabel.isUserInteractionEnabled = false
         addSubview(glyph); glyph.paint = { [weak self] in self?.drawGlyph($0) }
@@ -160,7 +160,7 @@ public final class SXXWRadioGroup<Value: Hashable>: SXXWElementView {
     public var axis: NSLayoutConstraint.Axis = .vertical { didSet { stack.axis = axis; invalidateIntrinsicContentSize() } }
     private let stack = UIStackView()
     internal private(set) var radios: [SXXWRadio] = []
-    public init(options: [SXXWElementOption<Value>], value: Value?, theme: SXXWUIKitTheme) throws {
+    public init(options: [SXXWElementOption<Value>], value: Value?, theme: SXXWUIKitTheme? = nil) throws {
         guard Set(options.map(\.value)).count == options.count else { throw SXXWElementError.duplicateOption }
         self.options = options; self.value = value; super.init(theme: theme)
         stack.axis = .vertical; stack.spacing = 0; pin(stack,in: self); accessibilityContainerType = .semanticGroup; rebuild(); refreshTheme()

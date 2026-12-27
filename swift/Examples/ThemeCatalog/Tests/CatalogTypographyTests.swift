@@ -6,6 +6,61 @@ import SXXWThemeUIKit
 
 final class CatalogTypographyTests: XCTestCase {
     @MainActor
+    func testPreloadedSampleInheritsWindowThemeAndKeepsInputAfterReplacement() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let page = ThemeSampleController()
+        page.loadViewIfNeeded()
+        func textField(in view: UIView) -> UITextField? {
+            if let field = view as? UITextField { return field }
+            return view.subviews.lazy.compactMap { textField(in: $0) }.first
+        }
+        let input = try XCTUnwrap(textField(in: page.view))
+        input.text = "保留输入"
+        let first = SXXWUIKitTheme(configuration: .init(mode: .light))
+        window.sxxwTheme = first
+        window.rootViewController = UINavigationController(rootViewController: page)
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil }
+        window.layoutIfNeeded()
+        XCTAssertTrue(page.theme === first)
+
+        let brand = try SXXWThemeOverrides.empty.withColor(.brandDefault, SXXWColor(hex: "#E9BC77"))
+        let second = SXXWUIKitTheme(configuration: .init(mode: .dark, dark: brand))
+        window.sxxwTheme = second
+        XCTAssertTrue(page.theme === second)
+        XCTAssertTrue(textField(in: page.view) === input)
+        XCTAssertEqual(input.text, "保留输入")
+        XCTAssertEqual(input.tintColor, second.resolve(for: page.traitCollection).color(.brandDefault))
+    }
+
+    @MainActor
+    func testModeSelectorUsesHostBrandAndInkAcrossAppearanceChanges() throws {
+        let light = try SXXWThemeOverrides.empty
+            .withColor(.brandDefault, SXXWColor(hex: "#FFE090"))
+            .withColor(.brandDefaultInk, SXXWColor(hex: "#302000"))
+        let dark = try SXXWThemeOverrides.empty
+            .withColor(.brandDefault, SXXWColor(hex: "#183748"))
+            .withColor(.brandDefaultInk, SXXWColor(hex: "#A0E4FF"))
+        let theme = SXXWUIKitTheme(configuration: .init(mode: .light, light: light, dark: dark))
+        let page = ThemeSampleController(theme: theme)
+        page.loadViewIfNeeded()
+
+        func modeSelector(in view: UIView) -> UISegmentedControl? {
+            if view.accessibilityIdentifier == "theme.mode" { return view as? UISegmentedControl }
+            return view.subviews.lazy.compactMap { modeSelector(in: $0) }.first
+        }
+        let selector = try XCTUnwrap(modeSelector(in: page.view))
+        for mode in [SXXWThemeMode.light, .dark] {
+            try theme.controller.setMode(mode)
+            let resolved = theme.resolve(for: page.traitCollection)
+            XCTAssertEqual(selector.selectedSegmentTintColor, resolved.color(.brandDefault))
+            let titleColor = selector.titleTextAttributes(for: .selected)?[.foregroundColor] as? UIColor
+            XCTAssertEqual(titleColor, resolved.color(.brandDefaultInk))
+        }
+    }
+
+    @MainActor
     func testBundledFontCoversCatalogChineseAndUsesRequestedWeights() throws {
         let theme = SXXWUIKitTheme(configuration: .init(fontFamily: CatalogTypography.fallbackPostScriptName))
         let resolved = theme.resolve(for: .init(preferredContentSizeCategory: .large))

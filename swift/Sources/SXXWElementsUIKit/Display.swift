@@ -9,9 +9,13 @@ public final class SXXWCard: SXXWElementView {
     public var showsBorder = false { didSet { refreshTheme() } }
     public var clipsContent = false { didSet { clipsToBounds = clipsContent } }
     private var constraintsForInsets: [NSLayoutConstraint] = []
-    public init(content: UIView, padding: CGFloat = 16, theme: SXXWUIKitTheme) {
+    public convenience init(content: UIView, padding: CGFloat = 16, theme: SXXWUIKitTheme? = nil) {
+        self.init(content: content, padding: padding, theme: theme, fallback: { SXXWUIKitTheme() })
+    }
+    internal init(content: UIView, padding: CGFloat, theme: SXXWUIKitTheme?,
+                  fallback: @escaping @MainActor () -> SXXWUIKitTheme) {
         self.content = content; self.padding = padding
-        super.init(theme: theme)
+        super.init(theme: theme, fallback: fallback)
         content.translatesAutoresizingMaskIntoConstraints = false; addSubview(content)
         updateInsets(); refreshTheme()
     }
@@ -39,7 +43,7 @@ public final class SXXWBadge: SXXWElementView {
     private var requestedCornerRadius: CGFloat = 999
     public var text: String { didSet { label.text = text; invalidateIntrinsicContentSize() } }
     public var kind: SXXWBadgeKind { didSet { refreshTheme() } }
-    public init(_ text: String, kind: SXXWBadgeKind = .info, theme: SXXWUIKitTheme) {
+    public init(_ text: String, kind: SXXWBadgeKind = .info, theme: SXXWUIKitTheme? = nil) {
         self.text = text; self.kind = kind
         super.init(theme: theme); label.text = text; label.numberOfLines = 0
         pin(label, in: self, insets: .init(top: 4, leading: 8, bottom: 4, trailing: 8)); refreshTheme()
@@ -68,7 +72,7 @@ public final class SXXWDivider: SXXWElementView {
     public var axis: NSLayoutConstraint.Axis { didSet { invalidateIntrinsicContentSize(); setNeedsDisplay() } }
     public var thickness: CGFloat = 1 { didSet { precondition(thickness.isFinite && thickness > 0); invalidateIntrinsicContentSize(); setNeedsDisplay() } }
     public var inset: CGFloat = 0 { didSet { setNeedsDisplay() } }
-    public init(axis: NSLayoutConstraint.Axis = .horizontal, theme: SXXWUIKitTheme) {
+    public init(axis: NSLayoutConstraint.Axis = .horizontal, theme: SXXWUIKitTheme? = nil) {
         self.axis = axis; super.init(theme: theme); isOpaque = false; isAccessibilityElement = false; refreshTheme()
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init") }
@@ -89,18 +93,31 @@ open class SXXWStateView: SXXWElementView {
     public let actionButton: SXXWButton
     public let progress: SXXWProgress
     public var kind: SXXWStateKind { didSet { updateState() } }
+    // Preserve the designated initializer overridden by existing subclasses.
     public init(kind: SXXWStateKind = .empty, title: String, message: String? = nil, image: UIImage? = nil,
                 actionTitle: String? = nil, loadingAccessibleName: String = "", theme: SXXWUIKitTheme, onAction: (() -> Void)? = nil) {
-        self.kind = kind; actionButton = SXXWButton(actionTitle ?? "", variant: .tonal, theme: theme, onPress: onAction)
-        progress = SXXWProgress(accessibleName: loadingAccessibleName, theme: theme)
+        self.kind = kind; actionButton = SXXWButton(actionTitle ?? "", variant: .tonal, onPress: onAction)
+        progress = SXXWProgress(accessibleName: loadingAccessibleName)
         super.init(theme: theme)
+        configureState(title: title, message: message, image: image, actionTitle: actionTitle)
+    }
+
+    public init(kind: SXXWStateKind = .empty, title: String, message: String? = nil, image: UIImage? = nil,
+                actionTitle: String? = nil, loadingAccessibleName: String = "", theme: SXXWUIKitTheme? = nil, onAction: (() -> Void)? = nil) {
+        self.kind = kind; actionButton = SXXWButton(actionTitle ?? "", variant: .tonal, onPress: onAction)
+        progress = SXXWProgress(accessibleName: loadingAccessibleName)
+        super.init(theme: theme)
+        configureState(title: title, message: message, image: image, actionTitle: actionTitle)
+    }
+
+    private func configureState(title: String, message: String?, image: UIImage?, actionTitle: String?) {
         let stack = UIStackView(); stack.axis = .vertical; stack.spacing = 12; stack.alignment = .center
         titleLabel.text = title; titleLabel.numberOfLines = 0; titleLabel.textAlignment = .center
         messageLabel.text = message; messageLabel.numberOfLines = 0; messageLabel.textAlignment = .center
         imageView.image = image; imageView.contentMode = .scaleAspectFit; imageView.isHidden = image == nil; imageView.isAccessibilityElement = false
+        pin(stack, in: self, insets: .init(top: 24, leading: 16, bottom: 24, trailing: 16))
         [imageView, progress, titleLabel, messageLabel, actionButton].forEach(stack.addArrangedSubview)
         messageLabel.isHidden = message == nil; actionButton.isHidden = actionTitle == nil
-        pin(stack, in: self, insets: .init(top: 24, leading: 16, bottom: 24, trailing: 16))
         updateState(); refreshTheme()
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init") }
@@ -108,14 +125,14 @@ open class SXXWStateView: SXXWElementView {
     open override func applyTheme(_ t: SXXWResolvedTheme) {
         titleLabel.font = t.font(.titleMedium); titleLabel.textColor = t.color(.contentPrimary)
         messageLabel.font = t.font(.bodyMedium); messageLabel.textColor = t.componentColor(.emptyForeground)
-        imageView.tintColor = t.componentColor(.emptyForeground); actionButton.setTheme(theme); progress.setTheme(theme)
+        imageView.tintColor = t.componentColor(.emptyForeground)
     }
 }
 
 @MainActor
 public final class SXXWEmpty: SXXWStateView {
     public init(title: String, message: String? = nil, image: UIImage? = nil, actionTitle: String? = nil,
-                theme: SXXWUIKitTheme, onAction: (() -> Void)? = nil) {
+                theme: SXXWUIKitTheme? = nil, onAction: (() -> Void)? = nil) {
         super.init(kind: .empty, title: title, message: message, image: image, actionTitle: actionTitle, theme: theme, onAction: onAction)
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init") }

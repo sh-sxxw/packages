@@ -38,10 +38,10 @@ public final class SXXWLoadingPill: SXXWElementView {
         }
     }
 
-    public init(theme: SXXWUIKitTheme, displayDelay: TimeInterval = 0) {
+    public init(theme: SXXWUIKitTheme? = nil, displayDelay: TimeInterval = 0) {
         precondition(displayDelay.isFinite && displayDelay >= 0)
         self.displayDelay = displayDelay
-        progress = SXXWProgress(accessibleName: "", theme: theme)
+        progress = SXXWProgress(accessibleName: "")
         super.init(theme: theme)
         isHidden = true
         alpha = 0
@@ -56,16 +56,15 @@ public final class SXXWLoadingPill: SXXWElementView {
         label.numberOfLines = 0
         row.alignment = .center
         row.isLayoutMarginsRelativeArrangement = true
+        pin(row, in: self)
         row.addArrangedSubview(progress)
         row.addArrangedSubview(label)
-        pin(row, in: self)
         refreshTheme()
     }
 
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init(theme:displayDelay:)") }
 
     public override func applyTheme(_ t: SXXWResolvedTheme) {
-        progress.setTheme(theme)
         progress.diameter = t.controlIconSize
         label.font = t.font(.labelLarge)
         label.textColor = t.color(.contentPrimary)

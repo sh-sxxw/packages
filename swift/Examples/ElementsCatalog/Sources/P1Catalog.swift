@@ -147,7 +147,10 @@ final class P1CatalogController: SXXWThemeViewController {
         super.viewDidLoad(); heading.text = section.title; heading.adjustsFontForContentSizeCategory = true; heading.accessibilityTraits = .header; navigationItem.titleView = heading
         let body: UIView
         if usesSwiftUI {
-            let host = UIHostingController(rootView: P1SwiftUISample(theme: theme,section: section)); addChild(host); body = host.view; host.didMove(toParent: self)
+            let host = UIHostingController(rootView: SXXWThemeScope(theme: theme) {
+                P1SwiftUISample(theme: theme, section: section)
+            })
+            addChild(host); body = host.view; host.didMove(toParent: self)
         } else {
             let scroll = UIScrollView(); scroll.keyboardDismissMode = .interactive
             let sample = P1UIKitSample(theme: theme,section: section); sample.translatesAutoresizingMaskIntoConstraints = false; scroll.addSubview(sample)

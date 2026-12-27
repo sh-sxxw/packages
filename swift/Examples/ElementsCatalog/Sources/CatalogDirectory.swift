@@ -80,7 +80,7 @@ final class CatalogDirectoryController: SXXWThemeViewController, UITableViewData
     private let table = UITableView(frame: .zero, style: .insetGrouped)
     private let navigationTitleLabel = UILabel()
     private let usesSwiftUI: Bool
-    init(theme: SXXWUIKitTheme, usesSwiftUI: Bool) { self.usesSwiftUI = usesSwiftUI; super.init(theme: theme) }
+    init(usesSwiftUI: Bool) { self.usesSwiftUI = usesSwiftUI; super.init() }
     required init?(coder: NSCoder) { fatalError("Use init") }
     override func viewDidLoad() {
         super.viewDidLoad(); title = usesSwiftUI ? "SwiftUI 组件目录" : "UIKit 组件目录"
@@ -118,12 +118,13 @@ final class CatalogDirectoryController: SXXWThemeViewController, UITableViewData
         tableView.deselectRow(at: indexPath, animated: false)
         open(CatalogSection.groups[indexPath.section].1[indexPath.row])
     }
-    func open(_ section: CatalogSection) {
+    func open(_ section: CatalogSection, launchTheme: SXXWUIKitTheme? = nil) {
+        let theme = launchTheme ?? self.theme
         let controller: UIViewController
         if section.isP1 { controller = P1CatalogController(theme: theme,section: section,usesSwiftUI: usesSwiftUI) }
         else if section == .liquidGlassTabBar { controller = LiquidGlassCatalogController(theme: theme, usesSwiftUI: usesSwiftUI) }
         else if usesSwiftUI { controller = ElementsSwiftUIHostController(theme: theme, section: section) }
-        else { controller = ElementsSampleController(theme: theme, section: section) }
+        else { controller = ElementsSampleController(section: section) }
         controller.title = section.title; navigationController?.pushViewController(controller, animated: false)
     }
     override func applyTheme(_ t: SXXWResolvedTheme) {
@@ -145,7 +146,7 @@ final class CatalogPreviewCard: SXXWElementView {
     private let caption = UILabel()
     private let captionContainer = UIView()
     private let separator = UIView()
-    init(title: String, content: UIView, theme: SXXWUIKitTheme, captionIdentifier: String? = nil) {
+    init(title: String, content: UIView, theme: SXXWUIKitTheme? = nil, captionIdentifier: String? = nil) {
         super.init(theme: theme)
         let column = UIStackView(); column.axis = .vertical; column.translatesAutoresizingMaskIntoConstraints = false; addSubview(column)
         NSLayoutConstraint.activate([column.topAnchor.constraint(equalTo: topAnchor), column.bottomAnchor.constraint(equalTo: bottomAnchor), column.leadingAnchor.constraint(equalTo: leadingAnchor), column.trailingAnchor.constraint(equalTo: trailingAnchor)])

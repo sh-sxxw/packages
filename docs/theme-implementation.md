@@ -1,6 +1,6 @@
 # theme 当前实现与接入
 
-本文记录已交付的 theme：Swift 的 UIKit 实现与 SwiftUI 封装、Flutter 包、HarmonyOS HAR 共用同一份生成数据。theme 专项检查已结束；后续 elements P0 的实现与消费验证单独见 [elements 接入](elements-implementation.md)。theme 的构建、行为、示例和设备结果保留在 [验证记录](theme-validation.md)，不要把接口存在视为全部原生集成通过。
+Swift 的 UIKit 实现与 SwiftUI 封装、Flutter 包、HarmonyOS HAR 共用同一份生成数据。开发 App 时先按[主题架构与接入流程](app-theme.md)配置宿主，再按 [Elements 接入](elements-implementation.md)组合控件。历史构建、行为、示例和设备结果见[验证记录](theme-validation.md)。
 
 ## 单一设计数据
 
@@ -34,7 +34,9 @@
 - UIKit：`SXXWUIKitTheme` 按当前 trait 解析，`SXXWResolvedTheme` 提供颜色、语义/组件颜色、字体与标量，基础颜色枚举提供 CSS 名；`SXXWThemeViewController` 负责作用域更新和重新绑定。
 - SwiftUI：`SXXWThemeScope` 和 `SXXWThemedController` 封装同一 UIKit 主题与 controller；Environment 与 Binding 接入不建立第二个解析器。稳定身份复用原生对象，显式传递自定义环境，拆卸不销毁共享状态。
 
-UIKit 宿主可以在 [SXXWSystemTheme](../swift/README.md#uikit-系统样式) 的系统样式上用 `configuration(tint:onTint:style:)` 配置自己的主色、主色上的文字和样式。每个 App 或窗口创建并持有自己的主题实例，传给同一作用域内的 Elements。SwiftUI 通过 `SXXWThemeScope` 向支持环境注入的控件提供同一实例。每次调用无参 `makeTheme()` 仍创建独立的系统样式主题。`floatingEffect` 负责选择原生玻璃或模糊材质，视图层负责响应“降低透明度”。
+从 `v0.0.5` 起支持[Swift 主题继承](app-theme.md#swift-主题继承)。App 持有一份 `SXXWUIKitTheme`，在每个窗口设置 `window.sxxwTheme = theme`。子树可在 `UIView` 上设置同一属性。SwiftUI 在每个独立根视图注入 `SXXWThemeScope(theme: theme)`。切换配置用 `try theme.controller.update(configuration)`，仅切换外观用 `try theme.controller.setMode(.system)` 等。
+
+可用 [SXXWSystemTheme](../swift/README.md#uikit-系统样式) 的 `configuration(tint:onTint:style:)` 从系统样式派生 App 配置。无参 `makeTheme()` 每次创建独立的系统样式主题，用在子控件的 `theme:` 参数会覆盖继承。`floatingEffect` 负责选择原生玻璃或模糊材质，视图层负责响应“降低透明度”。
 
 SDK 声明 iOS 13、tools 5.9、Swift 5 mode；当前测试环境为 Xcode 27.1/Swift 6.4，不能据此声称已在最低版本运行。catalog 应用目标独立采用 iOS 15，以符合本机 Xcode 对应用目标的要求。准确 API、接入、存储、字体缩放与原生示例见 [Swift README](../swift/README.md)。
 

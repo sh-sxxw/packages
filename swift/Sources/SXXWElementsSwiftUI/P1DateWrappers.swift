@@ -2,10 +2,11 @@
 import SwiftUI
 import UIKit
 import SXXWElementsUIKit
+import SXXWThemeSwiftUI
 
 /// Binding is written only by explicit confirmation; calendar clicks remain draft.
 public struct SXXWDateCalendarView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemMotion
     @Environment(\.sxxwReducedMotion) private var hostMotion
     @Environment(\.isEnabled) private var enabled
@@ -13,7 +14,7 @@ public struct SXXWDateCalendarView: UIViewRepresentable {
     public var initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints
     public var confirmTitle: String,cancelTitle: String,weekdayLabels: [String]
     public var onCancel: (() -> Void)?
-    public init(value: Binding<SXXWCivilDate?>,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),confirmTitle: String,cancelTitle: String,weekdayLabels: [String] = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],theme: SXXWUIKitTheme,onCancel: (() -> Void)? = nil) { precondition(weekdayLabels.count == 7); _value = value; self.initialMonth = initialMonth; self.constraints = constraints; self.confirmTitle = confirmTitle; self.cancelTitle = cancelTitle; self.weekdayLabels = weekdayLabels; self.theme = theme; self.onCancel = onCancel }
+    public init(value: Binding<SXXWCivilDate?>,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),confirmTitle: String,cancelTitle: String,weekdayLabels: [String] = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],theme: SXXWUIKitTheme? = nil,onCancel: (() -> Void)? = nil) { precondition(weekdayLabels.count == 7); _value = value; self.initialMonth = initialMonth; self.constraints = constraints; self.confirmTitle = confirmTitle; self.cancelTitle = cancelTitle; self.weekdayLabels = weekdayLabels; self._theme = SXXWThemeSource(theme); self.onCancel = onCancel }
     public final class Coordinator { var parent: SXXWDateCalendarView; var initialMonth: SXXWCivilDate; init(_ parent: SXXWDateCalendarView) { self.parent = parent; initialMonth = parent.initialMonth } }
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
     public func makeUIView(context: Context) -> SXXWDateCalendar { SXXWDateCalendar(date: value,initialMonth: initialMonth,constraints: constraints,confirmTitle: confirmTitle,cancelTitle: cancelTitle,theme: theme) }
@@ -27,7 +28,7 @@ public struct SXXWDateCalendarView: UIViewRepresentable {
 }
 
 public struct SXXWDateRangeCalendarView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemMotion
     @Environment(\.sxxwReducedMotion) private var hostMotion
     @Environment(\.isEnabled) private var enabled
@@ -35,7 +36,7 @@ public struct SXXWDateRangeCalendarView: UIViewRepresentable {
     public var initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints
     public var confirmTitle: String,cancelTitle: String,weekdayLabels: [String]
     public var onCancel: (() -> Void)?
-    public init(value: Binding<SXXWDateRange?>,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),confirmTitle: String,cancelTitle: String,weekdayLabels: [String] = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],theme: SXXWUIKitTheme,onCancel: (() -> Void)? = nil) { precondition(weekdayLabels.count == 7); _value = value; self.initialMonth = initialMonth; self.constraints = constraints; self.confirmTitle = confirmTitle; self.cancelTitle = cancelTitle; self.weekdayLabels = weekdayLabels; self.theme = theme; self.onCancel = onCancel }
+    public init(value: Binding<SXXWDateRange?>,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),confirmTitle: String,cancelTitle: String,weekdayLabels: [String] = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],theme: SXXWUIKitTheme? = nil,onCancel: (() -> Void)? = nil) { precondition(weekdayLabels.count == 7); _value = value; self.initialMonth = initialMonth; self.constraints = constraints; self.confirmTitle = confirmTitle; self.cancelTitle = cancelTitle; self.weekdayLabels = weekdayLabels; self._theme = SXXWThemeSource(theme); self.onCancel = onCancel }
     public final class Coordinator { var parent: SXXWDateRangeCalendarView; var initialMonth: SXXWCivilDate; init(_ parent: SXXWDateRangeCalendarView) { self.parent = parent; initialMonth = parent.initialMonth } }
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
     public func makeUIView(context: Context) -> SXXWDateCalendar { SXXWDateCalendar(range: value,initialMonth: initialMonth,constraints: constraints,confirmTitle: confirmTitle,cancelTitle: cancelTitle,theme: theme) }
@@ -49,7 +50,7 @@ public struct SXXWDateRangeCalendarView: UIViewRepresentable {
 }
 
 public struct SXXWDatePickerView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemMotion
     @Environment(\.sxxwReducedMotion) private var hostMotion
     @Environment(\.isEnabled) private var enabled
@@ -57,7 +58,7 @@ public struct SXXWDatePickerView: UIViewRepresentable {
     public var initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints
     public var placeholder: String,confirmTitle: String,cancelTitle: String,weekdayLabels: [String]
     public var onResult: ((SXXWPresentationResult<SXXWCivilDate>) -> Void)?
-    public init(value: Binding<SXXWCivilDate?>,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),placeholder: String,confirmTitle: String,cancelTitle: String,weekdayLabels: [String] = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],theme: SXXWUIKitTheme,onResult: ((SXXWPresentationResult<SXXWCivilDate>) -> Void)? = nil) { precondition(weekdayLabels.count == 7); _value = value; self.initialMonth = initialMonth; self.constraints = constraints; self.placeholder = placeholder; self.confirmTitle = confirmTitle; self.cancelTitle = cancelTitle; self.weekdayLabels = weekdayLabels; self.theme = theme; self.onResult = onResult }
+    public init(value: Binding<SXXWCivilDate?>,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),placeholder: String,confirmTitle: String,cancelTitle: String,weekdayLabels: [String] = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],theme: SXXWUIKitTheme? = nil,onResult: ((SXXWPresentationResult<SXXWCivilDate>) -> Void)? = nil) { precondition(weekdayLabels.count == 7); _value = value; self.initialMonth = initialMonth; self.constraints = constraints; self.placeholder = placeholder; self.confirmTitle = confirmTitle; self.cancelTitle = cancelTitle; self.weekdayLabels = weekdayLabels; self._theme = SXXWThemeSource(theme); self.onResult = onResult }
     public final class Coordinator { var parent: SXXWDatePickerView; init(_ parent: SXXWDatePickerView) { self.parent = parent } }
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
     public func makeUIView(context: Context) -> SXXWDatePicker { SXXWDatePicker(value: value,initialMonth: initialMonth,constraints: constraints,placeholder: placeholder,confirmTitle: confirmTitle,cancelTitle: cancelTitle,theme: theme) }
@@ -70,7 +71,7 @@ public struct SXXWDatePickerView: UIViewRepresentable {
 }
 
 public struct SXXWDateRangePickerView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemMotion
     @Environment(\.sxxwReducedMotion) private var hostMotion
     @Environment(\.isEnabled) private var enabled
@@ -78,7 +79,7 @@ public struct SXXWDateRangePickerView: UIViewRepresentable {
     public var initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints
     public var placeholder: String,confirmTitle: String,cancelTitle: String,weekdayLabels: [String]
     public var onResult: ((SXXWPresentationResult<SXXWDateRange>) -> Void)?
-    public init(value: Binding<SXXWDateRange?>,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),placeholder: String,confirmTitle: String,cancelTitle: String,weekdayLabels: [String] = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],theme: SXXWUIKitTheme,onResult: ((SXXWPresentationResult<SXXWDateRange>) -> Void)? = nil) { precondition(weekdayLabels.count == 7); _value = value; self.initialMonth = initialMonth; self.constraints = constraints; self.placeholder = placeholder; self.confirmTitle = confirmTitle; self.cancelTitle = cancelTitle; self.weekdayLabels = weekdayLabels; self.theme = theme; self.onResult = onResult }
+    public init(value: Binding<SXXWDateRange?>,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),placeholder: String,confirmTitle: String,cancelTitle: String,weekdayLabels: [String] = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],theme: SXXWUIKitTheme? = nil,onResult: ((SXXWPresentationResult<SXXWDateRange>) -> Void)? = nil) { precondition(weekdayLabels.count == 7); _value = value; self.initialMonth = initialMonth; self.constraints = constraints; self.placeholder = placeholder; self.confirmTitle = confirmTitle; self.cancelTitle = cancelTitle; self.weekdayLabels = weekdayLabels; self._theme = SXXWThemeSource(theme); self.onResult = onResult }
     public final class Coordinator { var parent: SXXWDateRangePickerView; init(_ parent: SXXWDateRangePickerView) { self.parent = parent } }
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
     public func makeUIView(context: Context) -> SXXWDateRangePicker { SXXWDateRangePicker(value: value,initialMonth: initialMonth,constraints: constraints,placeholder: placeholder,confirmTitle: confirmTitle,cancelTitle: cancelTitle,theme: theme) }

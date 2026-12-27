@@ -2,16 +2,17 @@
 import SwiftUI
 import UIKit
 import SXXWElementsUIKit
+import SXXWThemeSwiftUI
 
 public struct SXXWMixedCheckboxView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemMotion
     @Environment(\.sxxwReducedMotion) private var hostMotion
     @Environment(\.isEnabled) private var enabled
     @Binding public var value: SXXWCheckboxState
     public var label: String
     public var mixedAccessibleValue = "Mixed",checkedAccessibleValue = "Checked",uncheckedAccessibleValue = "Unchecked"
-    public init(_ label: String,value: Binding<SXXWCheckboxState>,theme: SXXWUIKitTheme) { self.label = label; _value = value; self.theme = theme }
+    public init(_ label: String,value: Binding<SXXWCheckboxState>,theme: SXXWUIKitTheme? = nil) { self.label = label; _value = value; self._theme = SXXWThemeSource(theme) }
     public final class Coordinator { var parent: SXXWMixedCheckboxView; init(_ parent: SXXWMixedCheckboxView) { self.parent = parent } }
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
     public func makeUIView(context: Context) -> SXXWMixedCheckbox { SXXWMixedCheckbox(value: value,label: label,theme: theme) }
@@ -25,12 +26,12 @@ public struct SXXWMixedCheckboxView: UIViewRepresentable {
 }
 
 public struct SXXWRadioView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemMotion
     @Environment(\.sxxwReducedMotion) private var hostMotion
     @Environment(\.isEnabled) private var enabled
     public var label: String,isSelected: Bool,onSelect: () -> Void
-    public init(_ label: String,isSelected: Bool,theme: SXXWUIKitTheme,onSelect: @escaping () -> Void) { self.label = label; self.isSelected = isSelected; self.theme = theme; self.onSelect = onSelect }
+    public init(_ label: String,isSelected: Bool,theme: SXXWUIKitTheme? = nil,onSelect: @escaping () -> Void) { self.label = label; self.isSelected = isSelected; self._theme = SXXWThemeSource(theme); self.onSelect = onSelect }
     public func makeUIView(context: Context) -> SXXWRadio { SXXWRadio(isSelected: isSelected,label: label,theme: theme) }
     public func updateUIView(_ view: SXXWRadio,context: Context) { view.setTheme(theme); view.prefersReducedMotion = systemMotion || hostMotion; view.semanticContentAttribute = context.environment.layoutDirection == .rightToLeft ? .forceRightToLeft : .forceLeftToRight; view.isEnabled = enabled; view.label = label; view.isSelectedValue = isSelected; view.onSelect = onSelect }
     @available(iOS 16.0, *) public func sizeThatFits(_ proposal: ProposedViewSize,uiView: SXXWRadio,context: Context) -> CGSize? { sxxwElementFittingSize(uiView,proposal: proposal) }
@@ -38,7 +39,7 @@ public struct SXXWRadioView: UIViewRepresentable {
 }
 
 public struct SXXWRadioGroupView<Value: Hashable>: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemMotion
     @Environment(\.sxxwReducedMotion) private var hostMotion
     @Environment(\.isEnabled) private var enabled
@@ -46,8 +47,8 @@ public struct SXXWRadioGroupView<Value: Hashable>: UIViewRepresentable {
     public var options: [SXXWElementOption<Value>]
     public var axis: NSLayoutConstraint.Axis
     public var onReselect: ((Value) -> Void)?
-    public init(options: [SXXWElementOption<Value>],value: Binding<Value?>,axis: NSLayoutConstraint.Axis = .vertical,theme: SXXWUIKitTheme,onReselect: ((Value) -> Void)? = nil) {
-        precondition(Set(options.map(\.value)).count == options.count); self.options = options; _value = value; self.axis = axis; self.theme = theme; self.onReselect = onReselect
+    public init(options: [SXXWElementOption<Value>],value: Binding<Value?>,axis: NSLayoutConstraint.Axis = .vertical,theme: SXXWUIKitTheme? = nil,onReselect: ((Value) -> Void)? = nil) {
+        precondition(Set(options.map(\.value)).count == options.count); self.options = options; _value = value; self.axis = axis; self._theme = SXXWThemeSource(theme); self.onReselect = onReselect
     }
     public final class Coordinator { var parent: SXXWRadioGroupView; init(_ parent: SXXWRadioGroupView) { self.parent = parent } }
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -61,7 +62,7 @@ public struct SXXWRadioGroupView<Value: Hashable>: UIViewRepresentable {
 }
 
 public struct SXXWSliderView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemMotion
     @Environment(\.sxxwReducedMotion) private var hostMotion
     @Environment(\.isEnabled) private var enabled
@@ -69,8 +70,8 @@ public struct SXXWSliderView: UIViewRepresentable {
     public var configuration: SXXWSliderConfiguration
     public var accessibleName: String,labels: [String],showsStops: Bool,isActive: Bool
     public var onStart: ((Double) -> Void)?,onEnd: ((Double) -> Void)?,onCancel: ((Double) -> Void)?
-    public init(value: Binding<Double>,configuration: SXXWSliderConfiguration = try! .init(),accessibleName: String,labels: [String] = [],showsStops: Bool = true,isActive: Bool = true,theme: SXXWUIKitTheme,onStart: ((Double) -> Void)? = nil,onEnd: ((Double) -> Void)? = nil,onCancel: ((Double) -> Void)? = nil) {
-        precondition(value.wrappedValue.isFinite); _value = value; self.configuration = configuration; self.accessibleName = accessibleName; self.labels = labels; self.showsStops = showsStops; self.isActive = isActive; self.theme = theme; self.onStart = onStart; self.onEnd = onEnd; self.onCancel = onCancel
+    public init(value: Binding<Double>,configuration: SXXWSliderConfiguration = try! .init(),accessibleName: String,labels: [String] = [],showsStops: Bool = true,isActive: Bool = true,theme: SXXWUIKitTheme? = nil,onStart: ((Double) -> Void)? = nil,onEnd: ((Double) -> Void)? = nil,onCancel: ((Double) -> Void)? = nil) {
+        precondition(value.wrappedValue.isFinite); _value = value; self.configuration = configuration; self.accessibleName = accessibleName; self.labels = labels; self.showsStops = showsStops; self.isActive = isActive; self._theme = SXXWThemeSource(theme); self.onStart = onStart; self.onEnd = onEnd; self.onCancel = onCancel
     }
     public final class Coordinator { var parent: SXXWSliderView; init(_ parent: SXXWSliderView) { self.parent = parent } }
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -86,11 +87,11 @@ public struct SXXWSliderView: UIViewRepresentable {
 }
 
 public struct SXXWValueProgressView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemMotion
     @Environment(\.sxxwReducedMotion) private var hostMotion
     public var value: Double?,shape: SXXWProgressShape,accessibleName: String,isActive: Bool
-    public init(value: Double? = nil,shape: SXXWProgressShape = .linear,accessibleName: String,isActive: Bool = true,theme: SXXWUIKitTheme) { precondition(value?.isFinite ?? true); self.value = value; self.shape = shape; self.accessibleName = accessibleName; self.isActive = isActive; self.theme = theme }
+    public init(value: Double? = nil,shape: SXXWProgressShape = .linear,accessibleName: String,isActive: Bool = true,theme: SXXWUIKitTheme? = nil) { precondition(value?.isFinite ?? true); self.value = value; self.shape = shape; self.accessibleName = accessibleName; self.isActive = isActive; self._theme = SXXWThemeSource(theme) }
     public func makeUIView(context: Context) -> SXXWValueProgress { try! SXXWValueProgress(value: value,shape: shape,accessibleName: accessibleName,theme: theme) }
     public func updateUIView(_ view: SXXWValueProgress,context: Context) { view.prefersReducedMotion = systemMotion || hostMotion; view.setTheme(theme); view.semanticContentAttribute = context.environment.layoutDirection == .rightToLeft ? .forceRightToLeft : .forceLeftToRight; view.shape = shape; try? view.setValue(value); view.isActive = isActive; view.accessibilityLabel = accessibleName }
     @available(iOS 16.0, *) public func sizeThatFits(_ proposal: ProposedViewSize,uiView: SXXWValueProgress,context: Context) -> CGSize? { sxxwElementFittingSize(uiView,proposal: proposal) }
@@ -98,16 +99,16 @@ public struct SXXWValueProgressView: UIViewRepresentable {
 }
 
 public struct SXXWCountBadgeView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     public var count: Int,cap: Int,showsZero: Bool,mode: SXXWNotificationBadgeMode,accessibleName: String
-    public init(count: Int = 0,cap: Int = 99,showsZero: Bool = false,mode: SXXWNotificationBadgeMode = .count,accessibleName: String,theme: SXXWUIKitTheme) { precondition(count >= 0 && cap > 0 && !accessibleName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty); self.count = count; self.cap = cap; self.showsZero = showsZero; self.mode = mode; self.accessibleName = accessibleName; self.theme = theme }
+    public init(count: Int = 0,cap: Int = 99,showsZero: Bool = false,mode: SXXWNotificationBadgeMode = .count,accessibleName: String,theme: SXXWUIKitTheme? = nil) { precondition(count >= 0 && cap > 0 && !accessibleName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty); self.count = count; self.cap = cap; self.showsZero = showsZero; self.mode = mode; self.accessibleName = accessibleName; self._theme = SXXWThemeSource(theme) }
     public func makeUIView(context: Context) -> SXXWCountBadge { SXXWCountBadge(count: count,cap: cap,mode: mode,accessibleName: accessibleName,theme: theme) }
     public func updateUIView(_ view: SXXWCountBadge,context: Context) { view.setTheme(theme); view.count = count; view.cap = cap; view.mode = mode; view.showsZero = showsZero; view.accessibleName = accessibleName }
     @available(iOS 16.0, *) public func sizeThatFits(_ proposal: ProposedViewSize,uiView: SXXWCountBadge,context: Context) -> CGSize? { sxxwElementFittingSize(uiView,proposal: proposal) }
 }
 
 public struct SXXWNumberInputView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemMotion
     @Environment(\.sxxwReducedMotion) private var hostMotion
     @Environment(\.isEnabled) private var enabled
@@ -116,8 +117,8 @@ public struct SXXWNumberInputView: UIViewRepresentable {
     public var actionImage: UIImage?
     public var numberFormat: SXXWInputNumberFormat,isReadOnly: Bool
     public var onAction: (() -> Void)?,onSubmit: ((String) -> Void)?
-    public init(text: Binding<String>,label: String? = nil,placeholder: String? = nil,hint: String? = nil,error: String? = nil,numberFormat: SXXWInputNumberFormat = .init(),isReadOnly: Bool = false,actionTitle: String? = nil,actionImage: UIImage? = nil,theme: SXXWUIKitTheme,onAction: (() -> Void)? = nil,onSubmit: ((String) -> Void)? = nil) {
-        precondition(SXXWInputNumberFormat.isCanonical(text.wrappedValue)); _text = text; self.label = label; self.placeholder = placeholder; self.hint = hint; self.error = error; self.numberFormat = numberFormat; self.isReadOnly = isReadOnly; self.actionTitle = actionTitle; self.actionImage = actionImage; self.theme = theme; self.onAction = onAction; self.onSubmit = onSubmit
+    public init(text: Binding<String>,label: String? = nil,placeholder: String? = nil,hint: String? = nil,error: String? = nil,numberFormat: SXXWInputNumberFormat = .init(),isReadOnly: Bool = false,actionTitle: String? = nil,actionImage: UIImage? = nil,theme: SXXWUIKitTheme? = nil,onAction: (() -> Void)? = nil,onSubmit: ((String) -> Void)? = nil) {
+        precondition(SXXWInputNumberFormat.isCanonical(text.wrappedValue)); _text = text; self.label = label; self.placeholder = placeholder; self.hint = hint; self.error = error; self.numberFormat = numberFormat; self.isReadOnly = isReadOnly; self.actionTitle = actionTitle; self.actionImage = actionImage; self._theme = SXXWThemeSource(theme); self.onAction = onAction; self.onSubmit = onSubmit
     }
     public final class Coordinator { var parent: SXXWNumberInputView; init(_ parent: SXXWNumberInputView) { self.parent = parent } }
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -131,14 +132,14 @@ public struct SXXWNumberInputView: UIViewRepresentable {
 }
 
 public struct SXXWInputPairView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemMotion
     @Environment(\.sxxwReducedMotion) private var hostMotion
     @Environment(\.isEnabled) private var enabled
     @Binding public var first: String
     @Binding public var second: String
     public var firstLabel: String?,secondLabel: String?,isReadOnly: Bool
-    public init(first: Binding<String>,second: Binding<String>,firstLabel: String? = nil,secondLabel: String? = nil,isReadOnly: Bool = false,theme: SXXWUIKitTheme) { _first = first; _second = second; self.firstLabel = firstLabel; self.secondLabel = secondLabel; self.isReadOnly = isReadOnly; self.theme = theme }
+    public init(first: Binding<String>,second: Binding<String>,firstLabel: String? = nil,secondLabel: String? = nil,isReadOnly: Bool = false,theme: SXXWUIKitTheme? = nil) { _first = first; _second = second; self.firstLabel = firstLabel; self.secondLabel = secondLabel; self.isReadOnly = isReadOnly; self._theme = SXXWThemeSource(theme) }
     public final class Coordinator { var parent: SXXWInputPairView; init(_ parent: SXXWInputPairView) { self.parent = parent } }
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
     public func makeUIView(context: Context) -> SXXWInputPair { SXXWInputPair(first: first,second: second,firstLabel: firstLabel,secondLabel: secondLabel,theme: theme) }
@@ -161,7 +162,7 @@ public struct SXXWInputPairView: UIViewRepresentable {
 }
 
 public struct SXXWPopupButtonView<Value,Content: UIView>: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemMotion
     @Environment(\.sxxwReducedMotion) private var hostMotion
     @Environment(\.isEnabled) private var enabled
@@ -169,7 +170,7 @@ public struct SXXWPopupButtonView<Value,Content: UIView>: UIViewRepresentable {
     private let makeContent: () -> Content
     private let updateContent: (Content,SXXWPopupButton<Value>) -> Void
     public var onResult: (SXXWPresentationResult<Value>) -> Void
-    public init(_ title: String,placement: SXXWPopupPlacement = .above,theme: SXXWUIKitTheme,makeContent: @escaping () -> Content,updateContent: @escaping (Content,SXXWPopupButton<Value>) -> Void = { _,_ in },onResult: @escaping (SXXWPresentationResult<Value>) -> Void) { self.title = title; self.placement = placement; self.theme = theme; self.makeContent = makeContent; self.updateContent = updateContent; self.onResult = onResult }
+    public init(_ title: String,placement: SXXWPopupPlacement = .above,theme: SXXWUIKitTheme? = nil,makeContent: @escaping () -> Content,updateContent: @escaping (Content,SXXWPopupButton<Value>) -> Void = { _,_ in },onResult: @escaping (SXXWPresentationResult<Value>) -> Void) { self.title = title; self.placement = placement; self._theme = SXXWThemeSource(theme); self.makeContent = makeContent; self.updateContent = updateContent; self.onResult = onResult }
     public func makeUIView(context: Context) -> SXXWPopupButton<Value> { SXXWPopupButton(title: title,content: makeContent(),theme: theme) }
     public func updateUIView(_ view: SXXWPopupButton<Value>,context: Context) { view.setTheme(theme); view.prefersReducedMotion = systemMotion || hostMotion; view.semanticContentAttribute = context.environment.layoutDirection == .rightToLeft ? .forceRightToLeft : .forceLeftToRight; view.button.title = title; view.placement = placement; view.isEnabled = enabled; view.onResult = onResult; if let content = view.content as? Content { updateContent(content,view) } }
     @available(iOS 16.0, *) public func sizeThatFits(_ proposal: ProposedViewSize,uiView: SXXWPopupButton<Value>,context: Context) -> CGSize? { sxxwElementFittingSize(uiView,proposal: proposal) }
@@ -177,10 +178,10 @@ public struct SXXWPopupButtonView<Value,Content: UIView>: UIViewRepresentable {
 }
 
 public struct SXXWTooltipView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.isEnabled) private var enabled
     public var title: String,text: String,accessibleName: String
-    public init(_ title: String,text: String,accessibleName: String,theme: SXXWUIKitTheme) { self.title = title; self.text = text; self.accessibleName = accessibleName; self.theme = theme }
+    public init(_ title: String,text: String,accessibleName: String,theme: SXXWUIKitTheme? = nil) { self.title = title; self.text = text; self.accessibleName = accessibleName; self._theme = SXXWThemeSource(theme) }
     public func makeUIView(context: Context) -> SXXWTooltip { SXXWTooltip(title: title,text: text,accessibleName: accessibleName,theme: theme) }
     public func updateUIView(_ view: SXXWTooltip,context: Context) { view.setTheme(theme); view.semanticContentAttribute = context.environment.layoutDirection == .rightToLeft ? .forceRightToLeft : .forceLeftToRight; view.button.title = title; view.button.accessibilityLabel = accessibleName; view.text = text; view.isEnabled = enabled }
     @available(iOS 16.0, *) public func sizeThatFits(_ proposal: ProposedViewSize,uiView: SXXWTooltip,context: Context) -> CGSize? { sxxwElementFittingSize(uiView,proposal: proposal) }

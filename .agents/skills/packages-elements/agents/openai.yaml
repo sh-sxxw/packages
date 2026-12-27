@@ -1,4 +1,4 @@
 interface:
   display_name: "共享组件库控件"
-  short_description: "维护三端通用控件并验证 UIKit 本体、SwiftUI 桥接与宿主交互"
-  default_prompt: "用 $packages-elements 检查受控输入框换肤后能否保留中文组字和光标。"
+  short_description: "维护三端通用控件，验证主题继承与显式覆盖、SwiftUI 桥接及交互"
+  default_prompt: "用 $packages-elements 检查省略 theme: 的 Swift 输入框能否跟随最近作用域，移除覆盖后是否保留中文组字和光标。"

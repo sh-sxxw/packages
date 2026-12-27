@@ -1,8 +1,8 @@
 #if canImport(UIKit)
 import UIKit
 
-@MainActor private func sxxwDateTrigger(_ placeholder: String,theme: SXXWUIKitTheme) -> SXXWButton {
-    let button = SXXWButton(placeholder,variant: .outlined,size: .large,theme: theme)
+@MainActor private func sxxwDateTrigger(_ placeholder: String) -> SXXWButton {
+    let button = SXXWButton(placeholder,variant: .outlined,size: .large)
     button.trailingImage = UIImage(systemName: "calendar")?.withAlignmentRectInsets(.zero)
     button.visualHeightOverride = 32; button.horizontalPaddingOverride = 10; button.styleTransitionDuration = 0.12; button.styleTransitionCurve = .standard
     button.recipe = { t,b in
@@ -41,9 +41,9 @@ public final class SXXWDatePicker: SXXWElementView {
     private let resultRelay = SXXWP1ResultRelay<SXXWCivilDate>()
     public private(set) var activeController: SXXWDatePickerController?
     public var weekdayLabels: [String] = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] { didSet { precondition(weekdayLabels.count == 7); activeController?.calendar.weekdayLabels = weekdayLabels } }
-    public init(value: SXXWCivilDate?,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),placeholder: String,confirmTitle: String,cancelTitle: String,theme: SXXWUIKitTheme) {
+    public init(value: SXXWCivilDate?,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),placeholder: String,confirmTitle: String,cancelTitle: String,theme: SXXWUIKitTheme? = nil) {
         self.value = value; self.initialMonth = initialMonth; self.dateConstraints = constraints; self.placeholder = placeholder; self.confirmTitle = confirmTitle; self.cancelTitle = cancelTitle
-        button = sxxwDateTrigger(placeholder,theme: theme); super.init(theme: theme); pin(button,in: self); button.onPress = { [weak self] in _ = self?.show() }; sxxwDateTriggerValue(button) { [weak self] in self?.value?.key }; updateTitle()
+        button = sxxwDateTrigger(placeholder); super.init(theme: theme); pin(button,in: self); button.onPress = { [weak self] in _ = self?.show() }; sxxwDateTriggerValue(button) { [weak self] in self?.value?.key }; updateTitle()
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init") }
     private func updateTitle() { button.title = value?.key ?? placeholder; button.accessibilityValue = value?.key; button.refreshTheme(); invalidateIntrinsicContentSize() }
@@ -60,7 +60,7 @@ public final class SXXWDatePicker: SXXWElementView {
     public override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { activeController?.cancel(.hostRemoved,animated: false) } }
     internal override func motionPreferenceDidChange() { activeController?.prefersReducedMotion = sxxwIsMotionReduced(for: self) }
     public override var intrinsicContentSize: CGSize { button.intrinsicContentSize }
-    public override func applyTheme(_ t: SXXWResolvedTheme) { button.setTheme(theme); activeController?.setTheme(theme) }
+    public override func applyTheme(_ t: SXXWResolvedTheme) { activeController?.setTheme(theme) }
 }
 
 @MainActor
@@ -78,9 +78,9 @@ public final class SXXWDateRangePicker: SXXWElementView {
     private let resultRelay = SXXWP1ResultRelay<SXXWDateRange>()
     public private(set) var activeController: SXXWDateRangePickerController?
     public var weekdayLabels: [String] = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] { didSet { precondition(weekdayLabels.count == 7); activeController?.calendar.weekdayLabels = weekdayLabels } }
-    public init(value: SXXWDateRange?,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),placeholder: String,confirmTitle: String,cancelTitle: String,theme: SXXWUIKitTheme) {
+    public init(value: SXXWDateRange?,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),placeholder: String,confirmTitle: String,cancelTitle: String,theme: SXXWUIKitTheme? = nil) {
         self.value = value; self.initialMonth = initialMonth; self.dateConstraints = constraints; self.placeholder = placeholder; self.confirmTitle = confirmTitle; self.cancelTitle = cancelTitle
-        button = sxxwDateTrigger(placeholder,theme: theme); super.init(theme: theme); pin(button,in: self); button.onPress = { [weak self] in _ = self?.show() }; sxxwDateTriggerValue(button) { [weak self] in self?.value.map { $0.start.key+" — "+$0.end.key } }; updateTitle()
+        button = sxxwDateTrigger(placeholder); super.init(theme: theme); pin(button,in: self); button.onPress = { [weak self] in _ = self?.show() }; sxxwDateTriggerValue(button) { [weak self] in self?.value.map { $0.start.key+" — "+$0.end.key } }; updateTitle()
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init") }
     private func updateTitle() { button.title = value.map { $0.start.key+" → "+$0.end.key } ?? placeholder; button.accessibilityValue = value.map { $0.start.key+" — "+$0.end.key }; button.refreshTheme(); invalidateIntrinsicContentSize() }
@@ -97,6 +97,6 @@ public final class SXXWDateRangePicker: SXXWElementView {
     public override func didMoveToWindow() { super.didMoveToWindow(); if window == nil { activeController?.cancel(.hostRemoved,animated: false) } }
     internal override func motionPreferenceDidChange() { activeController?.prefersReducedMotion = sxxwIsMotionReduced(for: self) }
     public override var intrinsicContentSize: CGSize { button.intrinsicContentSize }
-    public override func applyTheme(_ t: SXXWResolvedTheme) { button.setTheme(theme); activeController?.setTheme(theme) }
+    public override func applyTheme(_ t: SXXWResolvedTheme) { activeController?.setTheme(theme) }
 }
 #endif

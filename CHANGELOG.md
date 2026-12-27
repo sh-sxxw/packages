@@ -1,0 +1,16 @@
+# 变更记录
+
+## 0.0.5
+
+### Swift 主题继承
+
+- UIKit 支持在窗口或视图上设置 `sxxwTheme`。`SXXWThemeViewController()` 和依赖主题的 Elements 可省略 `theme:`，默认跟随最近作用域。显式指定仍优先，调用 `inheritTheme()` 恢复继承。
+- SwiftUI 包装默认读取最近的 `SXXWThemeScope`。宿主为独立创建的 `UIHostingController` 根视图注入同一实例。
+- 更新[App 主题接入指南](docs/app-theme.md#swift-主题继承)、[开发规范](SKILLS_SPEC.md)和项目技能。原生视图和静态样式由宿主刷新。使用旧版的 App 需要先核对其锁定版本支持的接口。
+
+### Swift 控件与系统样式
+
+- 新增支持滑动翻月和日期标记的月历、分组列表与卡片样式、色块、加载胶囊和自适应玻璃材质。
+- 修复独立玻璃栏在标签边界拖动松手时可能选错相邻项的问题。
+
+更多记录见 [Swift Theme](swift/CHANGELOG.md) 和 [Swift Elements](swift/ELEMENTS_CHANGELOG.md)。

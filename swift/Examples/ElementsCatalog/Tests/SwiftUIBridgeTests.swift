@@ -89,6 +89,17 @@ private struct MainTabStatePage: View {
     }
 }
 
+private struct TabThemeProbe: View {
+    @Environment(\.sxxwTheme) var inherited
+    @EnvironmentObject var observed: SXXWUIKitTheme
+    @State private var count = 0
+
+    var body: some View {
+        let mode = inherited === observed ? observed.controller.configuration.mode.rawValue : "mismatch"
+        return SXXWButtonView("\(mode) \(count)") { count += 1 }
+    }
+}
+
 private struct ModalHarness: View {
     @ObservedObject var model: BridgeModel
     let theme: SXXWUIKitTheme
@@ -202,6 +213,44 @@ private struct P1BridgeHarness: View {
 }
 
 final class SwiftUIBridgeTests: XCTestCase {
+    @MainActor func testCatalogButtonsShareHostAndKeepExplicitPreviewIsolated() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let light = try SXXWThemeOverrides.empty.withColor(.brandDefault, SXXWColor(hex: "#713DB5"))
+        let dark = try SXXWThemeOverrides.empty.withColor(.brandDefault, SXXWColor(hex: "#FFB34A"))
+        for usesSwiftUI in [false, true] {
+            let theme = SXXWUIKitTheme(configuration: .init(mode: .light, light: light, dark: dark))
+            let window = UIWindow(windowScene: scene)
+            // A different window theme makes a missing SwiftUI injection observable.
+            window.sxxwTheme = usesSwiftUI ? SXXWUIKitTheme() : theme
+            let page: UIViewController = usesSwiftUI
+                ? ElementsSwiftUIHostController(theme: theme, section: .button)
+                : ElementsSampleController(section: .button)
+            page.loadViewIfNeeded()
+            window.rootViewController = UINavigationController(rootViewController: page)
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true; window.rootViewController = nil }
+            await requireEventually { self.findButton("品牌按钮", in: page.view)?.theme === theme }
+            let inherited = try XCTUnwrap(findButton("品牌按钮", in: page.view))
+            let local = try XCTUnwrap(findButton("独立预览", in: page.view))
+            let preview = local.theme
+            XCTAssertFalse(preview === theme)
+            await requireEventually { inherited.visualBackgroundColor == theme.resolve(for: inherited.traitCollection).color(.brandDefault) }
+            let initial = inherited.visualBackgroundColor
+            let initialPreview = local.visualBackgroundColor
+
+            try XCTUnwrap(findButton("暗色", in: page.view)).activate()
+            await requireEventually {
+                theme.controller.configuration.mode == .dark &&
+                    inherited.visualBackgroundColor == theme.resolve(for: inherited.traitCollection).color(.brandDefault)
+            }
+            XCTAssertTrue(findButton("品牌按钮", in: page.view) === inherited)
+            XCTAssertNotEqual(inherited.visualBackgroundColor, initial)
+            XCTAssertTrue(findButton("独立预览", in: page.view)?.theme === preview)
+            XCTAssertEqual(preview.controller.configuration.mode, .light)
+            XCTAssertEqual(local.visualBackgroundColor, initialPreview)
+        }
+    }
+
     @MainActor func testP1SelectionGlyphOverflowSurvivesRealWindowRenderingAndRTL() throws {
         let theme = SXXWUIKitTheme(),host = UIViewController(),window = mount(host)
         try theme.controller.setMode(.light); host.view.backgroundColor = .white
@@ -1086,6 +1135,161 @@ final class SwiftUIBridgeTests: XCTestCase {
             if let button = monthDay(id, in: child) { return button }
         }
         return nil
+    }
+
+    @MainActor func testThemeScopePrecedenceAndControllerUpdatesWithoutRemounting() async throws {
+        let first = SXXWUIKitTheme()
+        let second = SXXWUIKitTheme()
+        let outer = SXXWUIKitTheme()
+        let override = SXXWUIKitTheme()
+        var page: SXXWThemeViewController?
+        var native: SXXWBadge?
+        func content(_ scope: SXXWUIKitTheme, explicit: SXXWUIKitTheme? = nil) -> some View {
+            SXXWThemeScope(theme: outer) {
+                VStack {
+                    SXXWButtonView("Outer") {}
+                    SXXWThemeScope(theme: scope) {
+                        SXXWInputView(text: .constant("编辑状态"), theme: explicit).frame(height: 80)
+                        SXXWThemedController(make: { theme in
+                            let controller = SXXWThemeViewController(theme: theme)
+                            page = controller
+                            return controller
+                        }, update: { $0.title = $0.theme.controller.configuration.mode.rawValue })
+                        .frame(height: 40)
+                        SXXWUIKitElement(make: { theme in
+                            let badge = SXXWBadge("Badge", theme: theme)
+                            native = badge
+                            return badge
+                        }, update: { $0.accessibilityValue = $0.theme.controller.configuration.mode.rawValue })
+                    }
+                }
+            }
+        }
+        let host = UIHostingController(rootView: content(first))
+        let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { page?.theme === first && native?.theme === first }
+        let controller = try XCTUnwrap(page)
+        let badge = try XCTUnwrap(native)
+        let input = try XCTUnwrap(find(SXXWInput.self, in: host.view))
+        let button = try XCTUnwrap(findButton("Outer", in: host.view))
+        XCTAssertTrue(button.theme === outer)
+        XCTAssertTrue(input.theme === first)
+        input.textField.becomeFirstResponder()
+        let selection = input.selectedOffsets
+        host.rootView = content(first, explicit: override)
+        await requireEventually { input.theme === override }
+        host.rootView = content(second, explicit: override)
+        await requireEventually { controller.theme === second && badge.theme === second }
+        XCTAssertTrue(input.theme === override)
+        host.rootView = content(second)
+        await requireEventually { input.theme === second }
+        try second.controller.setMode(.dark)
+        await requireEventually { controller.title == "dark" && badge.accessibilityValue == "dark" }
+        XCTAssertTrue(button.theme === outer)
+        XCTAssertTrue(page === controller && native === badge)
+        XCTAssertTrue(find(SXXWInput.self, in: host.view) === input)
+        XCTAssertTrue(input.textField.isFirstResponder)
+        XCTAssertEqual(input.selectedOffsets, selection)
+    }
+
+    @MainActor func testUnscopedWrappersHaveStableIndependentFallbacks() async throws {
+        func content(_ scope: SXXWUIKitTheme?) -> some View {
+            VStack {
+                SXXWButtonView("One") {}.environment(\.sxxwTheme, scope)
+                SXXWButtonView("Two") {}
+            }
+        }
+        let host = UIHostingController(rootView: content(nil))
+        let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { self.findButton("Two", in: host.view) != nil }
+        let first = try XCTUnwrap(findButton("One", in: host.view))
+        let second = try XCTUnwrap(findButton("Two", in: host.view))
+        let one = first.theme, two = second.theme
+        XCTAssertFalse(one === two)
+        try one.controller.setMode(.dark)
+        XCTAssertEqual(two.controller.configuration.mode, .system)
+        let scoped = SXXWUIKitTheme()
+        host.rootView = content(scoped)
+        await requireEventually { first.theme === scoped && second.theme === two }
+        host.rootView = content(nil)
+        await requireEventually { first.theme === one && second.theme === two }
+        XCTAssertEqual(first.overrideUserInterfaceStyle, .dark)
+    }
+
+    @MainActor func testMainTabHostingRestoresBothThemeEnvironmentPathsAndKeepsState() async throws {
+        let scope = SXXWUIKitTheme(configuration: .init(mode: .light))
+        let override = SXXWUIKitTheme(configuration: .init(mode: .dark))
+        func content(_ scope: SXXWUIKitTheme?, explicit: SXXWUIKitTheme? = nil) -> some View {
+            SXXWMainTabView(tabs: [.init(id: 1, title: "Home")], selection: .constant(1), theme: explicit) { _ in
+                TabThemeProbe()
+            }.environment(\.sxxwTheme, scope)
+        }
+        let host = UIHostingController(rootView: content(nil))
+        let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { self.findButton("system 0", in: host.view) != nil }
+        let button = try XCTUnwrap(findButton("system 0", in: host.view))
+        let fallback = button.theme
+        button.activate()
+        await requireEventually { button.title == "system 1" }
+        host.rootView = content(scope)
+        await requireEventually { button.theme === scope && button.title == "light 1" }
+        host.rootView = content(scope, explicit: override)
+        await requireEventually { button.theme === override && button.title == "dark 1" }
+        host.rootView = content(scope)
+        await requireEventually { button.theme === scope && button.title == "light 1" }
+        try scope.controller.setMode(.dark)
+        await requireEventually { button.title == "dark 1" }
+        host.rootView = content(nil)
+        await requireEventually { button.theme === fallback && button.title == "system 1" }
+        XCTAssertTrue(findButton("system 1", in: host.view) === button)
+    }
+
+    @MainActor func testModalAndPopupRebindAlreadyPresentedNativeContent() async throws {
+        let first = SXXWUIKitTheme()
+        let second = SXXWUIKitTheme()
+        let model = BridgeModel()
+        func content(_ scope: SXXWUIKitTheme) -> some View {
+            SXXWThemeScope(theme: scope) {
+                VStack {
+                    SXXWPopupButtonView<Void, SXXWInput>("Open", makeContent: {
+                        SXXWInput(text: "Popup")
+                    }, onResult: { _ in model.events.append("popup") })
+                    SXXWModalHost<String>(isPresented: Binding(get: { model.presented }, set: { model.presented = $0 }),
+                                          make: { result in
+                        let dialog = SXXWDialogController<String>(title: "Modal", content: SXXWInput(text: "Modal"),
+                                                                  onResult: result)
+                        model.dialog = dialog
+                        return dialog
+                    }, onResult: { _ in model.events.append("modal") }).frame(width: 120, height: 40)
+                }
+            }
+        }
+        let host = UIHostingController(rootView: content(first))
+        let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        await requireEventually { model.dialog?.viewIfLoaded?.window != nil }
+        let dialog = try XCTUnwrap(model.dialog)
+        let field = try XCTUnwrap(dialog.content as? SXXWInput)
+        XCTAssertTrue(dialog.theme === first && field.theme === first)
+        host.rootView = content(second)
+        await requireEventually { dialog.theme === second && field.theme === second }
+        XCTAssertTrue(model.dialog === dialog && model.events.isEmpty)
+        dialog.cancel(.programmatic, animated: false)
+        await requireEventually { model.events == ["modal"] }
+        let trigger = try XCTUnwrap(find(SXXWPopupButton<Void>.self, in: host.view))
+        XCTAssertTrue(trigger.show())
+        let popup = try XCTUnwrap(trigger.activePopup)
+        let editor = try XCTUnwrap(trigger.content as? SXXWInput)
+        await requireEventually { editor.window != nil && editor.theme === second }
+        host.rootView = content(first)
+        await requireEventually { trigger.theme === first && popup.theme === first && editor.theme === first }
+        XCTAssertTrue(trigger.activePopup === popup)
+        XCTAssertEqual(editor.text, "Popup")
+        trigger.close()
+        await requireEventually { model.events == ["modal", "popup"] }
     }
 
     @MainActor func testMonthGridScopeReplacementAndLocalOverrides() async throws {

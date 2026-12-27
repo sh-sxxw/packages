@@ -1,16 +1,22 @@
 #if canImport(UIKit)
 import UIKit
 
-/// Subclass to theme native system controls. This is a scope host, not an elements library.
+/// Subclass to theme native controls. An omitted theme follows the enclosing scope.
 @MainActor
 open class SXXWThemeViewController: UIViewController {
-    public private(set) var theme: SXXWUIKitTheme
+    private let binding: SXXWThemeBinding
+    public var theme: SXXWUIKitTheme { binding.theme }
     public private(set) var localOverrides: SXXWThemeOverrides = .empty
     public private(set) var lastResolutionError: Error?
-    private var observation: SXXWThemeObservation?
 
+    /// Keep the original designated initializer available to existing subclasses.
     public init(theme: SXXWUIKitTheme) {
-        self.theme = theme
+        binding = SXXWThemeBinding(theme)
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    public init(theme: SXXWUIKitTheme? = nil) {
+        binding = SXXWThemeBinding(theme)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -23,21 +29,41 @@ open class SXXWThemeViewController: UIViewController {
         if isViewLoaded { refreshTheme() }
     }
 
-    /// Rebinds a host to another explicit scope without recreating native controls.
-    public func setTheme(_ value: SXXWUIKitTheme) {
-        guard theme !== value else { return }
-        stopObservingTheme()
-        theme = value
-        if isViewLoaded {
-            startObservingTheme()
-            refreshTheme()
-        }
+    public func setTheme(_ value: SXXWUIKitTheme) { binding.setOverride(value) }
+    public func inheritTheme() { binding.setOverride(nil) }
+
+    /// Anchored surfaces may be presented outside the anchor's view hierarchy.
+    package weak var themeAnchor: UIView? {
+        didSet { if isViewLoaded { binding.updateSource() } }
+    }
+
+    private func externalSource() -> UIView? {
+        if let themeAnchor { return themeAnchor }
+        if parent == nil, let presenter = presentingViewController { return presenter.viewIfLoaded }
+        return viewIfLoaded?.superview == nil ? parent?.viewIfLoaded : nil
     }
 
     open override func viewDidLoad() {
         super.viewDidLoad()
-        startObservingTheme()
+        binding.attach(to: view, externalSource: { [weak self] in self?.externalSource() }) { [weak self] in
+            self?.refreshTheme()
+        }
         refreshTheme()
+    }
+
+    open override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        binding.updateSource()
+    }
+
+    open override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        binding.updateSource()
+    }
+
+    open override func didMove(toParent parent: UIViewController?) {
+        super.didMove(toParent: parent)
+        if isViewLoaded { binding.updateSource() }
     }
 
     open override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -54,7 +80,6 @@ open class SXXWThemeViewController: UIViewController {
             lastResolutionError = nil
             applyTheme(resolved)
         } catch {
-            // Preserve the last valid UI; the host can inspect the invalid composition.
             lastResolutionError = error
         }
     }
@@ -66,10 +91,6 @@ open class SXXWThemeViewController: UIViewController {
     }
 
     /// Detach this host without disposing a controller shared by other hosts.
-    public func stopObservingTheme() { observation?.cancel(); observation = nil }
-
-    private func startObservingTheme() {
-        observation = try? theme.controller.observe(deliverCurrent: false) { [weak self] _ in self?.refreshTheme() }
-    }
+    public func stopObservingTheme() { binding.stop() }
 }
 #endif

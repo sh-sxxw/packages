@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.0.5
+
+- UIKit 在窗口或子树设置 `sxxwTheme`。页面默认继承，`setTheme(_:)` 固定实例，`inheritTheme()` 恢复。SwiftUI 宿主默认读取最近的 `SXXWThemeScope`。
 
 - 新增 `SXXWSystemTheme.configuration(tint:onTint:style:)` 和 `dynamicComponentColor(_:)`。App 可以分别配置强调色、前景色、排版和圆角，原生控件与 Elements 可使用同一份配置。
 
@@ -8,6 +10,9 @@
 
 - 新增 `SXXWSystemTheme.floatingEffect`，按系统版本和宿主偏好选择原生 Liquid Glass 或指定模糊材质。
 - 新增可选的 `SXXWSystemTheme`，统一 UIKit 语义色、字体、间距和卡片、标签样式。`makeTheme()` 按作用域创建独立主题，保留原标准配方。
+
+## 0.0.4 及更早版本
+
 - 修复显式自定义可变字体的字重映射，按文字角色设置 `wght` 轴并保留其余轴与单次 Dynamic Type 缩放；catalog 提供中文字体回退和完整控件、导航字体适配。
 
 - 新增三个独立 theme 产品：平台无关的配置与控制器、UIKit 解析与作用域 host、SwiftUI 同实例封装。

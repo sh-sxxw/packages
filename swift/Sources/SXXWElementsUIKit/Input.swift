@@ -38,10 +38,22 @@ open class SXXWInput: SXXWElementView, UITextFieldDelegate {
     public var onSubmit: ((String) -> Void)?
     public var onClear: (() -> Void)?
     public var text: String { textField.text ?? "" }
+    // Preserve the designated initializer overridden by existing subclasses.
     public init(text: String = "", label: String? = nil, placeholder: String? = nil, theme: SXXWUIKitTheme) {
         self.label = label; self.placeholder = placeholder
-        clearButton = SXXWButton("", image: UIImage(systemName: "xmark"), variant: .text, size: .small, theme: theme)
+        clearButton = SXXWButton("", image: UIImage(systemName: "xmark"), variant: .text, size: .small)
         super.init(theme: theme)
+        configureInput(text: text)
+    }
+
+    public init(text: String = "", label: String? = nil, placeholder: String? = nil, theme: SXXWUIKitTheme? = nil) {
+        self.label = label; self.placeholder = placeholder
+        clearButton = SXXWButton("", image: UIImage(systemName: "xmark"), variant: .text, size: .small)
+        super.init(theme: theme)
+        configureInput(text: text)
+    }
+
+    private func configureInput(text: String) {
         column.axis = .vertical; column.spacing = 8
         fieldRow.axis = .horizontal; fieldRow.spacing = 8; fieldRow.alignment = .center
         leadingView.axis = .horizontal; trailingView.axis = .horizontal
@@ -54,7 +66,7 @@ open class SXXWInput: SXXWElementView, UITextFieldDelegate {
         textField.accessibilityLabel = label
         textField.addTarget(self, action: #selector(editingChanged), for: .editingChanged)
         fieldRow.addArrangedSubview(leadingView); fieldRow.addArrangedSubview(textField)
-        fieldRow.addArrangedSubview(trailingView); fieldRow.addArrangedSubview(clearButton)
+        fieldRow.addArrangedSubview(trailingView)
         textField.setContentHuggingPriority(.defaultLow, for: .horizontal)
         pin(fieldRow, in: fieldContainer, insets: .init(top: 0, leading: 12, bottom: 0, trailing: 12))
         fieldContainer.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
@@ -65,6 +77,7 @@ open class SXXWInput: SXXWElementView, UITextFieldDelegate {
         clearButton.titleLabel.isHidden = true
         clearButton.setContentHuggingPriority(.required, for: .horizontal)
         clearButton.recipe = { t, button in button.setContentForeground(button.isEnabled ? t.componentColor(button.isHovered ? .inputClearHover : .inputClear) : t.color(.contentDisabled)) }
+        fieldRow.addArrangedSubview(clearButton)
         clearButton.onPress = { [weak self] in self?.clear() }
         updateInteraction(); refreshTheme()
     }
@@ -140,7 +153,7 @@ open class SXXWInput: SXXWElementView, UITextFieldDelegate {
         fieldContainer.layer.borderWidth = 1
         fieldContainer.layer.borderColor = (error != nil || focused || resolved.appearance == .dark ? resolved.color(outline) : .clear).cgColor
         alpha = isEnabled ? 1 : 0.5
-        clearButton.setTheme(theme); configureStyle?(self, resolved)
+        configureStyle?(self, resolved)
         let target = [fieldContainer.backgroundColor ?? .clear, fieldContainer.layer.borderColor.map(UIColor.init(cgColor:)) ?? .clear]
         if outlineTarget != target {
             let from = outlineTarget.isEmpty ? target : prior; outlineTarget = target
@@ -160,9 +173,9 @@ open class SXXWInput: SXXWElementView, UITextFieldDelegate {
 public final class SXXWSearchInput: SXXWInput {
     private let searchImage = UIImageView(image: UIImage(systemName: "magnifyingglass"))
     private var searchTarget: UIColor?
-    public override init(text: String = "", label: String? = nil, placeholder: String? = nil, theme: SXXWUIKitTheme) {
+    public override init(text: String = "", label: String? = nil, placeholder: String? = nil, theme: SXXWUIKitTheme? = nil) {
         super.init(text: text, label: label, placeholder: placeholder, theme: theme)
-        searchImage.tintColor = theme.resolve(for: traitCollection).color(.iconNeutral)
+        searchImage.tintColor = self.theme.resolve(for: traitCollection).color(.iconNeutral)
         searchImage.isAccessibilityElement = false
         leadingView.addArrangedSubview(searchImage)
         textField.returnKeyType = .search; showsClearButton = true
@@ -183,8 +196,8 @@ public final class SXXWSecureInput: SXXWInput {
     public let visibilityButton: SXXWButton
     public var onVisibilityChanged: ((Bool) -> Void)?
     public init(text: String = "", label: String? = nil, placeholder: String? = nil,
-                isVisible: Bool = false, visibilityAccessibleName: String, theme: SXXWUIKitTheme) {
-        visibilityButton = SXXWButton("", image: UIImage(systemName: "eye"), variant: .text, size: .small, theme: theme)
+                isVisible: Bool = false, visibilityAccessibleName: String, theme: SXXWUIKitTheme? = nil) {
+        visibilityButton = SXXWButton("", image: UIImage(systemName: "eye"), variant: .text, size: .small)
         super.init(text: text, label: label, placeholder: placeholder, theme: theme)
         textField.isSecureTextEntry = !isVisible; textField.textContentType = .password
         visibilityButton.accessibilityLabel = visibilityAccessibleName
@@ -201,7 +214,7 @@ public final class SXXWSecureInput: SXXWInput {
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init") }
     public override func applyTheme(_ resolved: SXXWResolvedTheme) {
-        super.applyTheme(resolved); visibilityButton.setTheme(theme); visibilityButton.isEnabled = isEnabled && !isReadOnly
+        super.applyTheme(resolved); visibilityButton.isEnabled = isEnabled && !isReadOnly
     }
     internal override func updateInteraction() {
         super.updateInteraction(); visibilityButton.isEnabled = isEnabled && !isReadOnly

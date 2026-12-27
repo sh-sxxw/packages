@@ -127,7 +127,7 @@ public final class SXXWLiquidGlassTabBar: SXXWElementView {
     internal private(set) var animationRenderCount = 0
     internal var isInteracting: Bool { down || dragging }
 
-    public init(tabs: [SXXWLiquidGlassTab], selectedIndex: Int, materialMode: SXXWGlassMaterialMode = .automatic, theme: SXXWUIKitTheme) throws {
+    public init(tabs: [SXXWLiquidGlassTab], selectedIndex: Int, materialMode: SXXWGlassMaterialMode = .automatic, theme: SXXWUIKitTheme? = nil) throws {
         try Self.validate(tabs, selectedIndex: selectedIndex)
         self.tabs = tabs; self.selectedIndex = selectedIndex; self.materialMode = materialMode
         super.init(theme: theme)

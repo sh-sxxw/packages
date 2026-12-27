@@ -110,7 +110,9 @@ final class LiquidGlassCatalogController: SXXWThemeViewController {
         navigationItem.rightBarButtonItem = appearance
 
         if usesSwiftUI {
-            embed(UIHostingController(rootView: LiquidGlassSwiftUIExample(theme: theme)))
+            embed(UIHostingController(rootView: SXXWThemeScope(theme: theme) {
+                LiquidGlassSwiftUIExample()
+            }))
         } else {
             installUIKitTabs()
         }
@@ -294,13 +296,12 @@ private final class LiquidGlassPage: SXXWElementView {
 
 @MainActor
 private struct LiquidGlassSwiftUIExample: View {
-    @ObservedObject var theme: SXXWUIKitTheme
     @State private var state = GlassCatalogState()
 
     var body: some View {
         SXXWMainTabView(tabs: GlassCatalogTab.allCases.map(\.tab),
                         selection: Binding(get: { state.selected }, set: { state.requestSelection($0) })) { tab in
-            LiquidGlassHostedPage(tab: tab, theme: theme, state: state,
+            LiquidGlassHostedPage(tab: tab, state: state,
                                   onAcceptChanges: { state.acceptChanges($0) }, onNext: { state.selectNext() })
                 .ignoresSafeArea(.container, edges: .bottom)
         }
@@ -310,7 +311,7 @@ private struct LiquidGlassSwiftUIExample: View {
 
 private struct LiquidGlassHostedPage: UIViewControllerRepresentable {
     let tab: GlassCatalogTab
-    let theme: SXXWUIKitTheme
+    @EnvironmentObject private var theme: SXXWUIKitTheme
     let state: GlassCatalogState
     let onAcceptChanges: (Bool) -> Void
     let onNext: () -> Void

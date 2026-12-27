@@ -10,7 +10,7 @@ final class CatalogLabel: SXXWElementView {
         get { label.text ?? "" }
         set { label.text = newValue; invalidateIntrinsicContentSize() }
     }
-    init(_ text: String, theme: SXXWUIKitTheme, style: Style = .body) {
+    init(_ text: String, theme: SXXWUIKitTheme? = nil, style: Style = .body) {
         self.style = style
         super.init(theme: theme)
         label.text = text; label.numberOfLines = 0
@@ -37,6 +37,13 @@ final class CatalogLabel: SXXWElementView {
         label.textColor = t.color(style == .caption || style == .detail ? .contentSecondary : .contentPrimary)
     }
     override var intrinsicContentSize: CGSize { label.intrinsicContentSize }
+}
+
+/// Only the comparison button owns an isolated preview. The page always follows its window.
+@MainActor
+func makeButtonPreviewTheme() -> SXXWUIKitTheme {
+    let accent = try! SXXWThemeOverrides.empty.withColor(.brandDefault, SXXWColor(hex: "#096B63"))
+    return SXXWUIKitTheme(configuration: CatalogTypography.configuration(.init(mode: .light, light: accent)))
 }
 
 enum SampleChoice: String, Hashable { case first, second, disabled, missing }
@@ -69,9 +76,9 @@ final class ElementsSampleController: SXXWThemeViewController {
     private var appearanceButton: UIBarButtonItem?
     private let navigationTitleLabel = UILabel()
 
-    init(theme: SXXWUIKitTheme, section: CatalogSection) {
+    init(section: CatalogSection) {
         sectionKind = section
-        super.init(theme: theme)
+        super.init()
     }
     required init?(coder: NSCoder) { fatalError("Use init") }
 
@@ -112,19 +119,19 @@ final class ElementsSampleController: SXXWThemeViewController {
             stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 24),
             stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -80),
         ])
-        stack.addArrangedSubview(CatalogLabel(sectionKind.title, theme: theme, style: .title))
-        stack.addArrangedSubview(CatalogLabel(sectionKind.detail, theme: theme, style: .caption))
+        stack.addArrangedSubview(CatalogLabel(sectionKind.title, style: .title))
+        stack.addArrangedSubview(CatalogLabel(sectionKind.detail, style: .caption))
         let modes = UIStackView(); modes.axis = .horizontal; modes.spacing = 8
         modes.distribution = .fillEqually
         for (name, mode) in [("系统", SXXWThemeMode.system), ("亮色", .light), ("暗色", .dark)] {
-            let button = SXXWButton(name, variant: .text, size: .small, theme: theme) { [weak self] in
+            let button = SXXWButton(name, variant: .text, size: .small) { [weak self] in
                 try? self?.theme.controller.setMode(mode)
             }
             button.accessibilityIdentifier = "elements-mode-\(mode.rawValue)"
             modes.addArrangedSubview(button)
         }
         stack.addArrangedSubview(modes)
-        eventLabel = CatalogLabel("点击次数：0 · 尚未操作", theme: theme, style: .caption)
+        eventLabel = CatalogLabel("点击次数：0 · 尚未操作", style: .caption)
         eventLabel.label.accessibilityIdentifier = "elements-events"
         stack.addArrangedSubview(eventLabel)
         switch sectionKind {
@@ -181,14 +188,14 @@ final class ElementsSampleController: SXXWThemeViewController {
         content.setContentHuggingPriority(.required, for: .horizontal)
         return result
     }
-    private func note(_ text: String) -> CatalogLabel { CatalogLabel(text, theme: theme, style: .caption) }
+    private func note(_ text: String) -> CatalogLabel { CatalogLabel(text, style: .caption) }
     private func card(_ title: String, _ caption: String, _ views: [UIView]) {
-        let body = column([CatalogLabel(title, theme: theme, style: .section)] + views)
-        stack.addArrangedSubview(CatalogPreviewCard(title: caption, content: body, theme: theme))
+        let body = column([CatalogLabel(title, style: .section)] + views)
+        stack.addArrangedSubview(CatalogPreviewCard(title: caption, content: body))
     }
     private func action(_ title: String, variant: SXXWButtonVariant = .tonal,
                         id: String? = nil, perform: @escaping () -> Void) -> UIView {
-        let button = SXXWButton(title, variant: variant, size: .small, theme: theme, onPress: perform)
+        let button = SXXWButton(title, variant: variant, size: .small, onPress: perform)
         button.accessibilityIdentifier = id
         return leading(button)
     }
@@ -204,21 +211,21 @@ final class ElementsSampleController: SXXWThemeViewController {
             ("品牌按钮", .filled), ("中性按钮", .tonal), ("描边按钮", .outlined), ("文字按钮", .text),
         ]
         let styles = examples.map { title, variant -> UIView in
-            let button = SXXWButton(title, variant: variant, theme: theme) { [weak self] in self?.record(title) }
+            let button = SXXWButton(title, variant: variant) { [weak self] in self?.record(title) }
             button.accessibilityIdentifier = "elements-button-\(variant)"
             return leading(button)
         }
         card("基础样式", "点击可用按钮查看反馈，四种样式表达不同的操作层级。", styles)
         card("尺寸档位", "视觉高度、间距、字号、圆角和图标随档位改变；触控范围独立保留。",
              SXXWElementSize.allCases.map { size in
-                 let button = SXXWButton("\(Int(size.rawValue)) · 按钮示例", size: size, theme: theme) { [weak self] in
+                 let button = SXXWButton("\(Int(size.rawValue)) · 按钮示例", size: size) { [weak self] in
                      self?.record("体验 \(Int(size.rawValue)) 档位")
                  }
                  return leading(button)
              })
-        let disabled = SXXWButton("禁用按钮", theme: theme) { [weak self] in self?.record("不应触发") }
+        let disabled = SXXWButton("禁用按钮") { [weak self] in self?.record("不应触发") }
         disabled.isEnabled = false; disabled.accessibilityIdentifier = "elements-disabled"
-        let loading = SXXWButton("开始加载", theme: theme)
+        let loading = SXXWButton("开始加载")
         loading.loadingAccessibilityValue = "加载中"
         loading.accessibilityIdentifier = "elements-loading"
         loading.onPress = { [weak self, weak loading] in loading?.isLoading = true; self?.record("开始加载") }
@@ -227,33 +234,37 @@ final class ElementsSampleController: SXXWThemeViewController {
               action("结束加载", variant: .text) { [weak self, weak loading] in
                   loading?.isLoading = false; self?.record("结束加载")
               }])
+        let local = SXXWButton("独立预览", theme: makeButtonPreviewTheme()) { [weak self] in
+            self?.record("独立预览")
+        }
+        card("局部主题", "切换明暗时，只有这个按钮保留浅色预览和青绿色品牌色。", [leading(local)])
     }
 
     private func iconPage() {
         let icon = try! SXXWIconButton(image: UIImage(systemName: "heart")!, accessibleName: "收藏",
-                                      tooltip: "切换收藏状态", theme: theme)
+                                      tooltip: "切换收藏状态")
         var saved = false
         icon.onPress = { [weak self, weak icon] in
             saved.toggle(); icon?.image = UIImage(systemName: saved ? "heart.fill" : "heart")
             self?.record(saved ? "已收藏" : "已取消收藏")
         }
-        let disabled = try! SXXWIconButton(image: UIImage(systemName: "trash")!, accessibleName: "删除（禁用）", theme: theme)
+        let disabled = try! SXXWIconButton(image: UIImage(systemName: "trash")!, accessibleName: "删除（禁用）")
         disabled.isEnabled = false
         card("图标操作", "提供可读名称；图形大小与触控区域分开。", [leading(icon), leading(disabled)])
     }
 
     private func inputPage() {
-        let field = SXXWInput(label: "标准输入", placeholder: "输入中文后切换外观", theme: theme)
+        let field = SXXWInput(label: "标准输入", placeholder: "输入中文后切换外观")
         field.textField.accessibilityIdentifier = "elements-input"
         field.showsClearButton = true; field.clearAccessibleName = "清除输入"
         field.hint = "输入、清除与外部更新分别处理。"
         field.onTextChanged = { [weak self] _ in self?.feedback("文本已更新") }
         field.onClear = { [weak self] in self?.record("清除输入") }
-        let error = SXXWInput(text: "示例内容", label: "错误反馈", theme: theme)
+        let error = SXXWInput(text: "示例内容", label: "错误反馈")
         error.error = "请检查输入内容"
-        let readOnly = SXXWInput(text: "只读内容可选取和复制", label: "只读", theme: theme)
+        let readOnly = SXXWInput(text: "只读内容可选取和复制", label: "只读")
         readOnly.isReadOnly = true
-        let disabled = SXXWInput(text: "此项暂不可编辑", label: "禁用", theme: theme)
+        let disabled = SXXWInput(text: "此项暂不可编辑", label: "禁用")
         disabled.isEnabled = false
         card("交互与外部同步", "外部同步不产生用户输入事件，原生编辑行适配为 44pt。",
              [field, action("程序化更新文本", id: "elements-input-programmatic") { [weak self, weak field] in
@@ -263,7 +274,7 @@ final class ElementsSampleController: SXXWThemeViewController {
     }
 
     private func searchPage() {
-        let field = SXXWSearchInput(label: "搜索内容", placeholder: "输入并明确提交", theme: theme)
+        let field = SXXWSearchInput(label: "搜索内容", placeholder: "输入并明确提交")
         field.clearAccessibleName = "清除搜索"; field.textField.accessibilityIdentifier = "elements-search"
         field.onSubmit = { [weak self] in self?.record("搜索：\($0)") }
         field.onClear = { [weak self] in self?.record("清除搜索") }
@@ -272,18 +283,18 @@ final class ElementsSampleController: SXXWThemeViewController {
 
     private func securePage() {
         let field = SXXWSecureInput(label: "安全文本", placeholder: "输入后切换显隐",
-                                   visibilityAccessibleName: "切换文本显示", theme: theme)
+                                   visibilityAccessibleName: "切换文本显示")
         field.textField.accessibilityIdentifier = "elements-secure"
         field.onVisibilityChanged = { [weak self] in self?.record($0 ? "已显示文本" : "已隐藏文本") }
         field.onTextChanged = { [weak self] _ in self?.feedback("安全文本已更新") }
         let readOnly = SXXWSecureInput(text: "只读示例", label: "只读安全文本",
-                                      visibilityAccessibleName: "不可切换显示", theme: theme)
+                                      visibilityAccessibleName: "不可切换显示")
         readOnly.isReadOnly = true
         card("安全文本与显隐", "显隐不更改文本或触发输入事件，示例反馈不泄露明文。", [field, readOnly])
     }
 
     private func checkboxPage() {
-        let field = SXXWCheckbox(label: "同意示例选项", theme: theme)
+        let field = SXXWCheckbox(label: "同意示例选项")
         field.accessibilityIdentifier = "elements-checkbox"
         var changes = 0
         let status = note("当前：未选中 · 用户回调：0 次")
@@ -291,9 +302,9 @@ final class ElementsSampleController: SXXWThemeViewController {
             field?.value = value; changes += 1
             status.text = "当前：\(value ? "已选中" : "未选中") · 用户回调：\(changes) 次"
         }
-        let selected = SXXWCheckbox(value: true, label: "固定选中，未提供回调", theme: theme)
-        let off = SXXWCheckbox(label: "禁用，未选中", theme: theme); off.isEnabled = false
-        let on = SXXWCheckbox(value: true, label: "禁用，已选中", theme: theme); on.isEnabled = false
+        let selected = SXXWCheckbox(value: true, label: "固定选中，未提供回调")
+        let off = SXXWCheckbox(label: "禁用，未选中"); off.isEnabled = false
+        let on = SXXWCheckbox(value: true, label: "禁用，已选中"); on.isEnabled = false
         card("交互与程序化更新", "点击标签或方框都只发送一次受控变化。",
              [field, status, action("程序化切换选中") { [weak field] in
                  guard let field else { return }; field.value.toggle()
@@ -307,7 +318,7 @@ final class ElementsSampleController: SXXWThemeViewController {
         var changes = 0
         let sizes: [(String, SXXWSwitchSize)] = [("md", .medium), ("sm", .small)]
         switchControls = sizes.map { name, size in
-            let control = SXXWSwitch(size: size, accessibleName: "\(name) 演示开关", theme: theme)
+            let control = SXXWSwitch(size: size, accessibleName: "\(name) 演示开关")
             control.onAccessibilityValue = "开启"; control.offAccessibilityValue = "关闭"
             control.accessibilityIdentifier = "elements-switch-\(name)"
             control.onValueChanged = { [weak self] value in
@@ -325,10 +336,10 @@ final class ElementsSampleController: SXXWThemeViewController {
                   status.text = "当前：\(next ? "开启" : "关闭") · 用户回调：\(changes) 次"
               }])
         for (name, size) in sizes {
-            let on = SXXWSwitch(value: true, size: size, accessibleName: "\(name) 固定开启", theme: theme)
-            let off = SXXWSwitch(size: size, accessibleName: "\(name) 固定关闭", theme: theme)
-            let disabledOn = SXXWSwitch(value: true, size: size, accessibleName: "\(name) 禁用开启", theme: theme)
-            let disabledOff = SXXWSwitch(size: size, accessibleName: "\(name) 禁用关闭", theme: theme)
+            let on = SXXWSwitch(value: true, size: size, accessibleName: "\(name) 固定开启")
+            let off = SXXWSwitch(size: size, accessibleName: "\(name) 固定关闭")
+            let disabledOn = SXXWSwitch(value: true, size: size, accessibleName: "\(name) 禁用开启")
+            let disabledOff = SXXWSwitch(size: size, accessibleName: "\(name) 禁用关闭")
             disabledOn.isEnabled = false; disabledOff.isEnabled = false
             card("\(name) · 状态对照", "视觉轨道与至少 44pt 的有效热区独立。",
                  [labeled("开启", on), labeled("关闭", off),
@@ -337,7 +348,7 @@ final class ElementsSampleController: SXXWThemeViewController {
     }
 
     private func labeled(_ title: String, _ control: UIView) -> UIView {
-        let row = UIStackView(arrangedSubviews: [CatalogLabel(title, theme: theme), control])
+        let row = UIStackView(arrangedSubviews: [CatalogLabel(title), control])
         row.axis = .horizontal; row.spacing = 12; row.alignment = .center
         control.setContentHuggingPriority(.required, for: .horizontal)
         return row
@@ -348,7 +359,7 @@ final class ElementsSampleController: SXXWThemeViewController {
             var views: [UIView] = []
             for (label, size) in [("sm · 内容宽度", SXXWSegmentedSize.small), ("md · 等宽分配", .medium)] {
                 let control = try! SXXWSegmented(options: sampleOptions(), value: segmentValue,
-                                               variant: variant, size: size, theme: theme)
+                                               variant: variant, size: size)
                 control.onValueChanged = { [weak self] value in self?.setSegment(value, userEvent: true) }
                 control.onReselect = { [weak self] _ in self?.record("再次选择当前项") }
                 segments.append(control)
@@ -371,9 +382,9 @@ final class ElementsSampleController: SXXWThemeViewController {
     }
 
     private func cardPage() {
-        let content = column([CatalogLabel("内容容器", theme: theme, style: .section),
+        let content = column([CatalogLabel("内容容器", style: .section),
                               note("卡片不自动成为按钮，内容、动作与裁剪由宿主决定。")])
-        let card = SXXWCard(content: content, theme: theme)
+        let card = SXXWCard(content: content)
         self.card("基础卡片", "通过同一 theme 消费表面、边框与圆角。", [card,
             action("切换内边距") { [weak card] in guard let card else { return }; card.padding = card.padding == 16 ? 24 : 16 },
             action("切换边框") { [weak card] in card?.showsBorder.toggle() }])
@@ -381,45 +392,45 @@ final class ElementsSampleController: SXXWThemeViewController {
     private func badgePage() {
         let tones: [(String, SXXWBadgeKind)] = [("信息", .info), ("成功", .success), ("警告", .warning), ("错误", .error)]
         card("文字状态", "文字补足颜色语义；不是计数角标或消息红点。",
-             tones.map { leading(SXXWBadge($0.0, kind: $0.1, theme: theme)) })
+             tones.map { leading(SXXWBadge($0.0, kind: $0.1)) })
     }
     private func dividerPage() {
-        let vertical = SXXWDivider(axis: .vertical, theme: theme)
+        let vertical = SXXWDivider(axis: .vertical)
         vertical.heightAnchor.constraint(equalToConstant: 32).isActive = true
         let split = UIStackView(arrangedSubviews: [note("左侧内容"), vertical, note("右侧内容")])
         split.axis = .horizontal; split.spacing = 16; split.alignment = .center
         card("横向与纵向", "装饰性分隔不增加额外读屏节点。",
-             [note("上方内容"), SXXWDivider(theme: theme), note("下方内容"), split])
+             [note("上方内容"), SXXWDivider(), note("下方内容"), split])
     }
     private func statePage() {
         let empty = SXXWEmpty(title: "暂无内容", message: "标题、说明和操作由宿主提供。",
-                             image: UIImage(systemName: "tray"), actionTitle: "添加示例", theme: theme) { [weak self] in
+                             image: UIImage(systemName: "tray"), actionTitle: "添加示例") { [weak self] in
             self?.record("收到添加请求")
         }
         let error = SXXWStateView(kind: .error, title: "暂时无法显示",
                                  message: "重试只报告意图，不自动发起请求。",
-                                 actionTitle: "重试", theme: theme) { [weak self] in self?.record("收到重试请求") }
-        let loading = SXXWStateView(kind: .loading, title: "正在加载", loadingAccessibleName: "加载中", theme: theme)
+                                 actionTitle: "重试") { [weak self] in self?.record("收到重试请求") }
+        let loading = SXXWStateView(kind: .loading, title: "正在加载", loadingAccessibleName: "加载中")
         card("空内容", "通用空态，不包含账户或钱包语义。", [empty])
         card("错误与加载", "由宿主明确提供当前状态。", [error, loading])
     }
     private func skeletonPage() {
-        let content = SXXWInput(text: "保留的内容", label: "同一输入实例", theme: theme)
+        let content = SXXWInput(text: "保留的内容", label: "同一输入实例")
         content.textField.accessibilityIdentifier = "elements-skeleton-input"
-        let placeholders = column([SXXWSkeleton(height: 20, theme: theme), SXXWSkeleton(height: 12, theme: theme)], spacing: 8)
-        let skeleton = SXXWSkeletonView(isLoading: false, skeleton: placeholders, content: content, theme: theme)
+        let placeholders = column([SXXWSkeleton(height: 20), SXXWSkeleton(height: 12)], spacing: 8)
+        let skeleton = SXXWSkeletonView(isLoading: false, skeleton: placeholders, content: content)
         card("内容与骨架", "先编辑内容，再切换 loading；内容实例保留，加载中隔离交互和语义。",
              [skeleton, action("切换加载", id: "elements-skeleton-toggle") { [weak skeleton] in skeleton?.isLoading.toggle() },
               action("切换静态预览") { [weak skeleton] in skeleton?.animates.toggle() }])
     }
     private func progressPage() {
-        let progress = SXXWProgress(accessibleName: "正在加载", theme: theme)
+        let progress = SXXWProgress(accessibleName: "正在加载")
         card("圆形不定进度", "不显示虚构比例；暂停动画不表示任务已完成。",
              [leading(progress), action("暂停 / 继续") { [weak progress] in progress?.isAnimating.toggle() }])
     }
 
     private func modalPage(sheet: Bool) {
-        let open = SXXWButton(sheet ? "打开底部面板" : "打开对话框", theme: theme)
+        let open = SXXWButton(sheet ? "打开底部面板" : "打开对话框")
         open.accessibilityIdentifier = sheet ? "elements-open-sheet" : "elements-open-dialog"
         open.onPress = { [weak self, weak open] in self?.modalTrigger = open; self?.showDialog(asSheet: sheet) }
         var controls = [leading(open)]
@@ -429,14 +440,14 @@ final class ElementsSampleController: SXXWThemeViewController {
         card(sheet ? "内容与选项" : "确认与取消", "打开、提交和取消都有明确结果；由宿主决定何时结束异步操作。", controls)
     }
     private func showDialog(asSheet: Bool) {
-        let field = SXXWInput(label: "面板内输入", placeholder: "检查键盘避让与输入", theme: theme)
-        let body = column([CatalogLabel("请确认示例内容", theme: theme),
+        let field = SXXWInput(label: "面板内输入", placeholder: "检查键盘避让与输入")
+        let body = column([CatalogLabel("请确认示例内容"),
                            note("正文可滚动，确认只交付一次；取消不提交输入。"), field])
         let controller: SXXWDialogController<String>
         if asSheet {
-            controller = SXXWSheetController(title: "底部内容面板", content: body, theme: theme) { [weak self] in self?.recordResult($0) }
+            controller = SXXWSheetController(title: "底部内容面板", content: body) { [weak self] in self?.recordResult($0) }
         } else {
-            controller = SXXWDialogController(title: "示例对话框", content: body, theme: theme) { [weak self] in self?.recordResult($0) }
+            controller = SXXWDialogController(title: "示例对话框", content: body) { [weak self] in self?.recordResult($0) }
         }
         controller.restoresFocusTo = modalTrigger
         controller.dismissesOnBackdrop = true
@@ -446,7 +457,7 @@ final class ElementsSampleController: SXXWThemeViewController {
     }
     private func showChoices() {
         let sheet = try! SXXWChoiceSheetController(title: "选择一项", options: sampleOptions(), selected: .first,
-                                                  cancelTitle: "取消选择", theme: theme) { [weak self] in self?.recordResult($0) }
+                                                  cancelTitle: "取消选择") { [weak self] in self?.recordResult($0) }
         present(sheet, animated: true)
     }
     private func recordResult<T>(_ result: SXXWPresentationResult<T>) {
@@ -456,24 +467,24 @@ final class ElementsSampleController: SXXWThemeViewController {
         }
     }
     private func menuPage() {
-        let menu = try! SXXWMenuButton("选择一项", options: sampleOptions(), theme: theme)
+        let menu = try! SXXWMenuButton("选择一项", options: sampleOptions())
         menu.onSelect = { [weak self] choice in self?.record(choice == .first ? "选项一" : "选项二") }
-        let disabled = try! SXXWMenuButton<SampleChoice>("全禁用菜单", options: [.init(.disabled, title: "不可选择", isEnabled: false)], theme: theme)
+        let disabled = try! SXXWMenuButton<SampleChoice>("全禁用菜单", options: [.init(.disabled, title: "不可选择", isEnabled: false)])
         card("锚定菜单", "空或全禁用时不开；关闭菜单不产生选择。", [leading(menu), leading(disabled)])
     }
     private func appBarPage() {
-        let bar = SXXWAppBar(title: "内容标题", leadingTitle: "返回", theme: theme)
+        let bar = SXXWAppBar(title: "内容标题", leadingTitle: "返回")
         bar.onLeadingPress = { [weak self] in self?.record("收到返回请求") }
-        bar.actions.addArrangedSubview(SXXWButton("完成", variant: .text, size: .small, theme: theme) { [weak self] in self?.record("完成操作") })
+        bar.actions.addArrangedSubview(SXXWButton("完成", variant: .text, size: .small) { [weak self] in self?.record("完成操作") })
         card("标题与操作", "返回只报告宿主意图，不管理另一套导航栈。", [bar])
     }
     private func tabPage() {
-        let equal = try! SXXWTabBar(options: sampleOptions(), value: .first, theme: theme)
+        let equal = try! SXXWTabBar(options: sampleOptions(), value: .first)
         equal.isScrollable = false
         equal.accessibilityIdentifier = "elements-tabs"
         equal.onValueChanged = { [weak equal, weak self] value in equal?.value = value; self?.record("标签变化") }
         equal.onReselect = { [weak self] _ in self?.record("再次选择当前标签") }
-        let scrolling = try! SXXWTabBar(options: sampleOptions(), value: .first, theme: theme)
+        let scrolling = try! SXXWTabBar(options: sampleOptions(), value: .first)
         scrolling.isScrollable = true
         scrolling.onValueChanged = { [weak scrolling] in scrolling?.value = $0 }
         card("等宽与滚动", "只管理标签选择，不拥有内容页；外部失配不选第一项。",
@@ -481,14 +492,14 @@ final class ElementsSampleController: SXXWThemeViewController {
               action("恢复选择") { [weak equal] in equal?.value = .first }])
     }
     private func overlayPage() {
-        let layers = SXXWLayers(theme: theme)
+        let layers = SXXWLayers()
         layers.heightAnchor.constraint(equalToConstant: 160).isActive = true
-        layers.add(CatalogLabel("基础层内容", theme: theme), at: .base)
-        let overlay = SXXWOverlay(theme: theme)
+        layers.add(CatalogLabel("基础层内容"), at: .base)
+        let overlay = SXXWOverlay()
         overlay.onBackgroundPress = { [weak self] in self?.record("收到背景点击请求") }
         layers.add(overlay, at: .overlay)
         let foreground = CatalogPassthroughView()
-        let button = SXXWButton("前景操作", size: .small, theme: theme) { [weak self] in self?.record("触发前景，未触发背景") }
+        let button = SXXWButton("前景操作", size: .small) { [weak self] in self?.record("触发前景，未触发背景") }
         button.translatesAutoresizingMaskIntoConstraints = false; foreground.addSubview(button)
         NSLayoutConstraint.activate([button.centerXAnchor.constraint(equalTo: foreground.centerXAnchor),
                                      button.centerYAnchor.constraint(equalTo: foreground.centerYAnchor)])

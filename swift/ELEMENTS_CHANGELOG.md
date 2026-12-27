@@ -1,6 +1,8 @@
 # Swift elements changelog
 
-## 未发布
+## 0.0.5
+
+- UIKit 和 SwiftUI 主题控件支持省略 `theme:`。显式实例优先，移除覆盖后恢复继承。系统卡片和开关保留未挂载时的系统样式。已接入的原生底栏托管页面同步主题环境。
 
 - 月历从宿主主题获取日期颜色和字体，SwiftUI 支持继承 `SXXWThemeScope`。保留局部颜色覆盖和选中状态，修复同一容器内多个主题受父视图颜色影响的问题。
 - `SXXWSystemElements` 新增 `card(content:theme:)` 和 `toggle(theme:)`，让卡片和原生开关复用 App 主题。

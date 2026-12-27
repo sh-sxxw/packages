@@ -103,7 +103,7 @@ final class ThemeSampleController: SXXWThemeViewController {
         modes.selectedSegmentTintColor = resolved.color(.brandDefault)
         let controlFont = resolved.font(.labelLarge)
         modes.setTitleTextAttributes([.font: controlFont, .foregroundColor: resolved.color(.contentPrimary)], for: .normal)
-        modes.setTitleTextAttributes([.font: controlFont, .foregroundColor: UIColor.white], for: .selected)
+        modes.setTitleTextAttributes([.font: controlFont, .foregroundColor: resolved.color(.brandDefaultInk)], for: .selected)
         input.font = resolved.font(.bodyLarge)
         input.attributedPlaceholder = NSAttributedString(string: "在这里输入，切换主题后仍会保留", attributes: [
             .font: resolved.font(.bodyLarge), .foregroundColor: resolved.color(.contentSecondary),
@@ -155,9 +155,8 @@ final class ThemeSampleController: SXXWThemeViewController {
 }
 
 private struct CatalogSwiftUIContent: View {
-    @EnvironmentObject private var theme: SXXWUIKitTheme
     var body: some View {
-        SXXWThemedController(theme: theme, make: { theme in
+        SXXWThemedController(make: { theme in
             let controller = ThemeSampleController(theme: theme)
             controller.offersSwiftUI = false
             return controller

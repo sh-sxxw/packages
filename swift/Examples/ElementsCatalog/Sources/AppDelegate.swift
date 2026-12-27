@@ -33,13 +33,15 @@ final class ElementsSceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         let theme = SXXWUIKitTheme(configuration: CatalogTypography.configuration(.init(mode: .light)))
-        let uiKit = CatalogDirectoryController(theme: theme, usesSwiftUI: false)
+        let window = UIWindow(windowScene: scene)
+        window.sxxwTheme = theme
+        let uiKit = CatalogDirectoryController(usesSwiftUI: false)
         uiKit.tabBarItem = UITabBarItem(title: "UIKit 原生", image: UIImage(systemName: "square.grid.2x2"), tag: 0)
-        let swiftUI = CatalogDirectoryController(theme: theme, usesSwiftUI: true)
+        let swiftUI = CatalogDirectoryController(usesSwiftUI: true)
         swiftUI.tabBarItem = UITabBarItem(title: "SwiftUI 封装", image: UIImage(systemName: "square.on.square"), tag: 1)
         let tabs = UITabBarController(); tabs.viewControllers = [UINavigationController(rootViewController: uiKit), UINavigationController(rootViewController: swiftUI)]
         applyTabTypography(tabs,theme: theme)
-        let window = UIWindow(windowScene: scene); window.rootViewController = tabs
+        window.rootViewController = tabs
         window.overrideUserInterfaceStyle = theme.preferredUserInterfaceStyle
         observation = try? theme.controller.observe(deliverCurrent: false) { [weak window, weak theme, weak tabs, weak self] _ in
             if let theme {
@@ -53,7 +55,8 @@ final class ElementsSceneDelegate: UIResponder, UIWindowSceneDelegate {
            let section = CatalogSection(rawValue: arguments[index + 1]) {
             let useWrapper = arguments.contains("--swiftui")
             tabs.selectedIndex = useWrapper ? 1 : 0
-            (useWrapper ? swiftUI : uiKit).open(section)
+            // A launch shortcut can push before the selected tab has joined the window.
+            (useWrapper ? swiftUI : uiKit).open(section, launchTheme: theme)
         }
     }
 }

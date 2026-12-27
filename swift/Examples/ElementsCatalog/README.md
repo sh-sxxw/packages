@@ -6,6 +6,14 @@
 
 按钮提供四样式、五档尺寸、禁用、开始/结束 loading 与计数；输入支持编辑、外部更新、只读/禁用/错误对照；Switch 提供双尺寸与程序同步，Segmented 提供六组合及失配/重排；弹层提供输入、键盘避让、确认/取消和类型化选择。P0导航栏固定明暗切换，P1提供系统/亮色/暗色与宿主接受、减弱动画状态控件。API 与适配差异见 [elements 接入](../../ELEMENTS.md)。
 
+## 主题继承与局部预览
+
+[窗口入口](Sources/AppDelegate.swift)为每个场景设置一次 `window.sxxwTheme = theme`，并同步窗口明暗和系统底栏文字。UIKit [目录](Sources/CatalogDirectory.swift)和[基础控件页](Sources/ElementsSampleController.swift)通过 `SXXWThemeViewController` 继承。页面里的自有标题、预览卡片和 `SXXWButton("开始加载")` 等控件无需逐个传主题。视图挂载前还不能确定所在窗口，样式更新放在 `applyTheme` 中。
+
+[SwiftUI 入口](Sources/ElementsSwiftUISample.swift)在每个新建的 `UIHostingController` 根部使用 `SXXWThemeScope(theme: theme)`。卡片内部另起一个宿主，首次创建和更新内容都传递同一主题。普通按钮和输入框直接读取环境，弹层由 `SXXWModalHost` 在呈现时绑定，工厂只需接收结果回调。
+
+在两个目录分别打开「按钮」，切换亮色和暗色。页面、卡片和普通按钮跟随宿主，「独立预览」按钮通过显式 `theme:` 保持浅色与青绿色。再打开「输入与校验」输入文字并切换明暗，检查原有内容和焦点。
+
 ## 打开和运行
 
 Xcode 27 使用 [Device Hub](https://developer.apple.com/documentation/xcode/device-hub/) 显示可交互模拟器；可从 Xcode → Open Developer Tool → Device Hub 打开，选择设备并查看其屏幕。独立旧路径 `Developer/Applications/Simulator.app` 不存在，不能据此判断模拟器 GUI 未安装。CLI 构建、simctl 启动和截图各自不证明 GUI 窗口已经显示，窗口及实际操作需另行核对。

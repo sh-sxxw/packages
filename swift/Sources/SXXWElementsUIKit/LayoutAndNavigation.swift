@@ -8,7 +8,7 @@ public final class SXXWOverlay: SXXWElementControl {
     public var usesBlur = false { didSet { updateBlur() } }
     public var opacity: CGFloat? { didSet { if let opacity { precondition(opacity.isFinite && (0...1).contains(opacity)) }; refreshTheme() } }
     private var blur: UIVisualEffectView?
-    public override init(theme: SXXWUIKitTheme) { super.init(theme: theme); isAccessibilityElement = false; refreshTheme() }
+    public override init(theme: SXXWUIKitTheme? = nil) { super.init(theme: theme); isAccessibilityElement = false; refreshTheme() }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init") }
     public override func activate() { guard isEnabled else { return }; onBackgroundPress?() }
     public override func applyTheme(_ t: SXXWResolvedTheme) { backgroundColor = opacity.map { t.color(.backgroundDialog).withAlphaComponent($0) } ?? t.color(.backgroundDialog) }
@@ -45,22 +45,21 @@ public final class SXXWAppBar: SXXWElementView {
     public let actions = UIStackView()
     public let bottom = UIStackView()
     public var onLeadingPress: (() -> Void)? { didSet { leadingButton.onPress = onLeadingPress } }
-    public init(title: String, leadingTitle: String? = nil, theme: SXXWUIKitTheme) {
-        leadingButton = SXXWButton(leadingTitle ?? "", variant: .text, size: .small, theme: theme)
+    public init(title: String, leadingTitle: String? = nil, theme: SXXWUIKitTheme? = nil) {
+        leadingButton = SXXWButton(leadingTitle ?? "", variant: .text, size: .small)
         super.init(theme: theme)
         let column = UIStackView(); column.axis = .vertical; column.spacing = 8
         let row = UIStackView(); row.axis = .horizontal; row.spacing = 12; row.alignment = .center
         titleLabel.text = title; titleLabel.numberOfLines = 0; titleLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
         leadingButton.isHidden = leadingTitle == nil
-        row.addArrangedSubview(leadingButton); row.addArrangedSubview(titleLabel); row.addArrangedSubview(actions)
         column.addArrangedSubview(row); column.addArrangedSubview(bottom); bottom.axis = .vertical
-        pin(column, in: self, insets: .init(top: 4, leading: 12, bottom: 4, trailing: 12)); refreshTheme()
+        pin(column, in: self, insets: .init(top: 4, leading: 12, bottom: 4, trailing: 12))
+        row.addArrangedSubview(leadingButton); row.addArrangedSubview(titleLabel); row.addArrangedSubview(actions)
+        refreshTheme()
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init") }
     public override func applyTheme(_ t: SXXWResolvedTheme) {
         backgroundColor = t.color(.backgroundPage); titleLabel.font = t.font(.titleMedium); titleLabel.textColor = t.color(.contentPrimary)
-        leadingButton.setTheme(theme)
-        for case let button as SXXWButton in actions.arrangedSubviews { button.setTheme(theme) }
     }
 }
 
@@ -80,7 +79,7 @@ public final class SXXWTabBar<Value: Hashable>: SXXWElementView {
     private var equalWidthConstraint: NSLayoutConstraint?
     private var buttons: [SXXWButton] = []
     private var needsReveal = true
-    public init(options: [SXXWElementOption<Value>], value: Value?, theme: SXXWUIKitTheme) throws {
+    public init(options: [SXXWElementOption<Value>], value: Value?, theme: SXXWUIKitTheme? = nil) throws {
         guard Set(options.map(\.value)).count == options.count else { throw SXXWElementError.duplicateOption }
         self.options = options; self.value = value
         super.init(theme: theme)

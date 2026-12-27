@@ -21,7 +21,7 @@ public final class SXXWCheckbox: SXXWElementControl {
             self.markProgress = values.mark; self.boxScale = values.scale; self.setNeedsDisplay()
         }
     }
-    public init(value: Bool = false, label: String, theme: SXXWUIKitTheme) {
+    public init(value: Bool = false, label: String, theme: SXXWUIKitTheme? = nil) {
         self.value = value; self.label = label; markProgress = value ? 1 : 0
         super.init(theme: theme)
         textLabel.text = label; textLabel.numberOfLines = 0; textLabel.isUserInteractionEnabled = false
@@ -93,7 +93,7 @@ public final class SXXWSwitch: SXXWElementControl {
     public override func didMoveToWindow() { super.didMoveToWindow(); if window != nil && !mountedOnce { mountedOnce = true; animateThumb() } }
     public var onAccessibilityValue: String = "On" { didSet { accessibilityValue = value ? onAccessibilityValue : offAccessibilityValue } }
     public var offAccessibilityValue: String = "Off" { didSet { accessibilityValue = value ? onAccessibilityValue : offAccessibilityValue } }
-    public init(value: Bool = false, size: SXXWSwitchSize = .medium, accessibleName: String, theme: SXXWUIKitTheme) {
+    public init(value: Bool = false, size: SXXWSwitchSize = .medium, accessibleName: String, theme: SXXWUIKitTheme? = nil) {
         self.value = value; self.size = size; thumbPosition = value ? 1 : 0; thumbWidth = size == .small ? 12 : 18
         super.init(theme: theme)
         accessibilityLabel = accessibleName; accessibilityTraits = .button
@@ -148,11 +148,24 @@ open class SXXWSegmented<Value: Hashable>: SXXWElementView {
     private var indicatorTarget: CGRect?
     internal let stack = UIStackView()
     internal var buttons: [SXXWButton] = []
+    // Preserve the designated initializer overridden by existing subclasses.
     public init(options: [SXXWElementOption<Value>], value: Value?, variant: SXXWSegmentedVariant = .brand,
                 size: SXXWSegmentedSize = .small, theme: SXXWUIKitTheme) throws {
         guard Set(options.map(\.value)).count == options.count else { throw SXXWElementError.duplicateOption }
         self.options = options; self.value = value; self.variant = variant; self.size = size
         super.init(theme: theme)
+        configureSegments()
+    }
+
+    public init(options: [SXXWElementOption<Value>], value: Value?, variant: SXXWSegmentedVariant = .brand,
+                size: SXXWSegmentedSize = .small, theme: SXXWUIKitTheme? = nil) throws {
+        guard Set(options.map(\.value)).count == options.count else { throw SXXWElementError.duplicateOption }
+        self.options = options; self.value = value; self.variant = variant; self.size = size
+        super.init(theme: theme)
+        configureSegments()
+    }
+
+    private func configureSegments() {
         track.isUserInteractionEnabled = false; addSubview(track)
         indicator.isUserInteractionEnabled = false; indicator.layer.cornerRadius = 6; addSubview(indicator)
         stack.axis = .horizontal; stack.distribution = .fill; stack.spacing = 0

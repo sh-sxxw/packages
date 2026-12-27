@@ -137,7 +137,7 @@ public final class SXXWSlider: SXXWElementControl {
     private let glyph = SXXWSliderCanvas()
     private var colors: [UIColor] = [], targets: [UIColor] = []
     private var backgroundToken: NSObjectProtocol?
-    public init(value: Double = 0,configuration: SXXWSliderConfiguration = try! .init(),accessibleName: String,theme: SXXWUIKitTheme) throws {
+    public init(value: Double = 0,configuration: SXXWSliderConfiguration = try! .init(),accessibleName: String,theme: SXXWUIKitTheme? = nil) throws {
         let normalized = try configuration.normalized(value); self.value = value; self.configuration = configuration; presentedFraction = configuration.fraction(normalized)
         super.init(theme: theme); isOpaque = false; accessibilityLabel = accessibleName; accessibilityTraits = .adjustable
         addSubview(glyph); glyph.paint = { [weak self] in self?.drawGlyph() }

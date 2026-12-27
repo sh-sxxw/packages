@@ -2,6 +2,12 @@
 
 同一示例包含 UIKit 直接接入与 SwiftUI 封装页面，二者复用一个 UIKit 主题实例和预览 controller。使用系统控件展示 system/light/dark、基础颜色、排版与输入保留；不依赖 elements 或 route。
 
+## 从窗口继承主题
+
+[场景入口](Sources/AppDelegate.swift)为每个窗口设置 `window.sxxwTheme = theme`，使用当前场景的存储恢复偏好，并同步窗口的系统外观。[预览页](Sources/ThemeSampleController.swift)使用 `ThemeSampleController()` 创建，挂载后在 `applyTheme` 中更新系统控件。切换模式时继续使用当前窗口的主题控制器。
+
+进入 SwiftUI 页时，新建的 `UIHostingController` 通过 `SXXWThemeScope(theme: theme)` 传递同一实例。`SXXWThemedController` 从环境解析主题，再交给 UIKit 工厂。可以在任一页切换明暗，返回时检查输入内容和选中状态。
+
 ## 打开与运行
 
 在仓库根打开 `swift/Examples/ThemeCatalog/ThemeCatalog.xcodeproj`，选择 `ThemeCatalog` scheme 和 iOS 模拟器后运行。工程通过相对路径引用仓库根的 Package.swift，不依赖其他本地项目。已经提交 Xcode 工程和 Info.plist，无需安装 XcodeGen。

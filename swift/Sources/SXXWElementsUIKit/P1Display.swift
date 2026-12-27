@@ -23,7 +23,7 @@ public final class SXXWValueProgress: SXXWElementView {
     public var diameter: CGFloat = 24 { didSet { precondition(diameter.isFinite && diameter > 0); invalidateIntrinsicContentSize(); setNeedsDisplay() } }
     internal private(set) var presentedValue: CGFloat
     internal private(set) var phase: CGFloat = 0
-    public init(value: Double? = nil,shape: SXXWProgressShape = .linear,accessibleName: String,theme: SXXWUIKitTheme) throws {
+    public init(value: Double? = nil,shape: SXXWProgressShape = .linear,accessibleName: String,theme: SXXWUIKitTheme? = nil) throws {
         if let value, !value.isFinite { throw SXXWP1ValueError.nonFiniteValue }
         self.value = value.map { min(1,max(0,$0)) }; self.shape = shape; presentedValue = CGFloat(self.value ?? 0)
         super.init(theme: theme); isOpaque = false; isAccessibilityElement = true; accessibilityLabel = accessibleName
@@ -82,7 +82,7 @@ public final class SXXWCountBadge: SXXWElementView {
     public var showsZero = false { didSet { updateContent() } }
     public var mode: SXXWNotificationBadgeMode { didSet { updateContent() } }
     public var accessibleName: String { didSet { precondition(!accessibleName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty); accessibilityLabel = accessibleName } }
-    public init(count: Int = 0,cap: Int = 99,mode: SXXWNotificationBadgeMode = .count,accessibleName: String,theme: SXXWUIKitTheme) {
+    public init(count: Int = 0,cap: Int = 99,mode: SXXWNotificationBadgeMode = .count,accessibleName: String,theme: SXXWUIKitTheme? = nil) {
         precondition(count >= 0 && cap > 0 && !accessibleName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         self.count = count; self.cap = cap; self.mode = mode; self.accessibleName = accessibleName
         super.init(theme: theme); isUserInteractionEnabled = false; isAccessibilityElement = true

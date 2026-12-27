@@ -4,10 +4,15 @@
 
 现有产品包括 theme 与 elements P0/P1、TabBar 和玻璃主底栏。交易组件、Toast 和 route 保留在后续范围。
 
+## Swift 主题接入
+
+从 `v0.0.5` 起支持[主题继承](docs/app-theme.md#swift-主题继承)。App 持有一份 `SXXWUIKitTheme`，在每个 UIKit 窗口设置 `window.sxxwTheme = theme`，或在 SwiftUI 根视图使用 `SXXWThemeScope(theme: theme) { ... }`。支持主题的页面和 Elements 默认继承，局部覆盖才传 `theme:`。接入前核对消费工程的锁定版本，详见[变更记录](CHANGELOG.md)。
+
 ## 使用与维护
 
 | 目标 | 文档 |
 | --- | --- |
+| 新 App 接入、升级共享库、页面与控件联动换肤 | [App 主题架构与接入流程](docs/app-theme.md) · [联动验收](docs/app-theme.md#联动验收) |
 | 确认范围、模块依赖与平台支持 | [需求](docs/requirements.md) · [架构](docs/architecture.md) · [兼容性](docs/compatibility.md) |
 | 接入主题、修改覆盖和偏好 | [主题契约](docs/theme.md) · [主题接入](docs/theme-implementation.md) |
 | 使用或开发通用控件 | [基础控件](docs/elements.md) · [P1 扩展](docs/elements-p1.md) · [控件接入](docs/elements-implementation.md) |
@@ -46,7 +51,7 @@ Swift example 在系统无法映射中文时启用自带的 Noto Sans SC 回退�
 | HarmonyOS | [catalog](harmony/examples/catalog/README.md) | 原生 App 内的“Elements 通用控件”目录 |
 | HarmonyOS 可选对照 | [原生玻璃预览](harmony/examples/native-glass-preview/README.md) | 独立 API 26 系统 Tabs 材质；默认 catalog/HAR 仍声明 API 12 |
 
-三端示例涵盖 P0 控件、玻璃主底栏及 P1 扩展。Swift 将数字输入与输入对分成两页，共 11 个 P1 页面。Flutter 与 HarmonyOS 各按 10 组展示。
+三端示例涵盖 P0 控件、玻璃主底栏及 P1 扩展。Swift 将数字输入与输入对分成两页，另有受控月历，共 12 个 P1 页面。Flutter 与 HarmonyOS 各按 10 组展示。
 
 ## 规划与验证记录
 

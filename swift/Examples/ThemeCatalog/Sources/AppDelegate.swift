@@ -21,7 +21,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let theme = SXXWUIKitTheme(configuration: CatalogTypography.configuration(), storage: storage)
         self.theme = theme
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = UINavigationController(rootViewController: ThemeSampleController(theme: theme))
+        window.sxxwTheme = theme
+        window.rootViewController = UINavigationController(rootViewController: ThemeSampleController())
         window.overrideUserInterfaceStyle = theme.preferredUserInterfaceStyle
         appearanceObservation = try? theme.controller.observe(deliverCurrent: false) { [weak window, weak theme] _ in
             guard let theme else { return }

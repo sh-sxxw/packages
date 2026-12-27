@@ -63,10 +63,22 @@ open class SXXWDialogController<Value>: SXXWThemeViewController, UIAdaptivePrese
     private let availableArea = UILayoutGuide()
     private var availableBottom: NSLayoutConstraint?
     public weak var restoresFocusTo: UIView?
+    // Preserve the designated initializer overridden by existing subclasses.
     public init(title: String, content: UIView, isSheet: Bool = false, theme: SXXWUIKitTheme,
                 onResult: @escaping (SXXWPresentationResult<Value>) -> Void) {
         self.content = content; self.isSheet = isSheet; motionRecipe = isSheet ? .panel : .centerDialog; delivery = SXXWResultDelivery(onResult)
         super.init(theme: theme)
+        configureDialog(title: title)
+    }
+
+    public init(title: String, content: UIView, isSheet: Bool = false, theme: SXXWUIKitTheme? = nil,
+                onResult: @escaping (SXXWPresentationResult<Value>) -> Void) {
+        self.content = content; self.isSheet = isSheet; motionRecipe = isSheet ? .panel : .centerDialog; delivery = SXXWResultDelivery(onResult)
+        super.init(theme: theme)
+        configureDialog(title: title)
+    }
+
+    private func configureDialog(title: String) {
         titleLabel.text = title; titleLabel.numberOfLines = 0
         modalPresentationStyle = .overFullScreen; transitioningDelegate = immediateTransition
     }
@@ -166,21 +178,19 @@ open class SXXWDialogController<Value>: SXXWThemeViewController, UIAdaptivePrese
     public func presentationControllerDidDismiss(_ presentationController: UIPresentationController) { delivery.complete(pendingResult ?? .cancelled(.gesture)) }
     public func addAction(_ title: String, variant: SXXWButtonVariant = .filled, handler: @escaping () -> Void) -> SXXWButton {
         loadViewIfNeeded()
-        let button = SXXWButton(title, variant: variant, theme: theme, onPress: handler)
+        let button = SXXWButton(title, variant: variant, onPress: handler)
         actions.addArrangedSubview(button); return button
     }
     open override func applyTheme(_ t: SXXWResolvedTheme) {
         view.backgroundColor = .clear; backdrop.backgroundColor = t.color(.backgroundDialog)
         panel.backgroundColor = t.componentColor(.appDialogFill); panel.layer.cornerRadius = (try? t.radius(isSheet ? "sheet" : "dialog")) ?? 16
         titleLabel.font = t.font(.titleLarge); titleLabel.textColor = t.componentColor(.appDialogValue)
-        for case let button as SXXWButton in actions.arrangedSubviews { button.setTheme(theme) }
-        (content as? SXXWElementView)?.setTheme(theme)
     }
 }
 
 @MainActor
 public final class SXXWSheetController<Value>: SXXWDialogController<Value> {
-    public init(title: String, content: UIView, theme: SXXWUIKitTheme, onResult: @escaping (SXXWPresentationResult<Value>) -> Void) {
+    public init(title: String, content: UIView, theme: SXXWUIKitTheme? = nil, onResult: @escaping (SXXWPresentationResult<Value>) -> Void) {
         super.init(title: title, content: content, isSheet: true, theme: theme, onResult: onResult)
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init") }
@@ -190,14 +200,14 @@ public final class SXXWSheetController<Value>: SXXWDialogController<Value> {
 public final class SXXWChoiceSheetController<Value: Hashable>: SXXWDialogController<Value> {
     public let options: [SXXWElementOption<Value>]
     public init(title: String, options: [SXXWElementOption<Value>], selected: Value? = nil,
-                cancelTitle: String, theme: SXXWUIKitTheme, onResult: @escaping (SXXWPresentationResult<Value>) -> Void) throws {
+                cancelTitle: String, theme: SXXWUIKitTheme? = nil, onResult: @escaping (SXXWPresentationResult<Value>) -> Void) throws {
         guard Set(options.map(\.value)).count == options.count else { throw SXXWElementError.duplicateOption }
         self.options = options
         let stack = UIStackView(); stack.axis = .vertical; stack.spacing = 8
         super.init(title: title, content: stack, isSheet: true, theme: theme, onResult: onResult)
         motionRecipe = .choiceSheet
         for option in options {
-            let button = SXXWButton(option.title, variant: option.value == selected ? .tonal : .text, theme: theme)
+            let button = SXXWButton(option.title, variant: option.value == selected ? .tonal : .text)
             button.isEnabled = option.isEnabled
             if option.value == selected { button.accessibilityTraits.insert(.selected) }
             button.onPress = { [weak self] in self?.finish(.value(option.value)) }
@@ -224,8 +234,8 @@ public final class SXXWMenu<Value: Hashable> {
     public var onSelect: ((Value) -> Void)?
     public var prefersReducedMotion = false { didSet { active?.prefersReducedMotion = prefersReducedMotion } }
     private weak var active: SXXWMenuListController<Value>?
-    private let theme: SXXWUIKitTheme
-    public init(options: [SXXWElementOption<Value>], theme: SXXWUIKitTheme, onSelect: ((Value) -> Void)? = nil) throws {
+    private let theme: SXXWUIKitTheme?
+    public init(options: [SXXWElementOption<Value>], theme: SXXWUIKitTheme? = nil, onSelect: ((Value) -> Void)? = nil) throws {
         guard Set(options.map(\.value)).count == options.count else { throw SXXWElementError.duplicateOption }
         self.options = options; self.theme = theme; self.onSelect = onSelect
     }
@@ -256,9 +266,9 @@ private final class SXXWMenuListController<Value: Hashable>: SXXWThemeViewContro
     private lazy var menuMotion = SXXWElementMotion(owner: view)
     private var menuSample: (opacity: CGFloat,width: CGFloat,height: CGFloat,rows: [CGFloat]) = (1,1,1,[])
     var prefersReducedMotion = false { didSet { if prefersReducedMotion != oldValue && isViewLoaded { menuMotion.ownerPreferenceChanged(); sxxwNotifyMotionPreference(in: view) } } }
-    init(options: [SXXWElementOption<Value>],title: String?,anchor: UIView,theme: SXXWUIKitTheme,selected: @escaping (Value) -> Void) {
+    init(options: [SXXWElementOption<Value>],title: String?,anchor: UIView,theme: SXXWUIKitTheme?,selected: @escaping (Value) -> Void) {
         self.options = options; menuTitle = title; self.anchor = anchor; delivery = SXXWResultDelivery { if case .value(let value) = $0 { selected(value) } }
-        super.init(theme: theme); modalPresentationStyle = .overFullScreen; transitioningDelegate = immediateTransition
+        super.init(theme: theme); themeAnchor = anchor; modalPresentationStyle = .overFullScreen; transitioningDelegate = immediateTransition
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError("Use init") }
     override func viewDidLoad() {

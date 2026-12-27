@@ -2,15 +2,16 @@
 import SwiftUI
 import UIKit
 import SXXWElementsUIKit
+import SXXWThemeSwiftUI
 
 public struct SXXWBadgeView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
     @Environment(\.sxxwReducedMotion) private var hostReducedMotion
     private var reducedMotion: Bool { systemReducedMotion || hostReducedMotion }
     public var text: String
     public var kind: SXXWBadgeKind
-    public init(_ text: String, kind: SXXWBadgeKind = .info, theme: SXXWUIKitTheme) { self.text = text; self.kind = kind; self.theme = theme }
+    public init(_ text: String, kind: SXXWBadgeKind = .info, theme: SXXWUIKitTheme? = nil) { self.text = text; self.kind = kind; self._theme = SXXWThemeSource(theme) }
     @available(iOS 16.0, *)
     public func sizeThatFits(_ proposal: ProposedViewSize, uiView: SXXWBadge, context: Context) -> CGSize? { sxxwElementFittingSize(uiView, proposal: proposal) }
     public func makeUIView(context: Context) -> SXXWBadge { SXXWBadge(text, kind: kind, theme: theme) }
@@ -18,16 +19,16 @@ public struct SXXWBadgeView: UIViewRepresentable {
 }
 
 public struct SXXWDividerView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
     @Environment(\.sxxwReducedMotion) private var hostReducedMotion
     private var reducedMotion: Bool { systemReducedMotion || hostReducedMotion }
     public var axis: NSLayoutConstraint.Axis
     public var thickness: CGFloat
     public var inset: CGFloat
-    public init(axis: NSLayoutConstraint.Axis = .horizontal, thickness: CGFloat = 1, inset: CGFloat = 0, theme: SXXWUIKitTheme) {
+    public init(axis: NSLayoutConstraint.Axis = .horizontal, thickness: CGFloat = 1, inset: CGFloat = 0, theme: SXXWUIKitTheme? = nil) {
         precondition(thickness.isFinite && thickness > 0 && inset.isFinite && inset >= 0)
-        self.axis = axis; self.thickness = thickness; self.inset = inset; self.theme = theme
+        self.axis = axis; self.thickness = thickness; self.inset = inset; self._theme = SXXWThemeSource(theme)
     }
     @available(iOS 16.0, *)
     public func sizeThatFits(_ proposal: ProposedViewSize, uiView: SXXWDivider, context: Context) -> CGSize? { sxxwElementFittingSize(uiView, proposal: proposal) }
@@ -37,7 +38,7 @@ public struct SXXWDividerView: UIViewRepresentable {
 
 /// The content factory runs once; updateContent refreshes that same native content object.
 public struct SXXWCardView<Content: UIView>: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
     @Environment(\.sxxwReducedMotion) private var hostReducedMotion
     private var reducedMotion: Bool { systemReducedMotion || hostReducedMotion }
@@ -46,9 +47,9 @@ public struct SXXWCardView<Content: UIView>: UIViewRepresentable {
     private let makeContent: () -> Content
     private let updateContent: (Content) -> Void
     public var style: ((SXXWCard, SXXWResolvedTheme) -> Void)?
-    public init(padding: CGFloat = 16, showsBorder: Bool = false, theme: SXXWUIKitTheme, makeContent: @escaping () -> Content, updateContent: @escaping (Content) -> Void = { _ in }, style: ((SXXWCard, SXXWResolvedTheme) -> Void)? = nil) {
+    public init(padding: CGFloat = 16, showsBorder: Bool = false, theme: SXXWUIKitTheme? = nil, makeContent: @escaping () -> Content, updateContent: @escaping (Content) -> Void = { _ in }, style: ((SXXWCard, SXXWResolvedTheme) -> Void)? = nil) {
         self.style = style; precondition(padding.isFinite && padding >= 0)
-        self.padding = padding; self.showsBorder = showsBorder; self.theme = theme; self.makeContent = makeContent; self.updateContent = updateContent
+        self.padding = padding; self.showsBorder = showsBorder; self._theme = SXXWThemeSource(theme); self.makeContent = makeContent; self.updateContent = updateContent
     }
     @available(iOS 16.0, *)
     public func sizeThatFits(_ proposal: ProposedViewSize, uiView: SXXWCard, context: Context) -> CGSize? { sxxwElementFittingSize(uiView, proposal: proposal) }
@@ -57,13 +58,13 @@ public struct SXXWCardView<Content: UIView>: UIViewRepresentable {
 }
 
 public struct SXXWProgressView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
     @Environment(\.sxxwReducedMotion) private var hostReducedMotion
     private var reducedMotion: Bool { systemReducedMotion || hostReducedMotion }
     public var accessibleName: String
     public var isAnimating: Bool
-    public init(accessibleName: String, isAnimating: Bool = true, theme: SXXWUIKitTheme) { self.accessibleName = accessibleName; self.isAnimating = isAnimating; self.theme = theme }
+    public init(accessibleName: String, isAnimating: Bool = true, theme: SXXWUIKitTheme? = nil) { self.accessibleName = accessibleName; self.isAnimating = isAnimating; self._theme = SXXWThemeSource(theme) }
     @available(iOS 16.0, *)
     public func sizeThatFits(_ proposal: ProposedViewSize, uiView: SXXWProgress, context: Context) -> CGSize? { sxxwElementFittingSize(uiView, proposal: proposal) }
     public func makeUIView(context: Context) -> SXXWProgress { SXXWProgress(accessibleName: accessibleName, theme: theme) }
@@ -71,7 +72,7 @@ public struct SXXWProgressView: UIViewRepresentable {
 }
 
 public struct SXXWStateElementView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
     @Environment(\.sxxwReducedMotion) private var hostReducedMotion
     private var reducedMotion: Bool { systemReducedMotion || hostReducedMotion }
@@ -81,8 +82,8 @@ public struct SXXWStateElementView: UIViewRepresentable {
     public var actionTitle: String?
     public var action: (() -> Void)?
     public init(kind: SXXWStateKind = .empty, title: String, message: String? = nil, actionTitle: String? = nil,
-                theme: SXXWUIKitTheme, action: (() -> Void)? = nil) {
-        self.kind = kind; self.title = title; self.message = message; self.actionTitle = actionTitle; self.theme = theme; self.action = action
+                theme: SXXWUIKitTheme? = nil, action: (() -> Void)? = nil) {
+        self.kind = kind; self.title = title; self.message = message; self.actionTitle = actionTitle; self._theme = SXXWThemeSource(theme); self.action = action
     }
     @available(iOS 16.0, *)
     public func sizeThatFits(_ proposal: ProposedViewSize, uiView: SXXWStateView, context: Context) -> CGSize? { sxxwElementFittingSize(uiView, proposal: proposal) }
@@ -96,12 +97,12 @@ public struct SXXWStateElementView: UIViewRepresentable {
 }
 
 public struct SXXWSkeletonBlockView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
     @Environment(\.sxxwReducedMotion) private var hostReducedMotion
     private var reducedMotion: Bool { systemReducedMotion || hostReducedMotion }
     public var height: CGFloat
-    public init(height: CGFloat = 16, theme: SXXWUIKitTheme) { precondition(height.isFinite && height > 0); self.height = height; self.theme = theme }
+    public init(height: CGFloat = 16, theme: SXXWUIKitTheme? = nil) { precondition(height.isFinite && height > 0); self.height = height; self._theme = SXXWThemeSource(theme) }
     @available(iOS 16.0, *)
     public func sizeThatFits(_ proposal: ProposedViewSize, uiView: SXXWSkeleton, context: Context) -> CGSize? { sxxwElementFittingSize(uiView, proposal: proposal) }
     public func makeUIView(context: Context) -> SXXWSkeleton { SXXWSkeleton(height: height, theme: theme) }
@@ -112,7 +113,7 @@ public struct SXXWSkeletonBlockView: UIViewRepresentable {
 }
 
 public struct SXXWSkeletonContentView<Content: UIView, Placeholder: UIView>: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
     @Environment(\.sxxwReducedMotion) private var hostReducedMotion
     private var reducedMotion: Bool { systemReducedMotion || hostReducedMotion }
@@ -121,9 +122,9 @@ public struct SXXWSkeletonContentView<Content: UIView, Placeholder: UIView>: UIV
     private let makeContent: () -> Content
     private let makePlaceholder: () -> Placeholder
     private let updateContent: (Content) -> Void
-    public init(isLoading: Bool, animates: Bool = true, theme: SXXWUIKitTheme, makePlaceholder: @escaping () -> Placeholder,
+    public init(isLoading: Bool, animates: Bool = true, theme: SXXWUIKitTheme? = nil, makePlaceholder: @escaping () -> Placeholder,
                 makeContent: @escaping () -> Content, updateContent: @escaping (Content) -> Void = { _ in }) {
-        self.isLoading = isLoading; self.animates = animates; self.theme = theme; self.makeContent = makeContent; self.makePlaceholder = makePlaceholder; self.updateContent = updateContent
+        self.isLoading = isLoading; self.animates = animates; self._theme = SXXWThemeSource(theme); self.makeContent = makeContent; self.makePlaceholder = makePlaceholder; self.updateContent = updateContent
     }
     @available(iOS 16.0, *)
     public func sizeThatFits(_ proposal: ProposedViewSize, uiView: SXXWSkeletonView, context: Context) -> CGSize? { sxxwElementFittingSize(uiView, proposal: proposal) }
@@ -135,15 +136,15 @@ public struct SXXWSkeletonContentView<Content: UIView, Placeholder: UIView>: UIV
 }
 
 public struct SXXWOverlayView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
     @Environment(\.sxxwReducedMotion) private var hostReducedMotion
     private var reducedMotion: Bool { systemReducedMotion || hostReducedMotion }
     public var usesBlur: Bool
     public var opacity: CGFloat?
     public var onBackgroundPress: () -> Void
-    public init(usesBlur: Bool = false, opacity: CGFloat? = nil, theme: SXXWUIKitTheme, onBackgroundPress: @escaping () -> Void) {
-        self.usesBlur = usesBlur; self.opacity = opacity; self.theme = theme; self.onBackgroundPress = onBackgroundPress
+    public init(usesBlur: Bool = false, opacity: CGFloat? = nil, theme: SXXWUIKitTheme? = nil, onBackgroundPress: @escaping () -> Void) {
+        self.usesBlur = usesBlur; self.opacity = opacity; self._theme = SXXWThemeSource(theme); self.onBackgroundPress = onBackgroundPress
     }
     @available(iOS 16.0, *)
     public func sizeThatFits(_ proposal: ProposedViewSize, uiView: SXXWOverlay, context: Context) -> CGSize? { sxxwElementFittingSize(uiView, proposal: proposal) }
@@ -153,7 +154,7 @@ public struct SXXWOverlayView: UIViewRepresentable {
 }
 
 public struct SXXWAppBarView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
     @Environment(\.sxxwReducedMotion) private var hostReducedMotion
     private var reducedMotion: Bool { systemReducedMotion || hostReducedMotion }
@@ -161,9 +162,9 @@ public struct SXXWAppBarView: UIViewRepresentable {
     public var leadingTitle: String?
     public var onLeading: (() -> Void)?
     private let configure: (SXXWAppBar) -> Void
-    public init(title: String, leadingTitle: String? = nil, theme: SXXWUIKitTheme,
+    public init(title: String, leadingTitle: String? = nil, theme: SXXWUIKitTheme? = nil,
                 onLeading: (() -> Void)? = nil, configure: @escaping (SXXWAppBar) -> Void = { _ in }) {
-        self.title = title; self.leadingTitle = leadingTitle; self.theme = theme; self.onLeading = onLeading; self.configure = configure
+        self.title = title; self.leadingTitle = leadingTitle; self._theme = SXXWThemeSource(theme); self.onLeading = onLeading; self.configure = configure
     }
     @available(iOS 16.0, *)
     public func sizeThatFits(_ proposal: ProposedViewSize, uiView: SXXWAppBar, context: Context) -> CGSize? { sxxwElementFittingSize(uiView, proposal: proposal) }
@@ -176,7 +177,7 @@ public struct SXXWAppBarView: UIViewRepresentable {
 }
 
 public struct SXXWTabBarView<Value: Hashable>: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
     @Environment(\.sxxwReducedMotion) private var hostReducedMotion
     private var reducedMotion: Bool { systemReducedMotion || hostReducedMotion }
@@ -186,9 +187,9 @@ public struct SXXWTabBarView<Value: Hashable>: UIViewRepresentable {
     public var showDivider: Bool
     public var onReselect: ((Value) -> Void)?
     public init(options: [SXXWElementOption<Value>], value: Binding<Value?>, isScrollable: Bool = true, showDivider: Bool = true,
-                theme: SXXWUIKitTheme, onReselect: ((Value) -> Void)? = nil) {
+                theme: SXXWUIKitTheme? = nil, onReselect: ((Value) -> Void)? = nil) {
         precondition(Set(options.map(\.value)).count == options.count)
-        self.options = options; _value = value; self.isScrollable = isScrollable; self.showDivider = showDivider; self.theme = theme; self.onReselect = onReselect
+        self.options = options; _value = value; self.isScrollable = isScrollable; self.showDivider = showDivider; self._theme = SXXWThemeSource(theme); self.onReselect = onReselect
     }
     public final class Coordinator { var parent: SXXWTabBarView; init(_ parent: SXXWTabBarView) { self.parent = parent } }
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -205,14 +206,14 @@ public struct SXXWTabBarView<Value: Hashable>: UIViewRepresentable {
 }
 
 public struct SXXWLayerStackView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
     @Environment(\.sxxwReducedMotion) private var hostReducedMotion
     private var reducedMotion: Bool { systemReducedMotion || hostReducedMotion }
     private let makeLayers: (SXXWLayers) -> Void
     private let updateLayers: (SXXWLayers) -> Void
-    public init(theme: SXXWUIKitTheme, makeLayers: @escaping (SXXWLayers) -> Void, updateLayers: @escaping (SXXWLayers) -> Void = { _ in }) {
-        self.theme = theme; self.makeLayers = makeLayers; self.updateLayers = updateLayers
+    public init(theme: SXXWUIKitTheme? = nil, makeLayers: @escaping (SXXWLayers) -> Void, updateLayers: @escaping (SXXWLayers) -> Void = { _ in }) {
+        self._theme = SXXWThemeSource(theme); self.makeLayers = makeLayers; self.updateLayers = updateLayers
     }
     @available(iOS 16.0, *)
     public func sizeThatFits(_ proposal: ProposedViewSize, uiView: SXXWLayers, context: Context) -> CGSize? { sxxwElementFittingSize(uiView, proposal: proposal) }
@@ -223,7 +224,7 @@ public struct SXXWLayerStackView: UIViewRepresentable {
 
 #if canImport(UIKit) && canImport(SwiftUI)
 public struct SXXWMenuView<Value: Hashable>: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
     @Environment(\.sxxwReducedMotion) private var hostReducedMotion
     private var reducedMotion: Bool { systemReducedMotion || hostReducedMotion }
@@ -231,9 +232,9 @@ public struct SXXWMenuView<Value: Hashable>: UIViewRepresentable {
     public var title: String
     public var options: [SXXWElementOption<Value>]
     public var onSelect: (Value) -> Void
-    public init(_ title: String, options: [SXXWElementOption<Value>], theme: SXXWUIKitTheme, onSelect: @escaping (Value) -> Void) {
+    public init(_ title: String, options: [SXXWElementOption<Value>], theme: SXXWUIKitTheme? = nil, onSelect: @escaping (Value) -> Void) {
         precondition(Set(options.map(\.value)).count == options.count)
-        self.title = title; self.options = options; self.theme = theme; self.onSelect = onSelect
+        self.title = title; self.options = options; self._theme = SXXWThemeSource(theme); self.onSelect = onSelect
     }
     @available(iOS 16.0, *)
     public func sizeThatFits(_ proposal: ProposedViewSize, uiView: SXXWMenuButton<Value>, context: Context) -> CGSize? { sxxwElementFittingSize(uiView, proposal: proposal) }

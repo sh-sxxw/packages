@@ -24,13 +24,9 @@ public enum SXXWSystemElements {
     }
 
     /// A native grouped surface with shared padding for a single content view or stack.
-    public static func card(content: UIView) -> SXXWCard {
-        card(content: content, theme: SXXWSystemTheme.makeTheme())
-    }
-
-    /// Keep the card and its embedded elements in the same host scope.
-    public static func card(content: UIView, theme: SXXWUIKitTheme) -> SXXWCard {
-        let card = SXXWCard(content: content, padding: SXXWSystemTheme.Metrics.cardPadding, theme: theme)
+    public static func card(content: UIView, theme: SXXWUIKitTheme? = nil) -> SXXWCard {
+        let card = SXXWCard(content: content, padding: SXXWSystemTheme.Metrics.cardPadding,
+                            theme: theme, fallback: { SXXWSystemTheme.makeTheme() })
         // A row measured at its natural width may need extra lines after the host constrains it.
         card.setContentHuggingPriority(.defaultLow, for: .vertical)
         card.layer.cornerCurve = .continuous
@@ -38,7 +34,7 @@ public enum SXXWSystemElements {
     }
 
     /// The native switch retains UIKit sizing, interaction and accessibility.
-    public static func toggle(theme: SXXWUIKitTheme) -> UISwitch {
+    public static func toggle(theme: SXXWUIKitTheme? = nil) -> UISwitch {
         SystemToggle(theme: theme)
     }
 
@@ -55,17 +51,32 @@ public enum SXXWSystemElements {
 }
 
 private final class SystemToggle: UISwitch {
-    private let theme: SXXWUIKitTheme
-    private var observation: SXXWThemeObservation?
+    private let binding: SXXWThemeBinding
 
-    init(theme: SXXWUIKitTheme) {
-        self.theme = theme
+    init(theme: SXXWUIKitTheme?) {
+        binding = SXXWThemeBinding(theme, makeDefault: { SXXWSystemTheme.makeTheme() })
         super.init(frame: .zero)
-        onTintColor = theme.dynamicComponentColor(.switchOnTrack)
-        observation = try? theme.controller.observe(deliverCurrent: false) { [weak self] _ in
-            guard let self else { return }
-            self.onTintColor = self.theme.dynamicComponentColor(.switchOnTrack)
-        }
+        binding.attach(to: self) { [weak self] in self?.applyTheme() }
+        applyTheme()
+    }
+
+    private func applyTheme() {
+        onTintColor = binding.theme.dynamicComponentColor(.switchOnTrack)
+    }
+
+    // Older UIKit versions have no custom trait notifications for a moved ancestor.
+    override func layoutSubviews() {
+        if #unavailable(iOS 17.0) { binding.updateSource() }
+        super.layoutSubviews()
+    }
+    override func didMoveToSuperview() {
+        super.didMoveToSuperview()
+        binding.updateSource()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        binding.updateSource()
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError("Use init(theme:)") }

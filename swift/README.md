@@ -9,14 +9,14 @@ SPM 清单位于仓库根；通过本地仓库路径或本仓 URL 引用，选�
 原生主底栏与原生导航栏样式从 `v0.0.1` 起可用。`v0.0.4` 让独立玻璃栏先开始滑动和图标渐变，再交付页面选择。宿主可以通过精确版本接入。
 
 ```swift
-.package(url: "https://github.com/sh-sxxw/packages.git", exact: "0.0.4")
+.package(url: "https://github.com/sh-sxxw/packages.git", exact: "0.0.5")
 ```
 
-在 Xcode 添加依赖时选 Exact Version `0.0.4`，并为目标选择 `SXXWElementsUIKit` 或 `SXXWElementsSwiftUI`。
+从 `v0.0.5` 起，UIKit 和 SwiftUI 均支持[主题继承](../docs/app-theme.md#swift-主题继承)。在 Xcode 中添加依赖时可选 Exact Version `0.0.5`，按需为目标添加 `SXXWThemeUIKit`、`SXXWThemeSwiftUI`、`SXXWElementsUIKit` 或 `SXXWElementsSwiftUI`。
 
 ## UIKit 系统样式
 
-`SXXWSystemTheme` 的 `Colors` 提供 UIKit 动态语义色，`Typography` 定义字体和字重，`Metrics` 从共享设计数据读取间距与圆角。该预设尚未包含在 `0.0.4` 中，可在 Xcode 锁定包含此接口的提交，或使用本地 `packages` 仓库。
+`SXXWSystemTheme` 的 `Colors` 提供 UIKit 动态语义色，`Typography` 定义字体和字重，`Metrics` 从共享设计数据读取间距与圆角。该预设从 `v0.0.5` 起可用。
 
 ```swift
 import SXXWThemeUIKit
@@ -28,18 +28,21 @@ let configuration = try SXXWSystemTheme.configuration(
     style: .init(scalars: ["typography.bodySmall.size": 13, "radius.card": 16])
 )
 let theme = SXXWUIKitTheme(configuration: configuration)
-window.tintColor = theme.dynamicColor(.brandDefault)
+window.sxxwTheme = theme
 ```
 
-主色和主色上的前景可传入动态色，分别映射到 `brandDefault`、`brandDefaultInk`，日期选中前景沿用后者。共享样式 `style` 应用于深浅两套配置，单独调整某套时再用 `withOverrides(_:for:)`。已有窗口设置 `overrideUserInterfaceStyle` 时，保持主题模式为 `.system` 即可随窗口切换。
+主色和主色上的前景可传入动态色，分别映射到 `brandDefault`、`brandDefaultInk`，日期选中前景沿用后者。共享样式 `style` 应用于深浅两套配置。`withOverrides(_:for:)` 会替换指定外观的整组覆盖。调整单项时先从 `configuration.light` 或 `configuration.dark` 派生，保留该 App 的其他适配。已有窗口设置 `overrideUserInterfaceStyle` 时，保持主题模式为 `.system` 即可随窗口切换。
 
-将同一个 `theme` 传给 [UIKit 页面组件](ELEMENTS.md#uikit-页面组件)或 SwiftUI 的 `SXXWThemeScope`。库内不保存 App 的品牌配置。无参 `SXXWSystemTheme.makeTheme()` 每次创建独立系统主题，直接调用 `SXXWUIKitTheme()` 仍使用标准配方。
+每个窗口在安装根页面前绑定同一实例。[UIKit 页面组件](ELEMENTS.md#uikit-页面组件)随挂载继承，SwiftUI 根视图使用 `SXXWThemeScope`。库内不保存 App 的品牌配置。无参 `SXXWSystemTheme.makeTheme()` 每次创建独立系统主题，直接调用 `SXXWUIKitTheme()` 仍使用标准配方。
 
 `SXXWSystemTheme.floatingEffect(fallback:tintColor:prefersGlass:)` 返回 `UIVisualEffect`。使用 Swift 6.2 及以上编译器构建且运行于 iOS 26 及以上时，默认创建 `.regular` Liquid Glass，可选填 `tintColor`。其他环境或传入 `prefersGlass: false` 时使用 `fallback` 指定的模糊材质，默认为 `.systemThinMaterial`。该方法只创建效果。需要自动响应“降低透明度”时使用 [SXXWGlassSurface](ELEMENTS.md#浮动操作)。
 
 ## UIKit 接入
 
+以下页面沿用[入口配置](#uikit-系统样式)中的 `theme`。与 Elements 组合的完整示例见[页面和控件共用 App 主题](ELEMENTS.md#接入与所有权)。
+
 ```swift
+import UIKit
 import SXXWThemeUIKit
 
 @MainActor
@@ -48,31 +51,35 @@ final class ExampleController: SXXWThemeViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        label.text = "标准主题"
+        label.text = "当前主题"
         label.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(label)
         NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 24),
-            label.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -24),
-            label.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 24),
+            label.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
+            label.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
+            label.topAnchor.constraint(equalTo: view.layoutMarginsGuide.topAnchor),
         ])
         refreshTheme()
     }
 
     override func applyTheme(_ resolved: SXXWResolvedTheme) {
         super.applyTheme(resolved)
+        if let inset = try? resolved.spacing("pageHorizontal") {
+            view.directionalLayoutMargins = .init(top: inset, leading: inset, bottom: inset, trailing: inset)
+        }
         label.font = resolved.font(.bodyLarge)
         label.textColor = resolved.color(.contentPrimary)
     }
 }
 
-// 由当前 window/scene 的宿主持有，不使用全局实例。
-let theme = SXXWUIKitTheme()
-let page = ExampleController(theme: theme)
+// 当前窗口已经设置 window.sxxwTheme。
+window.rootViewController = ExampleController()
 try theme.controller.setMode(.dark)
 ```
 
-`SXXWThemeViewController` 在配置和 trait 改变时重调 `applyTheme`，只修改现有控件样式；宿主负责正常布局。`setTheme(_:)` 可重新绑定作用域，不重建控件。`stopObservingTheme()` 仅解绑此 host，不释放共享 controller。直接消费 resolver 时使用当前 view 的 `traitCollection`，并在相应 trait 或配置改变后重新解析。
+`SXXWThemeViewController` 在配置和 trait 改变时重调 `applyTheme`，只修改现有控件样式。宿主负责正常布局。页面或控件会在挂载时选择最近的作用域，未挂载时可能使用独立默认值。不要在初始化时缓存临时配色。
+
+`container.sxxwTheme = preview` 覆盖该视图子树，赋 `nil` 移除覆盖。页面或控件构造时传入 `theme:` 或调用 `setTheme(_:)` 可以固定主题，调用 `inheritTheme()` 重新跟随父级。`stopObservingTheme()` 仅解绑此 host，不释放共享 controller。直接消费 resolver 时使用当前 view 的 `traitCollection`，并在相应 trait 或配置改变后重新解析。
 
 页面外的状态栏、导航容器和 SwiftUI 安全区由 scene 宿主负责。catalog 观察当前 scene 的同一 controller，将 `preferredUserInterfaceStyle` 应用到对应 window，使外层界面也随主题切换；不会修改其他 window 的设置。
 
@@ -82,14 +89,16 @@ try theme.controller.setMode(.dark)
 
 ## 不可变覆盖与局部作用域
 
+以下示例在入口已有配置上调整浅色外观，保留其他角色、深色和当前模式。更换 App 品牌时一并核对深色、按下态与前景角色。
+
 ```swift
 let brand = try SXXWColor(hex: "#875cff")
-let overrides = try SXXWThemeOverrides.empty
+let overrides = try theme.controller.configuration.light
     .withColor(.brandDefault, brand)
     .withScalar("font.size.s14", 16)
     .withScalar("radius.button", 12)
-let configuration = SXXWThemeConfiguration(mode: .system, light: overrides)
-let theme = SXXWUIKitTheme(configuration: configuration)
+let updated = theme.controller.configuration.withOverrides(overrides, for: .light)
+try theme.controller.update(updated)
 
 // nil 清除单项，恢复继承；原配置保持不变。
 let inheritedRadius = try overrides.withScalar("radius.button", nil)
@@ -101,11 +110,12 @@ let inheritedRadius = try overrides.withScalar("radius.button", nil)
 
 字体档位覆盖作用于同档文字角色，角色显式字号优先；body/heading 字重和 tight 行高覆盖同理。`scalar("typography.…")` 返回派生后的设计值，`fontSize`、`font`、`lineHeight` 复用同一解析；数值不会随 Dynamic Type 放大，原生字体仅在 `font` 中缩放。圆角 circle 是比例；使用 `circularRadius(forSide:)`，不要把 0.5 当作绝对点数。
 
-独立 controller 是完整隔离作用域；同一 controller 的 UIKit/SwiftUI 调用共享设置。`resolve(for:local:)` 将局部覆盖置于配置之上，验证合并后的断点。`setLocalOverrides(_:)` 验证 host 局部覆盖；后续共享设置变化若使组合非法，host 保留上次有效样式并公开 `lastResolutionError`，不静默使用另一套默认值。
+独立 controller 是完整隔离作用域，同一 controller 的 UIKit/SwiftUI 调用共享设置。`resolve(for:local:)` 将局部覆盖置于配置之上，验证合并后的断点。`setLocalOverrides(_:)` 只影响宿主的解析结果，独立观察主题的 Elements 不会自动继承该局部值。页面和控件需要共同变化时更新源配置，或在子树安装独立主题。后续共享设置变化若使组合非法，宿主保留上次有效样式并公开 `lastResolutionError`。
 
 ## SwiftUI 封装
 
 ```swift
+import SwiftUI
 import SXXWThemeSwiftUI
 
 struct ExampleRoot: View {
@@ -113,15 +123,13 @@ struct ExampleRoot: View {
 
     var body: some View {
         SXXWThemeScope(theme: theme) {
-            SXXWThemedController(theme: theme, make: { theme in
-                ExampleController(theme: theme)
-            })
+            SXXWThemedController(make: { ExampleController() })
         }
     }
 }
 ```
 
-`SXXWThemeScope` 注入同一实例，可通过 `@EnvironmentObject var theme: SXXWUIKitTheme` 观察更新；`@Environment(\.sxxwTheme)` 提供可选引用。无作用域时后者为 nil，不隐式创建全局主题。新建 UIHostingController 等边界时再次显式注入。
+`SXXWThemeScope` 注入同一实例，可通过 `@EnvironmentObject var theme: SXXWUIKitTheme` 观察更新；`@Environment(\.sxxwTheme)` 提供可选引用。无作用域时后者为 nil，不隐式创建全局主题。SwiftUI 封装默认取最近的作用域，局部预览可直接传入 `theme:`。独立创建的 `UIHostingController` 有自己的 SwiftUI 根视图，入口也要挂同一主题。
 
 `SXXWThemedController` 在稳定 SwiftUI 身份下创建一次原生 controller；后续更新已有实例并可重新绑定 theme，拆卸仅解绑本层观察。可用 update 闭包同步宿主值，避免覆盖 marked text、选区或焦点。它没有第二个主题解析器，也没有 SwiftUI 控件实现或导航后端。
 

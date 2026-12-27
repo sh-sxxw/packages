@@ -4,12 +4,13 @@
 
 ## UIKit 列表页面
 
-在独立列表的 `viewDidLoad` 中调用 `SXXWSystemElements.applyListPage(to: self)`。它采用主题分组底色和行内标题，清除当前导航项标准、滚动边缘、紧凑及紧凑滚动边缘的底色与阴影。iOS 26 起沿用系统 Liquid Glass 导航控件和滚动边缘，低版本让内容从栏下方开始。标题、按钮、搜索、刷新、选择及数据由宿主管理，共享导航栏和其它页面保持原样。
+在独立列表的 `viewDidLoad` 中调用 `SXXWSystemElements.applyListPage(to: self)`。它采用系统分组底色和行内标题，清除当前导航项标准、滚动边缘、紧凑及紧凑滚动边缘的底色与阴影。iOS 26 起沿用系统 Liquid Glass 导航控件和滚动边缘，低版本让内容从栏下方开始。宿主创建 `OptionsPage()`，页面从[窗口](#接入与所有权)继承主题，配置列表后再应用页面角色。标题、按钮、搜索、刷新、选择及数据由宿主管理。
 
 ```swift
+import UIKit
 import SXXWElementsUIKit
 
-final class OptionsPage: UIViewController {
+final class OptionsPage: SXXWThemeViewController {
     let table = SXXWSystemElements.groupedList(estimatedRowHeight: 56)
 
     override func viewDidLoad() {
@@ -18,6 +19,13 @@ final class OptionsPage: UIViewController {
         table.frame = view.bounds
         table.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(table)
+        refreshTheme()
+    }
+
+    override func applyTheme(_ resolved: SXXWResolvedTheme) {
+        super.applyTheme(resolved)
+        table.backgroundColor = resolved.color(.backgroundPage)
+        table.separatorColor = resolved.color(.borderPrimary)
     }
 }
 ```
@@ -28,57 +36,128 @@ final class OptionsPage: UIViewController {
 
 ## 接入与所有权
 
-```swift
-import SXXWElementsUIKit
-
-let theme = SXXWUIKitTheme()
-let input = SXXWInput(label: "姓名", placeholder: "请输入", theme: theme)
-input.showsClearButton = true
-input.clearAccessibleName = "清除姓名"
-input.onTextChanged = { value in /* 宿主更新自己的值 */ }
-
-let button = SXXWButton("保存", variant: .filled, size: .extraLarge, theme: theme)
-button.onPress = { /* 宿主开始操作并设置 isLoading */ }
-```
-
-组件持有显式注入的主题，监听同一 controller 并按当前 traits 更新样式；不创建全局主题或查找全局窗口。`setTheme` 可在保持同一控件时切换作用域。宿主提供值、文案、错误、操作和生命周期；主题刷新不重建编辑对象，不产生用户事件。
-
-## UIKit 页面组件
-
-以下接口使用[当前源码](README.md#uikit-系统样式)，按需接入已有页面。宿主保留布局、文案和任务状态。
+按 [App 主题接入](../docs/app-theme.md)在 App 入口创建并持有一次 `AppAppearance`。每个窗口用 `appearance.install(in: window)` 挂载同一份主题。示例将品牌色集中在入口，页面背景由基类应用，标题与按钮常态背景取同一个品牌角色。不同 App 可选择自己的值。从 `v0.0.5` 起，以下示例可以省略主题参数。
 
 ```swift
 import UIKit
 import SXXWElementsUIKit
 
-// 在 App 入口创建，页面和组件复用同一实例。
-let theme = SXXWUIKitTheme(configuration: try SXXWSystemTheme.configuration(
-    tint: .systemBlue, onTint: .white,
-    style: .init(scalars: ["typography.bodySmall.size": 13])
-))
-let card = UIView()
-SXXWSystemElements.applyCard(to: card)
+@MainActor
+final class AppAppearance {
+    let theme: SXXWUIKitTheme
+
+    init() throws {
+        let style = try SXXWThemeOverrides.empty
+            .withColor(.brandDefaultDim, SXXWColor(hex: "#6044A8"))
+            .withColor(.contentInverse, SXXWColor(hex: "#FFFFFF"))
+            .withScalar("radius.button", 12)
+        let configuration = try SXXWSystemTheme.configuration(
+            tint: UIColor(SXXWColor(hex: "#7755CC")), onTint: .white, style: style
+        )
+        theme = SXXWUIKitTheme(configuration: configuration)
+    }
+
+    func install(in window: UIWindow) {
+        window.sxxwTheme = theme
+        window.rootViewController = SettingsPage()
+    }
+
+    func select(_ next: SXXWThemeConfiguration) throws {
+        try theme.controller.update(next.withMode(theme.controller.configuration.mode))
+    }
+}
+
+final class SettingsPage: SXXWThemeViewController {
+    private let heading = UILabel()
+    private let button = SXXWButton("切换明暗")
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        heading.text = "外观"
+        button.onPress = { [weak self] in
+            guard let self else { return }
+            let dark = self.theme.resolve(for: self.traitCollection).appearance == .dark
+            do { try self.theme.controller.setMode(dark ? .light : .dark) }
+            catch { self.heading.text = error.localizedDescription }
+        }
+        let stack = UIStackView(arrangedSubviews: [heading, button])
+        stack.axis = .vertical
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+        ])
+    }
+
+    override func applyTheme(_ resolved: SXXWResolvedTheme) {
+        super.applyTheme(resolved)
+        heading.font = resolved.font(.headlineSmall)
+        heading.textColor = resolved.color(.brandDefault)
+    }
+}
+```
+
+SwiftUI 的根或新建的 `UIHostingController` 使用 `SXXWThemeScope(theme: appearance.theme) { AppearanceAction(toggle: toggle) }`。其中 `toggle` 为宿主的切换动作。子页面和 Elements 封装默认读取最近的作用域。自有 SwiftUI 页面需要根据主题绘制时，通过 `@EnvironmentObject var theme: SXXWUIKitTheme` 观察。
+
+```swift
+import SwiftUI
+import SXXWElementsSwiftUI
+
+struct AppearanceAction: View {
+    let toggle: () -> Void
+
+    var body: some View {
+        SXXWButtonView("切换明暗", action: toggle)
+    }
+}
+```
+
+主题更新使用已有 `theme.controller`，组件监听该控制器并按当前 traits 更新。换肤调用 `appearance.select(next)`，它保留当前明暗偏好。替换容器上的主题实例时，已挂载的继承项会重新绑定。宿主负责文案、值、错误与操作。输入框等编辑对象创建一次，换肤时保留内容、光标和焦点。
+
+```swift
+let input = SXXWInput(label: "姓名", placeholder: "请输入")
+input.showsClearButton = true
+input.clearAccessibleName = "清除姓名"
+input.onTextChanged = { value in /* 宿主更新自己的值 */ }
+```
+
+### 局部预览与恢复
+
+- UIKit 的普通容器设置 `container.sxxwTheme = preview`，清除用 `container.sxxwTheme = nil`。页面和 Elements 支持显式 `theme:`，也可在运行时调用 `setTheme(preview)` 固定实例，调用 `inheritTheme()` 恢复继承。尚未接入任何作用域时使用独立默认值。离屏测量如需提前使用特定主题，可在测量容器安装同一主题。
+- SwiftUI 的 `SXXWButtonView("预览", theme: preview, action: show)` 只覆盖这个按钮。传 `nil` 恢复继承。多控件预览可嵌套 `SXXWThemeScope`。
+- 外部内容视图若希望跟随 Card、Dialog、Sheet 或 Popup，创建时省略 `theme:`。显式传入的内容主题会保留。旧接法中与父级传了同一实例的控件继续观察该实例。迁移时删掉多余的 `theme:` 可让它们跟随父级更换实例。
+
+## UIKit 页面组件
+
+以下接口使用 [`v0.0.5` 提供的系统样式](README.md#uikit-系统样式)，按需接入已有页面。宿主保留布局、文案和任务状态。
+
+```swift
+import UIKit
+import SXXWElementsUIKit
+
+// 加入页面后继承所在作用域。
 let empty = SXXWSystemElements.emptyLabel()
 empty.text = "暂无内容"
-let messageCard = SXXWSystemElements.card(content: empty, theme: theme)
-let toggle = SXXWSystemElements.toggle(theme: theme)
+let messageCard = SXXWSystemElements.card(content: empty)
+let nativeSwitch = SXXWSystemElements.toggle()
 
 let tag = SXXWPaddedLabel()
 tag.text = "已收藏"
-tag.applyPillStyle(tint: theme.dynamicColor(.brandDefault))
+// 在 applyTheme(_:) 中用当前 resolved 更新 empty 和 tag 的样式。
 
-let swatch = SXXWColorSwatch(theme: theme)
+let swatch = SXXWColorSwatch()
 swatch.backgroundColor = .systemIndigo
 swatch.border = .selected()
 
-let loading = SXXWLoadingPill(theme: theme, displayDelay: 0.25)
+let loading = SXXWLoadingPill(displayDelay: 0.25)
 loading.message = "正在加载"
 // 任务结束或取消时设置 loading.message = nil。
 ```
 
-- `card(content:theme:)` 将内容嵌入带 14 点内边距的 `SXXWCard`，背景和圆角跟随宿主主题。省略主题时沿用系统样式和 16 点连续圆角。
+- `card(content:theme:)` 将内容嵌入带 14 点内边距的 `SXXWCard`，背景和圆角跟随宿主主题。省略主题的卡片和开关优先继承，脱离作用域时保留独立系统样式。
 - `toggle(theme:)` 返回原生 `UISwitch`，开启时使用主题的 `switchOnTrack`。更换配色保留开关状态。
-- `applyCard(to:backgroundColor:)` 为已有视图设置背景和连续圆角，保留裁剪、阴影与手势。`emptyLabel()` 适合居中多行提示，需要图标和重试按钮时可用 `SXXWStateView`。
+- `applyCard(to:backgroundColor:)`、`emptyLabel()` 和 `applyPillStyle` 使用系统预设，不观察 App 配置。宿主在 `applyTheme(_:)` 中重设相关属性，例如 `empty.textColor = resolved.color(.contentSecondary)`、`empty.font = resolved.font(.bodySmall)`、`tag.applyPillStyle(tint: resolved.color(.brandDefault))`。需要图标和重试按钮时可用 `SXXWStateView`。
 - `SXXWPaddedLabel` 默认只加内边距。`applyPillStyle()` 设置中性样式，传入 `tint` 可强调标签。允许换行时设置 `numberOfLines = 0`，用 `fittingSize(maxWidth:)` 按含内边距的总宽度测量。
 - `SXXWColorSwatch` 通过 `backgroundColor` 接收示例颜色。`border` 支持 `.none`、`.outline()`、`.selected()`，后两种可指定动态颜色。边框随外观刷新，宿主负责尺寸、点击和无障碍说明。
 - `SXXWLoadingPill` 初始隐藏，设置 `message` 后默认立即显示，可用 `displayDelay` 指定等待秒数。更新文案不重计延迟，设为 `nil` 会取消等待或收起胶囊。宿主约束位置和最大宽度，文字按可用宽度换行。胶囊复用 `SXXWGlassSurface` 和 `SXXWProgress`，允许触摸下层内容。
@@ -130,15 +209,15 @@ P0 `SXXWCheckbox` 的 Bool API 与 `SXXWBadge` 的状态标签 API 保留。新�
 @State private var date: SXXWCivilDate? = try! .init(key: "2026-12-03")
 
 SXXWRadioGroupView(options: [.init(1,title: "选项一"),.init(2,title: "选项二")],
-                   value: $selected,theme: theme)
-SXXWMixedCheckboxView("三态选项",value: $state,theme: theme)
+                   value: $selected)
+SXXWMixedCheckboxView("三态选项",value: $state)
 SXXWSliderView(value: $slider,
               configuration: try! .init(minimum: 0,maximum: 10,step: 3),
-              accessibleName: "示例滑杆",theme: theme)
-SXXWNumberInputView(text: $number,label: "规范数字串",theme: theme)
+              accessibleName: "示例滑杆")
+SXXWNumberInputView(text: $number,label: "规范数字串")
 SXXWDatePickerView(value: $date,initialMonth: try! .init(key: "2026-12-01"),
                   placeholder: "选择日期",confirmTitle: "确认",cancelTitle: "取消",
-                  weekdayLabels: ["一","二","三","四","五","六","日"],theme: theme)
+                  weekdayLabels: ["一","二","三","四","五","六","日"])
 ```
 
 数字输入的可选 `actionImage: UIImage? = nil` 只调整原 action 的图标样式；`actionTitle` 保留文字回退及可访问名称，原 `onAction`、编辑器和格式化流程不变。例如：
@@ -146,7 +225,7 @@ SXXWDatePickerView(value: $date,initialMonth: try! .init(key: "2026-12-01"),
 ```swift
 SXXWNumberInputView(text: $number,label: "规范数字串",
                     actionTitle: "填入示例",actionImage: UIImage(systemName: "ellipsis"),
-                    theme: theme,onAction: { number = "9876543.2100" })
+                    onAction: { number = "9876543.2100" })
 ```
 
 日期接入通常使用上面的 `SXXWDatePickerView`（区间用 `SXXWDateRangePickerView`）。示例的程序开关动画通过私有宿主适配同一个 UIKit picker，拆卸时取消呈现；没有另建日历实现或扩展公开呈现 API。
@@ -177,7 +256,7 @@ let days = (1...SXXWCivilDate.days(in: month.month, year: month.year)).map { day
 let page = SXXWMonthGrid.Page(month: month, firstWeekday: 2,
                               weekdayLabels: ["一", "二", "三", "四", "五", "六", "日"],
                               days: days, selectedDay: 3)
-let grid = SXXWMonthGrid(theme: theme)
+let grid = SXXWMonthGrid()
 grid.update(page)
 grid.onSelect = { [weak grid] day in grid?.select(day: day, animated: true) }
 ```
@@ -215,7 +294,7 @@ SXXWThemeScope(theme: theme) {
 | 独立玻璃栏兼容入口 | `SXXWLiquidGlassTabBar`、`SXXWLiquidGlassTab` | `SXXWLiquidGlassTabBarView` |
 | 蒙层 / 局部层级 | `SXXWOverlay`、`SXXWLayers` | `SXXWOverlayView`、`SXXWLayerStackView` |
 
-另有 `SXXWUIKitElement<Native>` 可组合已有 UIKit 容器。内容 factory 对稳定 SwiftUI 身份只运行一次，update 闭包更新原对象；不要在 update 中替换用户正在编辑的内容。
+`SXXWUIKitElement(make: { SXXWBadge("新") })` 和 `SXXWThemedController(make: { SettingsPage() })` 支持无参工厂。`SXXWModalHost` 的工厂可以只接收展示结果回调，例如 `make: { result in SXXWDialogController(title: "编辑", content: SXXWInput(), onResult: result) }`。需要提前测量时也可沿用接收当前主题的工厂。内容 factory 对稳定 SwiftUI 身份只运行一次，update 闭包更新原对象；不要在 update 中替换用户正在编辑的内容。
 
 ## 样式与参考适配
 
@@ -304,7 +383,7 @@ struct MainView: View {
 
 SwiftUI 为每个持续可见的 ID 保留页面宿主。点击和重选写入 `Binding`，`onSelected` 报告用户请求，随后回读宿主确认结果。宿主拒绝写入时保留已提交页。程序更新不触发 `onSelected`。若当前 ID 暂时不可见，显示列表首项且保留原 Binding 值，该 ID 恢复显示时可还原选择。需要跨移除保留的页面状态由宿主持有。
 
-包装向页面传递 `locale`、`layoutDirection`、`sxxwTheme`、`sxxwReducedMotion` 和启用状态。其他自定义环境对象及 SwiftData 容器应在页面构建闭包中显式注入。
+主底栏为各页面恢复同一份主题环境和 `EnvironmentObject`，向页面传递 `locale`、`layoutDirection`、`sxxwTheme`、`sxxwReducedMotion` 和启用状态。其他自定义环境对象及 SwiftData 容器应在页面构建闭包中显式注入。
 
 ## 独立玻璃栏兼容入口
 
@@ -318,8 +397,7 @@ SXXWLiquidGlassTabBarView(
         SXXWLiquidGlassTab(icon: UIImage(systemName: "person")!, label: "我的",
                            selectedIcon: UIImage(systemName: "person.fill"))
     ],
-    selectedIndex: $selectedIndex,
-    theme: theme
+    selectedIndex: $selectedIndex
 )
 ```
 
@@ -337,7 +415,7 @@ Dialog/Sheet 的 `finish(.value(value))` 和 `cancel(reason)` 共用一次性交
 
 带标签的 MenuButton 使用 inputFill、border.primary的1pt描边、menu圆角、14pt正文与尾部箭头；空/全禁用列表使其外观和可访问性也处于禁用状态。Menu 必须提供当前 presenter 与同窗口的 anchor，空/全禁用列表不打开。库自身的 UIKit 锚定面板按安全区上下翻转，支持 RTL、长列表滚动、Escape 和辅助功能退出，列表文字、按钮继续消费 theme。300ms 分阶段展开/退出由同一时钟驱动；选择在退出且原生移除后交付，取消不触发选择。重复触发不能覆盖仍在呈现/退出的菜单回调。局部 Overlay 只报告背景点击，不自行关闭；Layers 的层级仅作用于自身容器。
 
-SwiftUI `SXXWModalHost` 通过同一 UIKit presenter 执行，不使用第二套 SwiftUI sheet。初始 true 在宿主进入窗口后呈现；当前 callback 随 update 刷新；拆卸不写回旧 Binding，但仍向此次结果等待者交付一次 hostRemoved。显式主题通过 `@ObservedObject` 观察，方向和 disabled 环境传给底层控件。
+SwiftUI `SXXWModalHost` 通过同一 UIKit presenter 执行，不使用第二套 SwiftUI sheet。初始 true 在宿主进入窗口后呈现；当前 callback 随 update 刷新；拆卸不写回旧 Binding，但仍向此次结果等待者交付一次 hostRemoved。已有弹层跟随作用域更新，方向和 disabled 环境传给底层控件。
 
 ## 骨架与减少动画
 

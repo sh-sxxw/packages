@@ -6,7 +6,7 @@ import UIKit
 
 /// A Binding/environment adapter for the single UIKit glass implementation.
 public struct SXXWLiquidGlassTabBarView: UIViewRepresentable {
-    @ObservedObject private var theme: SXXWUIKitTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
@@ -18,10 +18,10 @@ public struct SXXWLiquidGlassTabBarView: UIViewRepresentable {
     public var reduceTransparency: Bool
     public var onSelected: ((Int) -> Void)?
     public init(tabs: [SXXWLiquidGlassTab],selectedIndex: Binding<Int>,materialMode: SXXWGlassMaterialMode = .automatic,
-                isActive: Bool = true,reduceTransparency: Bool = false,theme: SXXWUIKitTheme,onSelected: ((Int) -> Void)? = nil) {
+                isActive: Bool = true,reduceTransparency: Bool = false,theme: SXXWUIKitTheme? = nil,onSelected: ((Int) -> Void)? = nil) {
         precondition(!tabs.isEmpty && tabs.indices.contains(selectedIndex.wrappedValue), "Glass tabs and selectedIndex must be valid")
         self.tabs = tabs; _selectedIndex = selectedIndex; self.materialMode = materialMode
-        self.isActive = isActive; self.reduceTransparency = reduceTransparency; self.theme = theme; self.onSelected = onSelected
+        self.isActive = isActive; self.reduceTransparency = reduceTransparency; self._theme = SXXWThemeSource(theme); self.onSelected = onSelected
     }
     @MainActor public final class Coordinator {
         var parent: SXXWLiquidGlassTabBarView

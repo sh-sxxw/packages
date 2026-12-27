@@ -6,8 +6,7 @@ import SXXWThemeSwiftUI
 
 /// A controlled month. The host accepts a day or page request by supplying updated pages.
 public struct SXXWMonthGridView: UIViewRepresentable {
-    private let theme: SXXWUIKitTheme?
-    @Environment(\.sxxwTheme) private var inheritedTheme
+    @SXXWThemeSource private var theme: SXXWUIKitTheme
     @Environment(\.isEnabled) private var enabled
     @Environment(\.layoutDirection) private var direction
     @Environment(\.accessibilityReduceMotion) private var systemMotion
@@ -38,26 +37,23 @@ public struct SXXWMonthGridView: UIViewRepresentable {
         self.next = next
         self.tintColor = tintColor
         self.selectedTitleColor = selectedTitleColor
-        self.theme = theme
+        self._theme = SXXWThemeSource(theme)
         self.onSelect = onSelect
         self.onPage = onPage
     }
 
-    @MainActor public final class Coordinator {
-        fileprivate lazy var fallback = SXXWUIKitTheme()
-    }
+    // Keep the public representable's coordinator type source-compatible.
+    @MainActor public final class Coordinator {}
 
     public func makeCoordinator() -> Coordinator { Coordinator() }
 
     public func makeUIView(context: Context) -> SXXWMonthGrid {
-        SXXWMonthGrid(theme: theme ?? inheritedTheme ?? context.coordinator.fallback)
+        SXXWMonthGrid(theme: theme)
     }
 
     public func updateUIView(_ view: SXXWMonthGrid, context: Context) {
         view.prefersReducedMotion = systemMotion || hostMotion
-        // SXXWElementView already observes the active controller's configuration.
-        let active = theme ?? inheritedTheme ?? context.coordinator.fallback
-        if view.theme !== active { view.setTheme(active) }
+        if view.theme !== theme { view.setTheme(theme) }
         view.semanticContentAttribute = direction == .rightToLeft ? .forceRightToLeft : .forceLeftToRight
         view.tintColor = tintColor
         view.selectedTitleColor = selectedTitleColor

@@ -1,4 +1,4 @@
 interface:
   display_name: "共享组件库主题"
-  short_description: "维护三端主题数据、品牌色覆盖、局部作用域和偏好恢复行为"
-  default_prompt: "用 $packages-theme 排查局部品牌色覆盖后派生颜色未同步的问题。"
+  short_description: "维护三端 App 主题，排查窗口和子树继承、跨页换肤与偏好恢复"
+  default_prompt: "用 $packages-theme 检查 App 的窗口与 SwiftUI 根视图是否共用主题，切换明暗后页面、自有组件和 Elements 是否同步。"

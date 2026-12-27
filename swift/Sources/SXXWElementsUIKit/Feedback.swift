@@ -9,7 +9,7 @@ public final class SXXWProgress: SXXWElementView {
     private let ring = CAShapeLayer()
     private var tokens: [NSObjectProtocol] = []
     private var isInBackground = false
-    public init(accessibleName: String, theme: SXXWUIKitTheme) {
+    public init(accessibleName: String, theme: SXXWUIKitTheme? = nil) {
         super.init(theme: theme)
         isAccessibilityElement = true; accessibilityLabel = accessibleName; accessibilityTraits = .updatesFrequently
         layer.addSublayer(ring); ring.fillColor = UIColor.clear.cgColor; ring.lineWidth = 2.4; ring.lineCap = .round
@@ -45,7 +45,7 @@ public final class SXXWSkeleton: SXXWElementView {
     private var phase: CGFloat?
     internal var shimmerPhase: CGFloat? { phase }
     public var animates = true { didSet { updateClock() } }
-    public init(width: CGFloat? = nil, height: CGFloat = 16, theme: SXXWUIKitTheme) {
+    public init(width: CGFloat? = nil, height: CGFloat = 16, theme: SXXWUIKitTheme? = nil) {
         super.init(theme: theme)
         precondition(height.isFinite && height > 0)
         heightAnchor.constraint(equalToConstant: height).isActive = true
@@ -94,7 +94,7 @@ public final class SXXWSkeletonView: SXXWElementView {
     private var priorAXHidden = false
     private var configured = false
     internal private(set) var contentProgress: CGFloat = 1
-    public init(isLoading: Bool, skeleton: UIView, content: UIView, theme: SXXWUIKitTheme) {
+    public init(isLoading: Bool, skeleton: UIView, content: UIView, theme: SXXWUIKitTheme? = nil) {
         self.isLoading = isLoading; self.skeleton = skeleton; self.content = content
         super.init(theme: theme)
         skeleton.isUserInteractionEnabled = false; skeleton.accessibilityElementsHidden = true

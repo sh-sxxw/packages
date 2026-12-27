@@ -25,16 +25,16 @@ public final class SXXWDateCalendar: SXXWElementView {
     private var weekdays: [UILabel] = [],days: [SXXWCalendarDay] = []
     private var hoveredDate: SXXWCivilDate?,focusedDate: SXXWCivilDate?
     internal var resetsDraftAfterConfirmation = true
-    public init(date: SXXWCivilDate?,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),confirmTitle: String,cancelTitle: String,theme: SXXWUIKitTheme) {
+    public init(date: SXXWCivilDate?,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),confirmTitle: String,cancelTitle: String,theme: SXXWUIKitTheme? = nil) {
         draft = .init(date: date,constraints: constraints); displayedMonth = initialMonth.firstOfMonth
-        confirmButton = SXXWButton(confirmTitle,theme: theme); cancelButton = SXXWButton(cancelTitle,variant: .text,theme: theme)
-        previousButton = SXXWButton("‹",variant: .text,theme: theme); nextButton = SXXWButton("›",variant: .text,theme: theme)
+        confirmButton = SXXWButton(confirmTitle); cancelButton = SXXWButton(cancelTitle,variant: .text)
+        previousButton = SXXWButton("‹",variant: .text); nextButton = SXXWButton("›",variant: .text)
         super.init(theme: theme); configure()
     }
-    public init(range: SXXWDateRange?,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),confirmTitle: String,cancelTitle: String,theme: SXXWUIKitTheme) {
+    public init(range: SXXWDateRange?,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),confirmTitle: String,cancelTitle: String,theme: SXXWUIKitTheme? = nil) {
         draft = .init(range: range,constraints: constraints); displayedMonth = initialMonth.firstOfMonth
-        confirmButton = SXXWButton(confirmTitle,theme: theme); cancelButton = SXXWButton(cancelTitle,variant: .text,theme: theme)
-        previousButton = SXXWButton("‹",variant: .text,theme: theme); nextButton = SXXWButton("›",variant: .text,theme: theme)
+        confirmButton = SXXWButton(confirmTitle); cancelButton = SXXWButton(cancelTitle,variant: .text)
+        previousButton = SXXWButton("‹",variant: .text); nextButton = SXXWButton("›",variant: .text)
         super.init(theme: theme); configure()
     }
     @available(*, unavailable) public required init?(coder: NSCoder) { fatalError("Use init") }
@@ -156,7 +156,7 @@ public final class SXXWDateCalendar: SXXWElementView {
         backgroundColor = t.componentColor(.datePickerPanel); layer.cornerRadius = t.appearance == .dark ? 8 : 6; layer.borderWidth = 1; layer.borderColor = t.componentColor(.datePickerBorder).cgColor
         titleLabel.font = sxxwP1Font(t,.titleSmall,size: 13); titleLabel.textColor = t.componentColor(.datePickerValue)
         for label in weekdays { label.font = sxxwP1Font(t,.bodySmall,size: 11); label.textColor = t.componentColor(.datePickerFaint) }
-        for button in [previousButton,nextButton,cancelButton,confirmButton] { button.setTheme(theme) }; for day in days { day.setTheme(theme) }
+        for day in days { day.setTheme(theme) }
         invalidateIntrinsicContentSize(); setNeedsLayout()
     }
 }
@@ -188,8 +188,8 @@ public final class SXXWDateCalendar: SXXWElementView {
 @MainActor
 public final class SXXWDatePickerController: SXXWPopupController<SXXWCivilDate> {
     public let calendar: SXXWDateCalendar
-    public init(date: SXXWCivilDate?,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),confirmTitle: String,cancelTitle: String,theme: SXXWUIKitTheme,onResult: @escaping (SXXWPresentationResult<SXXWCivilDate>) -> Void) {
-        calendar = SXXWDateCalendar(date: date,initialMonth: initialMonth,constraints: constraints,confirmTitle: confirmTitle,cancelTitle: cancelTitle,theme: theme)
+    public init(date: SXXWCivilDate?,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),confirmTitle: String,cancelTitle: String,theme: SXXWUIKitTheme? = nil,onResult: @escaping (SXXWPresentationResult<SXXWCivilDate>) -> Void) {
+        calendar = SXXWDateCalendar(date: date,initialMonth: initialMonth,constraints: constraints,confirmTitle: confirmTitle,cancelTitle: cancelTitle)
         super.init(content: calendar,theme: theme,onResult: onResult); appearance = .datePicker; maximumWidth = 268; contentPadding = 0; gap = 6; showsArrow = false; placement = .below
         anchorRect = { ($0 as? SXXWButton)?.visualFrame ?? $0.bounds }
         calendar.resetsDraftAfterConfirmation = false; calendar.onDateConfirmed = { [weak self] in self?.finish(.value($0)) }; calendar.onCancelled = { [weak self] in self?.cancel(.cancelButton) }
@@ -200,8 +200,8 @@ public final class SXXWDatePickerController: SXXWPopupController<SXXWCivilDate> 
 @MainActor
 public final class SXXWDateRangePickerController: SXXWPopupController<SXXWDateRange> {
     public let calendar: SXXWDateCalendar
-    public init(range: SXXWDateRange?,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),confirmTitle: String,cancelTitle: String,theme: SXXWUIKitTheme,onResult: @escaping (SXXWPresentationResult<SXXWDateRange>) -> Void) {
-        calendar = SXXWDateCalendar(range: range,initialMonth: initialMonth,constraints: constraints,confirmTitle: confirmTitle,cancelTitle: cancelTitle,theme: theme)
+    public init(range: SXXWDateRange?,initialMonth: SXXWCivilDate,constraints: SXXWDateConstraints = try! .init(),confirmTitle: String,cancelTitle: String,theme: SXXWUIKitTheme? = nil,onResult: @escaping (SXXWPresentationResult<SXXWDateRange>) -> Void) {
+        calendar = SXXWDateCalendar(range: range,initialMonth: initialMonth,constraints: constraints,confirmTitle: confirmTitle,cancelTitle: cancelTitle)
         super.init(content: calendar,theme: theme,onResult: onResult); appearance = .datePicker; maximumWidth = 268; contentPadding = 0; gap = 6; showsArrow = false; placement = .below
         anchorRect = { ($0 as? SXXWButton)?.visualFrame ?? $0.bounds }
         calendar.resetsDraftAfterConfirmation = false; calendar.onRangeConfirmed = { [weak self] in self?.finish(.value($0)) }; calendar.onCancelled = { [weak self] in self?.cancel(.cancelButton) }
