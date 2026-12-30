@@ -147,6 +147,36 @@ final class TableViewControllerTests: XCTestCase {
         XCTAssertEqual(requests, [.select(id: "more")])
     }
 
+    @MainActor func testSectionTitlesRemainReadableWithoutDuplicateCaptions() throws {
+        let page = SXXWTableViewController()
+        let window = mount(page)
+        defer { window.isHidden = true }
+        let table = try XCTUnwrap(page.tableView)
+        let source = try XCTUnwrap(table.dataSource)
+        let row = SXXWTableRow(id: "choice", title: "Choice")
+        for group in [
+            SXXWTableSection(id: "group", header: "Options", footer: "More information", rows: [row]),
+            SXXWTableSection(id: "group", header: "Updated", footer: "Updated explanation", rows: [row]),
+            SXXWTableSection(id: "group", header: "Hidden", footer: "Hidden", rows: []),
+            SXXWTableSection(id: "group", rows: [row])
+        ] {
+            page.update(sections: [group])
+            table.layoutIfNeeded()
+            let header = group.rows.isEmpty ? nil : group.header
+            let footer = group.rows.isEmpty ? nil : group.footer
+            XCTAssertEqual(page.tableView(table, titleForHeaderInSection: 0), header)
+            XCTAssertEqual(page.tableView(table, titleForFooterInSection: 0), footer)
+            XCTAssertEqual(source.tableView?(table, titleForHeaderInSection: 0), header)
+            XCTAssertEqual(source.tableView?(table, titleForFooterInSection: 0), footer)
+            let headerView = table.headerView(forSection: 0)
+            let footerView = table.footerView(forSection: 0)
+            XCTAssertEqual(headerView?.textLabel?.text, header)
+            XCTAssertEqual(footerView?.textLabel?.text, footer)
+            XCTAssertEqual(labels(in: headerView).compactMap(\.text), [header].compactMap { $0 })
+            XCTAssertEqual(labels(in: footerView).compactMap(\.text), [footer].compactMap { $0 })
+        }
+    }
+
     @MainActor func testLargeThemeAllowsWrappedSectionCaptionsAndVerticalPadding() throws {
         let overrides = try SXXWThemeOverrides(scalars: [
             "typography.labelLarge.size": 22, "typography.bodySmall.size": 22
@@ -174,6 +204,8 @@ final class TableViewControllerTests: XCTestCase {
             let label = try XCTUnwrap(rendered.first, text)
             let frame = label.convert(label.bounds, to: caption)
             XCTAssertEqual(label.font, font)
+            XCTAssertEqual(label.textColor, resolved.color(.contentSecondary))
+            XCTAssertEqual(label.accessibilityTraits.contains(.header), text == header)
             XCTAssertGreaterThan(frame.width, 0)
             // Measure all lines independently of the rendered label's line limit and height.
             let reference = UILabel()

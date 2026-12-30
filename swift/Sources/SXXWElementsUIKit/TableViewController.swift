@@ -69,6 +69,10 @@ private final class TableCaptionView: UITableViewHeaderFooterView {
     static let reuseID = "SXXWTableCaption"
     let caption = UILabel()
 
+    // UIKit applies data-source titles to textLabel. Share the self-sizing
+    // label so the title is not rendered a second time.
+    override var textLabel: UILabel? { caption }
+
     override init(reuseIdentifier: String?) {
         super.init(reuseIdentifier: reuseIdentifier)
         caption.numberOfLines = 0
@@ -305,15 +309,22 @@ public final class SXXWTableViewController: UITableViewController {
         sections[section].rows.count
     }
 
-    // Supplying titleForHeader/Footer as well would make UIKit add a second, system-styled label.
-    public override func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
+    public override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         let group = sections[section]
-        return group.rows.isEmpty ? nil : caption(group.header, isHeader: true)
+        return group.rows.isEmpty ? nil : group.header
+    }
+
+    public override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        let group = sections[section]
+        return group.rows.isEmpty ? nil : group.footer
+    }
+
+    public override func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
+        caption(self.tableView(tableView, titleForHeaderInSection: section), isHeader: true)
     }
 
     public override func tableView(_ tableView: UITableView, viewForFooterInSection section: Int) -> UIView? {
-        let group = sections[section]
-        return group.rows.isEmpty ? nil : caption(group.footer, isHeader: false)
+        caption(self.tableView(tableView, titleForFooterInSection: section), isHeader: false)
     }
 
     public override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {

@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.0.12
+
+- Swift Elements [业务列表](swift/ELEMENTS.md#uikit-与-swiftui-业务列表)恢复了通过 UIKit 数据源读取分组标题和说明的能力。分组文案仍按主题字号换行，只显示一次。
+
 ## 0.0.11
 
 - Swift Elements 新增[分组单选列表](swift/ELEMENTS.md#分组单选列表)。UIKit 与 SwiftUI 支持跨组单选、展开更多选项和禁用单项。收起分组后保留宿主的选择。

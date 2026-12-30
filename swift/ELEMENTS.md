@@ -71,6 +71,7 @@ struct ReadingPage: View {
 | 需求 | 使用方式 |
 | --- | --- |
 | 分组、长文案 | `SXXWTableSection` 提供 `header`、`footer` 和 `rows`。标题、说明和值均可换行。阿拉伯语等从右到左的界面会镜像排列，辅助功能字号下把值放到标题下方。 |
+| 读取分组文案 | 宿主可直接读取 `page.sections[index].header` 和 `footer`。从 `v0.0.12` 起恢复 UIKit 的 `titleForHeaderInSection` 和 `titleForFooterInSection` 回调。没有行的分组不显示文案，回调返回 `nil`。 |
 | 普通操作、二级页、外链、单选 | `.none`、`.disclosure`、`.externalLink`、`.checkmark` 触发 `.select(id:)`。宿主决定是否跳转、打开链接或更新勾选。 |
 | 开关 | `.toggle(Bool)` 只通过开关发出 `.toggle(id:isOn:)`。宿主接受时更新数据，拒绝时保留原值。程序更新和换肤不产生业务事件。 |
 | 只读、禁用、危险操作 | `isSelectable: false` 保留正常对比度并取消行点击。`isEnabled: false` 禁用整行及开关。`isDestructive: true` 仅改变外观，确认和执行由宿主负责。 |

@@ -1,5 +1,9 @@
 # Swift elements changelog
 
+## 0.0.12
+
+- 修复 0.0.11 中 `SXXWTableViewController` 的 `titleForHeaderInSection` 和 `titleForFooterInSection` 返回空值的问题。非空分组返回当前标题和说明，空分组继续返回 `nil`。数据源和自适应高度的分组视图共用同一份文案。
+
 ## 0.0.11
 
 - 新增 [`SXXWGroupedChoice` 和 `SXXWGroupedChoiceView`](ELEMENTS.md#分组单选列表)，复用现有业务列表的行样式、主题和辅助功能。宿主持有选中项与展开的分组。点按已勾选的选项仍会发送一次选择请求。
