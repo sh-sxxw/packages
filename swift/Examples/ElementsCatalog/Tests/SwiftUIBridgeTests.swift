@@ -474,6 +474,7 @@ final class SwiftUIBridgeTests: XCTestCase {
         let root = SXXWUIKitTheme(), local = SXXWUIKitTheme()
         let groups = [
             SXXWChoiceGroup(id: "options", items: [.init(id: "daily", title: "Daily")]),
+            SXXWChoiceGroup(id: "filtered", header: "Hidden", items: []),
             SXXWChoiceGroup(id: "extra", items: [.init(id: "weekly", title: "Weekly")],
                             disclosureTitle: "More options")
         ]
@@ -498,11 +499,12 @@ final class SwiftUIBridgeTests: XCTestCase {
         let window = mount(host)
         defer { window.isHidden = true; window.rootViewController = nil }
         let first = IndexPath(row: 0, section: 0)
-        let more = IndexPath(row: 0, section: 1)
-        let weekly = IndexPath(row: 1, section: 1)
+        let more = IndexPath(row: 0, section: 2)
+        let weekly = IndexPath(row: 1, section: 2)
         await requireEventually { self.findTable(in: host)?.tableView.cellForRow(at: more) != nil }
         let controller = try XCTUnwrap(findTable(in: host))
         let table = try XCTUnwrap(controller.tableView)
+        XCTAssertEqual(table.rect(forSection: 1).height, 0, accuracy: 0.5)
         XCTAssertTrue(controller.theme === root)
         XCTAssertEqual(table.cellForRow(at: first)?.accessoryType, .checkmark)
         let record: (String) -> Void = { selections.append($0) }
@@ -515,6 +517,7 @@ final class SwiftUIBridgeTests: XCTestCase {
 
         host.rootView = content("daily", groupsBinding: binding, select: record)
         await requireEventually { controller.theme === root && table.cellForRow(at: weekly) != nil }
+        XCTAssertEqual(table.rect(forSection: 1).height, 0, accuracy: 0.5)
         table.delegate?.tableView?(table, didSelectRowAt: weekly)
         XCTAssertEqual(selections, ["weekly"])
         XCTAssertEqual(table.cellForRow(at: first)?.accessoryType, .checkmark)

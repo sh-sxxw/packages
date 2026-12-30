@@ -79,7 +79,7 @@ xcrun simctl launch '<DEVICE_ID>' org.sxxw.packages.ElementsCatalog --page input
 2. 选择「每周摘要」，检查「每日摘要」的勾选已移除。收起再展开，选中项应保持。
 3. 切换明暗，检查箭头、勾选和文字，返回后确认「提醒频率」显示「每周摘要」。
 
-[双宿主交互测试](UITests/ElementsCatalogUITests.swift)的 `testExpandableFrequenciesInBothHosts` 覆盖上述操作并保留截图。[桥接测试](Tests/SwiftUIBridgeTests.swift)的 `testGroupedChoiceUsesLatestBindingAndOnlyCommitsHostSelection` 检查更新后的回调、绑定、继承主题及移除视图后的清理。
+[双宿主交互测试](UITests/ElementsCatalogUITests.swift)的 `testExpandableFrequenciesInBothHosts` 覆盖上述操作并保留截图。[桥接测试](Tests/SwiftUIBridgeTests.swift)的 `testGroupedChoiceUsesLatestBindingAndOnlyCommitsHostSelection` 在两组之间插入一个没有选项的组，检查展开前后该组不占间距，后续选项的下标、回调、绑定和主题继承保持正确。
 
 ## 字体与布局
 

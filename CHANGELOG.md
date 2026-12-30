@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.0.14
+
+- 修复 Swift Elements [业务列表](swift/ELEMENTS.md#uikit-与-swiftui-业务列表)和分组单选列表中没有行的分组额外占用间距的问题，保留原分组下标。
+
 ## 0.0.13
 
 - 修复 Swift Elements [业务列表](swift/ELEMENTS.md#uikit-与-swiftui-业务列表)的分组标题或说明传入空字符串时出现额外留白的问题。

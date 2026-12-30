@@ -73,6 +73,7 @@ struct ReadingPage: View {
 | 分组、长文案 | `SXXWTableSection` 提供 `header`、`footer` 和 `rows`。标题、说明和值均可换行。阿拉伯语等从右到左的界面会镜像排列，辅助功能字号下把值放到标题下方。 |
 | 读取分组文案 | `page.sections[index].header` 和 `footer` 保留宿主传入的原值。从 `v0.0.12` 起恢复 UIKit 的 `titleForHeaderInSection` 和 `titleForFooterInSection` 回调。没有行的分组不显示文案，回调返回 `nil`。 |
 | 空标题和说明 | 从 `v0.0.13` 起，`header` 或 `footer` 传入 `""` 时，对应回调返回 `nil`，与省略该字段时的间距一致。另一项仍按原值显示。 |
+| 没有行的分组 | 从 `v0.0.14` 起，`rows` 为空的分组不增加可见间距。分组仍保留在 `page.sections` 和表格数据源中，后续分组的下标不变。重新传入行后，标题和说明恢复显示。 |
 | 普通操作、二级页、外链、单选 | `.none`、`.disclosure`、`.externalLink`、`.checkmark` 触发 `.select(id:)`。宿主决定是否跳转、打开链接或更新勾选。 |
 | 开关 | `.toggle(Bool)` 只通过开关发出 `.toggle(id:isOn:)`。宿主接受时更新数据，拒绝时保留原值。程序更新和换肤不产生业务事件。 |
 | 只读、禁用、危险操作 | `isSelectable: false` 保留正常对比度并取消行点击。`isEnabled: false` 禁用整行及开关。`isDestructive: true` 仅改变外观，确认和执行由宿主负责。 |
@@ -149,6 +150,7 @@ func makeFrequencyPage() -> SXXWTableViewController {
 ```
 
 - 组和选项的 ID 在整页内保持唯一，包括收起后的隐藏项。非空分组传入非空的 `disclosureTitle` 才有展开行。展开行沿用组 ID，选项行沿用选项 ID。
+- `items` 为空时，分组不显示展开行，也不额外占用间距。有选项的可折叠分组收起后仍显示展开行。
 - `selection` 为 `nil`、已隐藏或找不到时，没有可见勾选。展开、收起和换肤都保留选择。点按已选项仍发一次选择请求。禁用或隐藏的选项不能触发回调。
 - SwiftUI 只通过 `expandedGroupIDs` 回写展开状态。宿主在 `onSelect` 中决定是否更新选择或关闭页面。默认继承最近的主题作用域，支持 `.disabled(_:)` 和从右向左的布局。
 - iOS 18 起使用系统辅助功能展开状态。iOS 13–17 用 `disclosureAccessibilityValue` 朗读当前状态，宿主随展开集合更新文字。实际操作见 [ElementsCatalog 提醒频率](Examples/ElementsCatalog/README.md#分组单选列表)。

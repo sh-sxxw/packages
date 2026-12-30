@@ -223,6 +223,96 @@ final class TableViewControllerTests: XCTestCase {
         }
     }
 
+    @MainActor func testRowlessSectionsKeepTheirIndicesWithoutAddingSpace() throws {
+        let first = SXXWTableSection(id: "first", rows: [.init(id: "a", title: "A")])
+        let last = SXXWTableSection(id: "last", rows: [.init(id: "b", title: "B")])
+        let sections: [SXXWTableSection] = [
+            .init(id: "leading", header: "Hidden", rows: []), first,
+            .init(id: "middle", header: "Hidden", footer: "Hidden", rows: []),
+            .init(id: "another", rows: []), last, .init(id: "trailing", footer: "Hidden", rows: [])
+        ]
+        let page = SXXWTableViewController(sections: sections)
+        let window = mount(page)
+        defer { window.isHidden = true }
+        let table = try XCTUnwrap(page.tableView)
+        let firstRow = table.rectForRow(at: IndexPath(row: 0, section: 1))
+        let lastRow = table.rectForRow(at: IndexPath(row: 0, section: 4))
+        let height = table.contentSize.height
+        XCTAssertEqual(page.sections, sections)
+        XCTAssertEqual(table.numberOfSections, sections.count)
+        for index in [0, 2, 3, 5] {
+            XCTAssertEqual(table.numberOfRows(inSection: index), 0)
+            XCTAssertEqual(table.rect(forSection: index).height, 0, accuracy: 0.5)
+            XCTAssertNil(table.headerView(forSection: index))
+            XCTAssertNil(table.footerView(forSection: index))
+        }
+
+        page.update(sections: [first, last])
+        table.layoutIfNeeded()
+        XCTAssertEqual(firstRow.minY, table.rectForRow(at: IndexPath(row: 0, section: 0)).minY, accuracy: 0.5)
+        XCTAssertEqual(lastRow.minY, table.rectForRow(at: IndexPath(row: 0, section: 1)).minY, accuracy: 0.5)
+        XCTAssertEqual(height, table.contentSize.height, accuracy: 0.5)
+    }
+
+    @MainActor func testRowlessSectionBelowTheFoldCollapsesWhenScrolledIntoView() throws {
+        let rows = (0..<40).map { SXXWTableRow(id: "row-\($0)", title: "Row \($0)") }
+        let page = SXXWTableViewController(sections: [
+            .init(id: "items", rows: rows),
+            .init(id: "filtered", header: "Filtered", footer: "Hidden", rows: []),
+            .init(id: "end", rows: [.init(id: "last", title: "Last")])
+        ])
+        let window = mount(page)
+        defer { window.isHidden = true }
+        let table = try XCTUnwrap(page.tableView)
+        let last = IndexPath(row: 0, section: 2)
+        XCTAssertNil(table.cellForRow(at: last))
+        let header = try XCTUnwrap(table.delegate?.tableView?(table, estimatedHeightForHeaderInSection: 1))
+        let footer = try XCTUnwrap(table.delegate?.tableView?(table, estimatedHeightForFooterInSection: 1))
+        XCTAssertEqual(header + footer, 0, accuracy: 0.5)
+        table.scrollToRow(at: last, at: .bottom, animated: false)
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.rect(forSection: 1).height, 0, accuracy: 0.5)
+        XCTAssertEqual(table.cellForRow(at: last)?.accessibilityIdentifier, "last")
+    }
+
+    @MainActor func testEmptyChoiceGroupRestoresCaptionsAndActionsWhenRefilled() throws {
+        func choices(_ items: [SXXWChoiceItem]) -> SXXWGroupedChoice {
+            SXXWGroupedChoice(groups: [
+                .init(id: "more", header: "More", footer: "Details", items: items, disclosureTitle: "Show"),
+                .init(id: "main", items: [.init(id: "checked", title: "Selected")])
+            ], selection: "checked", expandedGroupIDs: ["more"])
+        }
+
+        let full = choices([.init(id: "extra", title: "Extra")])
+        let empty = choices([])
+        let page = SXXWTableViewController(sections: full.sections, emptyText: "No results")
+        let window = mount(page)
+        defer { window.isHidden = true }
+        let table = try XCTUnwrap(page.tableView)
+        var actions: [SXXWTableAction] = []
+        page.onAction = { actions.append($0) }
+        page.update(sections: empty.sections)
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.rect(forSection: 0).height, 0, accuracy: 0.5)
+        XCTAssertNil(table.backgroundView)
+        let checked = IndexPath(row: 0, section: 1)
+        XCTAssertEqual(table.cellForRow(at: checked)?.accessoryType, .checkmark)
+        page.tableView(table, didSelectRowAt: checked)
+        XCTAssertEqual(actions, [.select(id: "checked")])
+
+        page.update(sections: [empty.sections[0]])
+        table.layoutIfNeeded()
+        XCTAssertEqual((table.backgroundView as? UILabel)?.text, "No results")
+        page.update(sections: full.sections)
+        table.layoutIfNeeded()
+        XCTAssertNil(table.backgroundView)
+        XCTAssertEqual(table.headerView(forSection: 0)?.textLabel?.text, "More")
+        XCTAssertEqual(table.footerView(forSection: 0)?.textLabel?.text, "Details")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 2)
+        page.tableView(table, didSelectRowAt: IndexPath(row: 1, section: 0))
+        XCTAssertEqual(actions, [.select(id: "checked"), .select(id: "extra")])
+    }
+
     @MainActor func testLargeThemeAllowsWrappedSectionCaptionsAndVerticalPadding() throws {
         let overrides = try SXXWThemeOverrides(scalars: [
             "typography.labelLarge.size": 22, "typography.bodySmall.size": 22

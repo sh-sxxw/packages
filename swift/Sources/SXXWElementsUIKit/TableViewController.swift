@@ -316,6 +316,28 @@ public final class SXXWTableViewController: UITableViewController {
         sections[section].rows.count
     }
 
+    // Keep empty sections addressable. A zero estimate can restore UIKit's
+    // grouped spacing, so use the same negligible height for sizing and estimates.
+    private func sectionHeight(at section: Int, defaultHeight: CGFloat) -> CGFloat {
+        sections[section].rows.isEmpty ? .leastNormalMagnitude : defaultHeight
+    }
+
+    public override func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
+        sectionHeight(at: section, defaultHeight: tableView.sectionHeaderHeight)
+    }
+
+    public override func tableView(_ tableView: UITableView, heightForFooterInSection section: Int) -> CGFloat {
+        sectionHeight(at: section, defaultHeight: tableView.sectionFooterHeight)
+    }
+
+    public override func tableView(_ tableView: UITableView, estimatedHeightForHeaderInSection section: Int) -> CGFloat {
+        sectionHeight(at: section, defaultHeight: tableView.estimatedSectionHeaderHeight)
+    }
+
+    public override func tableView(_ tableView: UITableView, estimatedHeightForFooterInSection section: Int) -> CGFloat {
+        sectionHeight(at: section, defaultHeight: tableView.estimatedSectionFooterHeight)
+    }
+
     public override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         captionText(\.header, in: section)
     }
