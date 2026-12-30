@@ -294,8 +294,15 @@ public final class SXXWTableViewController: UITableViewController {
         }
     }
 
+    // An empty data-source title still makes UIKit reserve a default caption view.
+    private func captionText(_ key: KeyPath<SXXWTableSection, String?>, in section: Int) -> String? {
+        let group = sections[section]
+        guard !group.rows.isEmpty, let text = group[keyPath: key], !text.isEmpty else { return nil }
+        return text
+    }
+
     private func caption(_ text: String?, isHeader: Bool) -> UIView? {
-        guard let text, !text.isEmpty,
+        guard let text,
               let view = tableView.dequeueReusableHeaderFooterView(
                 withIdentifier: TableCaptionView.reuseID) as? TableCaptionView else { return nil }
         view.caption.text = text
@@ -310,13 +317,11 @@ public final class SXXWTableViewController: UITableViewController {
     }
 
     public override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        let group = sections[section]
-        return group.rows.isEmpty ? nil : group.header
+        captionText(\.header, in: section)
     }
 
     public override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        let group = sections[section]
-        return group.rows.isEmpty ? nil : group.footer
+        captionText(\.footer, in: section)
     }
 
     public override func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {

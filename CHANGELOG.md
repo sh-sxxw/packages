@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.0.13
+
+- 修复 Swift Elements [业务列表](swift/ELEMENTS.md#uikit-与-swiftui-业务列表)的分组标题或说明传入空字符串时出现额外留白的问题。
+
 ## 0.0.12
 
 - Swift Elements [业务列表](swift/ELEMENTS.md#uikit-与-swiftui-业务列表)恢复了通过 UIKit 数据源读取分组标题和说明的能力。分组文案仍按主题字号换行，只显示一次。

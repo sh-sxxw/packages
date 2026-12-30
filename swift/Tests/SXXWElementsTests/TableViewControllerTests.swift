@@ -177,6 +177,52 @@ final class TableViewControllerTests: XCTestCase {
         }
     }
 
+    @MainActor func testEmptySectionCaptionsUseTheSameSpacingAsNil() throws {
+        func sections(_ header: String?, _ footer: String?) -> [SXXWTableSection] {
+            ["first", "second"].map { id in
+                .init(id: id, header: header, footer: footer, rows: [.init(id: id, title: "Choice")])
+            }
+        }
+
+        let page = SXXWTableViewController(sections: sections("", ""))
+        let window = mount(page)
+        defer { window.isHidden = true }
+        let table = try XCTUnwrap(page.tableView)
+        let source = try XCTUnwrap(table.dataSource)
+        func gap() -> CGFloat {
+            table.layoutIfNeeded()
+            let first = table.rectForRow(at: IndexPath(row: 0, section: 0))
+            let second = table.rectForRow(at: IndexPath(row: 0, section: 1))
+            return second.minY - first.maxY
+        }
+
+        let initialGap = gap()
+        page.update(sections: sections(nil, nil))
+        let defaultGap = gap()
+        XCTAssertEqual(initialGap, defaultGap, accuracy: 0.5)
+
+        page.update(sections: sections("Options", ""))
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.headerView(forSection: 1)?.textLabel?.text, "Options")
+        XCTAssertNil(table.footerView(forSection: 0))
+        page.update(sections: sections("", "Details"))
+        table.layoutIfNeeded()
+        XCTAssertNil(table.headerView(forSection: 1))
+        XCTAssertEqual(table.footerView(forSection: 0)?.textLabel?.text, "Details")
+
+        let emptyCaptions: [(String?, String?)] = [("", nil), (nil, ""), ("", "")]
+        for (header, footer) in emptyCaptions {
+            page.update(sections: sections(header, footer))
+            XCTAssertEqual(gap(), defaultGap, accuracy: 0.5)
+            XCTAssertEqual(page.sections[1].header, header)
+            XCTAssertEqual(page.sections[0].footer, footer)
+            XCTAssertNil(source.tableView?(table, titleForHeaderInSection: 1))
+            XCTAssertNil(source.tableView?(table, titleForFooterInSection: 0))
+            XCTAssertNil(table.headerView(forSection: 1))
+            XCTAssertNil(table.footerView(forSection: 0))
+        }
+    }
+
     @MainActor func testLargeThemeAllowsWrappedSectionCaptionsAndVerticalPadding() throws {
         let overrides = try SXXWThemeOverrides(scalars: [
             "typography.labelLarge.size": 22, "typography.bodySmall.size": 22

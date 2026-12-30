@@ -1,5 +1,9 @@
 # Swift elements changelog
 
+## 0.0.13
+
+- 修复业务列表和分组单选列表中空字符串占用标题或说明高度的问题。对应的 UIKit 数据源回调返回 `nil`，与省略该项时的间距一致。`page.sections` 保留宿主传入的原值。
+
 ## 0.0.12
 
 - 修复 0.0.11 中 `SXXWTableViewController` 的 `titleForHeaderInSection` 和 `titleForFooterInSection` 返回空值的问题。非空分组返回当前标题和说明，空分组继续返回 `nil`。数据源和自适应高度的分组视图共用同一份文案。
