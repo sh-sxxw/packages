@@ -20,9 +20,7 @@ final class TableRowCell: UITableViewCell {
     private lazy var iconWidth = icon.widthAnchor.constraint(equalToConstant: 0)
     private lazy var valueWidth = value.widthAnchor.constraint(lessThanOrEqualTo: textAndValue.widthAnchor, multiplier: 0.45)
     private lazy var minimumHeight = contentView.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
-    private lazy var externalLink = UIImageView(
-        image: UIImage(systemName: "arrow.up.forward") ?? UIImage(systemName: "arrow.up.right")
-    )
+    private lazy var trailingSymbol = UIImageView()
     private lazy var toggle: UISwitch = {
         let control = UISwitch()
         control.addTarget(self, action: #selector(toggleChanged), for: .valueChanged)
@@ -141,11 +139,20 @@ final class TableRowCell: UITableViewCell {
         accessibilityIdentifier = row.id
         accessibilityLabel = label
         accessibilityValue = row.value
+        if #available(iOS 18.0, *) {
+            accessibilityExpandedStatus = row.disclosure.map { $0.isExpanded ? .expanded : .collapsed } ?? .unsupported
+        } else if let disclosure = row.disclosure {
+            accessibilityValue = disclosure.accessibilityValue
+        }
         isAccessibilityElement = true
         accessibilityTraits = row.isSelectable ? (row.accessory == .externalLink ? .link : .button) : .staticText
         if !enabled { accessibilityTraits.insert(.notEnabled) }
         selectionStyle = enabled && row.isSelectable ? .default : .none
-        if case let .toggle(isOn) = row.accessory {
+        if let disclosure = row.disclosure {
+            let image = disclosure.isExpanded ? UIImage(systemName: "chevron.down")
+                : UIImage(systemName: "chevron.forward") ?? UIImage(systemName: "chevron.right")?.imageFlippedForRightToLeftLayoutDirection()
+            setTrailingSymbol(image, theme: theme, enabled: enabled)
+        } else if case let .toggle(isOn) = row.accessory {
             isAccessibilityElement = false
             toggle.accessibilityLabel = [label, row.value].compactMap { $0 }.joined(separator: ", ")
             toggle.accessibilityIdentifier = row.id + ".toggle"
@@ -162,15 +169,21 @@ final class TableRowCell: UITableViewCell {
                 accessibilityTraits.insert(.selected)
             case .disclosure: accessoryType = .disclosureIndicator
             case .externalLink:
-                accessoryType = .none
-                externalLink.tintColor = theme.color(enabled ? .contentSecondary : .contentDisabled)
-                externalLink.preferredSymbolConfiguration = .init(font: theme.font(.bodyMedium))
-                externalLink.sizeToFit()
-                externalLink.isAccessibilityElement = false
-                if accessoryView !== externalLink { accessoryView = externalLink }
+                let image = UIImage(systemName: "arrow.up.forward") ?? UIImage(systemName: "arrow.up.right")
+                setTrailingSymbol(image, theme: theme, enabled: enabled)
             default: accessoryType = .none
             }
         }
+    }
+
+    private func setTrailingSymbol(_ image: UIImage?, theme: SXXWResolvedTheme, enabled: Bool) {
+        accessoryType = .none
+        trailingSymbol.image = image
+        trailingSymbol.tintColor = theme.color(enabled ? .contentSecondary : .contentDisabled)
+        trailingSymbol.preferredSymbolConfiguration = .init(font: theme.font(.bodyMedium))
+        trailingSymbol.sizeToFit()
+        trailingSymbol.isAccessibilityElement = false
+        if accessoryView !== trailingSymbol { accessoryView = trailingSymbol }
     }
 }
 #endif

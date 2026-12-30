@@ -1,5 +1,9 @@
 # 变更记录
 
+## 0.0.11
+
+- Swift Elements 新增[分组单选列表](swift/ELEMENTS.md#分组单选列表)。UIKit 与 SwiftUI 支持跨组单选、展开更多选项和禁用单项。收起分组后保留宿主的选择。
+
 ## 0.0.10
 
 - Swift Elements 新增[双端时间滑块](swift/ELEMENTS.md#双端时间滑块)。可拖动两端、平移选区、按秒或分钟调整，并在时间轴上展示和点选分布柱。

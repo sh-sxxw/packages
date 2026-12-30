@@ -29,6 +29,165 @@ final class TableViewControllerTests: XCTestCase {
         for selector in selectors { target.perform(NSSelectorFromString(selector), with: control) }
     }
 
+    @MainActor func testGroupedChoiceFiltersHiddenAndDisabledActionsAndPreservesSelection() throws {
+        let groups = [
+            SXXWChoiceGroup(id: "basic", header: "Frequency", items: [
+                .init(id: "daily", title: "Daily", subtitle: "Once a day")
+            ]),
+            SXXWChoiceGroup(id: "more", footer: "Preview only", items: [
+                .init(id: "weekly", title: "Weekly"),
+                .init(id: "monthly", title: "Monthly", isEnabled: false)
+            ], disclosureTitle: "More options")
+        ]
+        let closed = SXXWGroupedChoice(groups: groups, selection: "weekly", expandedGroupIDs: [])
+        XCTAssertEqual(closed.sections.map { $0.rows.map(\.id) }, [["daily"], ["more"]])
+        XCTAssertEqual(closed.sections[0].header, "Frequency")
+        XCTAssertEqual(closed.sections[0].rows[0].accessory, .none)
+        XCTAssertEqual(closed.action(for: .select(id: "daily")), .select(id: "daily"))
+        XCTAssertEqual(closed.action(for: .select(id: "more")), .setExpanded(id: "more", isExpanded: true))
+        XCTAssertNil(closed.action(for: .select(id: "weekly")))
+        XCTAssertNil(closed.action(for: .select(id: "unknown")))
+        XCTAssertNil(closed.action(for: .toggle(id: "more", isOn: true)))
+
+        let open = SXXWGroupedChoice(groups: groups, selection: "weekly", expandedGroupIDs: ["more"])
+        XCTAssertEqual(open.sections[1].rows.map(\.id), ["more", "weekly", "monthly"])
+        XCTAssertEqual(open.sections[1].footer, "Preview only")
+        XCTAssertEqual(open.sections[1].rows[1].accessory, .checkmark)
+        XCTAssertEqual(open.action(for: .select(id: "weekly")), .select(id: "weekly"))
+        XCTAssertNil(open.action(for: .select(id: "monthly")))
+        XCTAssertEqual(open.action(for: .select(id: "more")), .setExpanded(id: "more", isExpanded: false))
+        let missing = SXXWGroupedChoice(groups: groups, selection: "unknown", expandedGroupIDs: ["more"])
+        XCTAssertFalse(missing.sections.flatMap(\.rows).contains { $0.accessory == .checkmark })
+        let empty = SXXWGroupedChoice(groups: [.init(id: "empty", items: [], disclosureTitle: "Show more")],
+                                      selection: nil, expandedGroupIDs: [])
+        XCTAssertTrue(empty.sections[0].rows.isEmpty)
+        XCTAssertNil(empty.action(for: .select(id: "empty")))
+    }
+
+    @MainActor func testGroupedChoiceRestoresDisclosureAndClearsItWhenReusingARow() throws {
+        func choice(expanded: Bool) -> SXXWGroupedChoice {
+            let group = SXXWChoiceGroup(id: "more", items: [
+                .init(id: "weekly", title: "Weekly", subtitle: "Every Friday"),
+                .init(id: "monthly", title: "Monthly", isEnabled: false)
+            ], disclosureTitle: "More options", disclosureAccessibilityValue: expanded ? "Expanded" : "Collapsed")
+            return SXXWGroupedChoice(groups: [group], selection: "weekly", expandedGroupIDs: expanded ? ["more"] : [])
+        }
+        let closed = choice(expanded: false)
+        let open = choice(expanded: true)
+        let page = SXXWTableViewController(sections: closed.sections)
+        let theme = SXXWUIKitTheme()
+        let window = mount(page, theme: theme)
+        defer { window.isHidden = true }
+        let table = try XCTUnwrap(page.tableView)
+        let top = IndexPath(row: 0, section: 0)
+        let disclosure = try XCTUnwrap(table.cellForRow(at: top))
+        XCTAssertEqual(disclosure.accessibilityIdentifier, "more")
+        XCTAssertTrue(disclosure.accessibilityTraits.contains(.button))
+        XCTAssertFalse(disclosure.accessibilityTraits.contains(.selected))
+        XCTAssertTrue(disclosure.accessoryView is UIImageView)
+        if #available(iOS 18, *) {
+            XCTAssertEqual(disclosure.accessibilityExpandedStatus, .collapsed)
+            XCTAssertNil(disclosure.accessibilityValue)
+        } else {
+            XCTAssertEqual(disclosure.accessibilityValue, "Collapsed")
+        }
+        var requests: [SXXWTableAction] = []
+        page.onAction = { requests.append($0) }
+        table.delegate?.tableView?(table, didSelectRowAt: top)
+        XCTAssertEqual(requests, [.select(id: "more")])
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 1)
+        page.update(sections: open.sections)
+        table.layoutIfNeeded()
+        let expanded = try XCTUnwrap(table.cellForRow(at: top))
+        XCTAssertTrue(disclosure === expanded)
+        let option = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 1, section: 0)))
+        XCTAssertEqual(option.accessibilityLabel, "Weekly, Every Friday")
+        XCTAssertTrue(option.accessibilityTraits.contains(.selected))
+        XCTAssertEqual(option.accessoryType, .checkmark)
+        let disabled = IndexPath(row: 2, section: 0)
+        XCTAssertTrue(try XCTUnwrap(table.cellForRow(at: disabled)).accessibilityTraits.contains(.notEnabled))
+        table.delegate?.tableView?(table, didSelectRowAt: disabled)
+        try theme.controller.setMode(.dark)
+        table.layoutIfNeeded()
+        if #available(iOS 18, *) {
+            XCTAssertEqual(expanded.accessibilityExpandedStatus, .expanded)
+            XCTAssertNil(expanded.accessibilityValue)
+        } else {
+            XCTAssertEqual(expanded.accessibilityValue, "Expanded")
+        }
+        let arrow = try XCTUnwrap(expanded.accessoryView as? UIImageView)
+        XCTAssertFalse(arrow.isAccessibilityElement)
+        XCTAssertEqual(arrow.tintColor, theme.resolve(for: table.traitCollection).color(.contentSecondary))
+        XCTAssertEqual(expanded.backgroundColor, theme.resolve(for: table.traitCollection).color(.backgroundCard))
+        XCTAssertEqual(requests, [.select(id: "more")])
+
+        // Matching section/row IDs update the same visible cell in place.
+        var rows = open.sections[0].rows
+        rows[0] = .init(id: "more", title: "Current", accessory: .checkmark)
+        page.update(sections: [.init(id: "more", rows: rows)])
+        table.layoutIfNeeded()
+        XCTAssertTrue(table.cellForRow(at: top) === expanded)
+        XCTAssertEqual(expanded.accessoryType, .checkmark)
+        XCTAssertTrue(expanded.accessibilityTraits.contains(.selected))
+        XCTAssertNil(expanded.accessoryView)
+        XCTAssertNil(expanded.accessibilityValue)
+        if #available(iOS 18, *) { XCTAssertEqual(expanded.accessibilityExpandedStatus, .unsupported) }
+        page.update(sections: open.sections)
+        table.layoutIfNeeded()
+        XCTAssertTrue(table.cellForRow(at: top) === expanded)
+        XCTAssertEqual(expanded.accessoryType, .none)
+        XCTAssertTrue(expanded.accessoryView is UIImageView)
+        XCTAssertFalse(expanded.accessibilityTraits.contains(.selected))
+        if #available(iOS 18, *) { XCTAssertEqual(expanded.accessibilityExpandedStatus, .expanded) }
+        page.update(sections: closed.sections)
+        table.layoutIfNeeded()
+        XCTAssertTrue(table.cellForRow(at: top) === disclosure)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 1)
+        if #available(iOS 18, *) { XCTAssertEqual(disclosure.accessibilityExpandedStatus, .collapsed) }
+        XCTAssertEqual(requests, [.select(id: "more")])
+    }
+
+    @MainActor func testLargeThemeAllowsWrappedSectionCaptionsAndVerticalPadding() throws {
+        let overrides = try SXXWThemeOverrides(scalars: [
+            "typography.labelLarge.size": 22, "typography.bodySmall.size": 22
+        ])
+        let theme = SXXWUIKitTheme(configuration: .init(mode: .light, light: overrides))
+        let header = "选择适合自己的提醒频率，随时调整接收摘要的时间。修改只在本机生效，其他设备仍使用原来的设置。"
+        let footer = "修改提醒频率后，下一次发送摘要时会使用新的设置。已经发送的摘要不会重复发送。"
+        let page = SXXWTableViewController()
+        let window = mount(page, theme: theme)
+        defer { window.isHidden = true }
+        let table = try XCTUnwrap(page.tableView)
+        // Supply data after mounting so the initial change of theme cannot mask a bad first measurement.
+        page.update(sections: [
+            .init(id: "frequency", header: header, footer: footer, rows: [.init(id: "daily", title: "每日摘要")])
+        ])
+        table.layoutIfNeeded()
+        let resolved = theme.resolve(for: table.traitCollection)
+        let captions = [(table.headerView(forSection: 0), header, resolved.font(.labelLarge)),
+                        (table.footerView(forSection: 0), footer, resolved.font(.bodySmall))]
+        for (view, text, font) in captions {
+            let caption = try XCTUnwrap(view, text)
+            caption.layoutIfNeeded()
+            let rendered = labels(in: caption).filter { $0.text?.isEmpty == false }
+            XCTAssertEqual(rendered.compactMap(\.text), [text], "A system caption must not overlap the themed label")
+            let label = try XCTUnwrap(rendered.first, text)
+            let frame = label.convert(label.bounds, to: caption)
+            XCTAssertEqual(label.font, font)
+            XCTAssertGreaterThan(frame.width, 0)
+            // Measure all lines independently of the rendered label's line limit and height.
+            let reference = UILabel()
+            reference.font = font
+            reference.text = text
+            reference.numberOfLines = 0
+            let height = reference.sizeThatFits(.init(width: frame.width, height: .greatestFiniteMagnitude)).height
+            XCTAssertGreaterThan(height, font.lineHeight)
+            XCTAssertGreaterThanOrEqual(frame.height + 0.5, height, text)
+            XCTAssertGreaterThanOrEqual(frame.minY, 4, text)
+            XCTAssertGreaterThanOrEqual(caption.bounds.maxY - frame.maxY, 4, text)
+        }
+    }
+
     @MainActor func testGroupedContentWrapsAndReturnsToAnUpdatedEmptyState() throws {
         let page = SXXWTableViewController(emptyText: "No results")
         let window = mount(page)
@@ -49,8 +208,10 @@ final class TableViewControllerTests: XCTestCase {
         XCTAssertTrue(table.backgroundView?.isHidden ?? true)
         XCTAssertEqual(table.numberOfSections, 2)
         XCTAssertEqual(table.numberOfRows(inSection: 0), 2)
-        XCTAssertEqual(table.dataSource?.tableView?(table, titleForHeaderInSection: 0), general.header)
-        XCTAssertEqual(table.dataSource?.tableView?(table, titleForFooterInSection: 0), general.footer)
+        let header = try XCTUnwrap(table.headerView(forSection: 0))
+        let footer = try XCTUnwrap(table.footerView(forSection: 0))
+        XCTAssertEqual(labels(in: header).compactMap(\.text), ["General"])
+        XCTAssertEqual(labels(in: footer).compactMap(\.text), ["More information"])
         let short = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 0)))
         let long = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 1, section: 0)))
         XCTAssertEqual(short.accessoryType, .checkmark)

@@ -1,5 +1,10 @@
 # Swift elements changelog
 
+## 0.0.11
+
+- 新增 [`SXXWGroupedChoice` 和 `SXXWGroupedChoiceView`](ELEMENTS.md#分组单选列表)，复用现有业务列表的行样式、主题和辅助功能。宿主持有选中项与展开的分组。点按已勾选的选项仍会发送一次选择请求。
+- 业务列表按主题字体和实际行数测量分组标题与说明，避免放大字号后多行文字与相邻选项重叠。
+
 ## 0.0.10
 
 - 新增 [`SXXWTimeRangeSlider` 和 `SXXWTimeRangeSliderView`](ELEMENTS.md#双端时间滑块)。UIKit 与 SwiftUI 共用受控选区、拖动和 VoiceOver 步进。支持自定义分组宽度、末尾不足一个间隔的柱子及点击回调。

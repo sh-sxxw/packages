@@ -185,6 +185,44 @@ final class ElementsCatalogUITests: XCTestCase {
             app.terminate()
         }
     }
+    @MainActor func testExpandableFrequenciesInBothHosts() {
+        for wrapper in [false, true] {
+            let app = launch("table", swiftUI: wrapper)
+            let host = wrapper ? "swiftui" : "uikit"
+            let reminders = app.switches["reading.reminders.toggle"]
+            XCTAssertTrue(reminders.waitForExistence(timeout: 10))
+            reminders.tap()
+            let frequency = app.cells["reading.frequency"]
+            frequency.tap()
+            let daily = app.cells["reading.daily"]
+            let more = app.cells["reading.more"]
+            let weekly = app.cells["reading.weekly"]
+            XCTAssertTrue(more.waitForExistence(timeout: 5))
+            XCTAssertTrue(daily.isSelected)
+            XCTAssertFalse(weekly.exists)
+            capture(app, host + "-choice-collapsed")
+            more.tap()
+            XCTAssertTrue(weekly.waitForExistence(timeout: 5))
+            XCTAssertFalse(app.cells["reading.monthly"].isEnabled)
+            weekly.tap()
+            XCTAssertTrue(weekly.isSelected)
+            XCTAssertFalse(daily.isSelected)
+            capture(app, host + "-choice-expanded")
+            more.tap()
+            XCTAssertFalse(weekly.exists)
+            XCTAssertFalse(daily.isSelected)
+            more.tap()
+            XCTAssertTrue(weekly.isSelected)
+            app.buttons["elements-theme-toggle"].tap()
+            XCTAssertTrue(weekly.isSelected)
+            capture(app, host + "-choice-expanded-dark")
+            app.navigationBars.buttons["BackButton"].firstMatch.tap()
+            XCTAssertTrue(frequency.waitForExistence(timeout: 5))
+            XCTAssertEqual(frequency.value as? String, "每周摘要")
+            app.terminate()
+        }
+    }
+
     @MainActor func testBusinessTableInBothHosts() {
         for wrapper in [false, true] {
             let app = launch("table", swiftUI: wrapper)

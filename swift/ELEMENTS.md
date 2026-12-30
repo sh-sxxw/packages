@@ -81,6 +81,76 @@ struct ReadingPage: View {
 
 已有自定义数据源、拖动排序、侧滑编辑、复杂输入或地图卡片时，可以继续使用下面的样式工具，保留业务交互。
 
+## 分组单选列表
+
+从 `v0.0.11` 起，[UIKit](Sources/SXXWElementsUIKit/GroupedChoice.swift) 和 [SwiftUI](Sources/SXXWElementsSwiftUI/GroupedChoiceView.swift) 可以在同一张业务列表中展示常用选项和可折叠分组，整页只勾选一项。示例中的标题和辅助功能文案由宿主提供，接入时使用 App 当前语言。
+
+```swift
+import SwiftUI
+import SXXWElementsUIKit
+import SXXWElementsSwiftUI
+
+func frequencies(expanded: Set<String>) -> [SXXWChoiceGroup] {
+    [
+        .init(id: "common", header: "发送方式", items: [
+            .init(id: "daily", title: "每日摘要"),
+            .init(id: "instant", title: "即时提醒")
+        ]),
+        .init(id: "more", items: [
+            .init(id: "weekly", title: "每周摘要", subtitle: "每周五汇总"),
+            .init(id: "monthly", title: "每月摘要", isEnabled: false)
+        ], disclosureTitle: "更多频率",
+           disclosureAccessibilityValue: expanded.contains("more") ? "已展开" : "已收起")
+    ]
+}
+
+@MainActor
+struct FrequencyPage: View {
+    @State private var selected = "daily"
+    @State private var expanded: Set<String> = []
+
+    var body: some View {
+        SXXWGroupedChoiceView(groups: frequencies(expanded: expanded), selection: selected,
+                              expandedGroupIDs: $expanded) { id in
+            selected = id
+        }
+    }
+}
+```
+
+UIKit 把 `SXXWGroupedChoice.sections` 交给已有的 `SXXWTableViewController`。用生成当前行的同一个模型解释动作，接受变更后更新原表。下面沿用上面的 `frequencies(expanded:)`。
+
+```swift
+@MainActor
+func makeFrequencyPage() -> SXXWTableViewController {
+    var selected = "daily"
+    var expanded = Set<String>()
+    func choices() -> SXXWGroupedChoice {
+        SXXWGroupedChoice(groups: frequencies(expanded: expanded),
+                          selection: selected, expandedGroupIDs: expanded)
+    }
+    var current = choices()
+    let page = SXXWTableViewController(sections: current.sections)
+    page.onAction = { [weak page] action in
+        switch current.action(for: action) {
+        case .select(let id): selected = id
+        case .setExpanded(let id, let isExpanded):
+            if isExpanded { expanded.insert(id) }
+            else { expanded.remove(id) }
+        case nil: return
+        }
+        current = choices()
+        page?.update(sections: current.sections)
+    }
+    return page
+}
+```
+
+- 组和选项的 ID 在整页内保持唯一，包括收起后的隐藏项。非空分组传入非空的 `disclosureTitle` 才有展开行。展开行沿用组 ID，选项行沿用选项 ID。
+- `selection` 为 `nil`、已隐藏或找不到时，没有可见勾选。展开、收起和换肤都保留选择。点按已选项仍发一次选择请求。禁用或隐藏的选项不能触发回调。
+- SwiftUI 只通过 `expandedGroupIDs` 回写展开状态。宿主在 `onSelect` 中决定是否更新选择或关闭页面。默认继承最近的主题作用域，支持 `.disabled(_:)` 和从右向左的布局。
+- iOS 18 起使用系统辅助功能展开状态。iOS 13–17 用 `disclosureAccessibilityValue` 朗读当前状态，宿主随展开集合更新文字。实际操作见 [ElementsCatalog 提醒频率](Examples/ElementsCatalog/README.md#分组单选列表)。
+
 ## UIKit 列表页面
 
 在独立列表的 `viewDidLoad` 中调用 `SXXWSystemElements.applyListPage(to: self)`。它采用系统分组底色和行内标题，清除当前导航项标准、滚动边缘、紧凑及紧凑滚动边缘的底色与阴影。iOS 26 起沿用系统 Liquid Glass 导航控件和滚动边缘，低版本让内容从栏下方开始。宿主创建 `OptionsPage()`，页面从[窗口](#接入与所有权)继承主题，配置列表后再应用页面角色。标题、按钮、搜索、刷新、选择及数据由宿主管理。

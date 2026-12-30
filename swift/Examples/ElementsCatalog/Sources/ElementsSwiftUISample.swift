@@ -310,6 +310,13 @@ struct CatalogReadingList: View {
     let onAction: (SXXWTableAction) -> Void
 
     var body: some View {
-        SXXWTableView(sections: preferences.sections(forFrequency: isFrequency), onAction: onAction)
+        if isFrequency {
+            SXXWGroupedChoiceView(groups: preferences.frequencyGroups, selection: preferences.frequency,
+                                  expandedGroupIDs: $preferences.expandedGroups) { id in
+                preferences.frequency = id
+            }
+        } else {
+            SXXWTableView(sections: preferences.sections(forFrequency: false), onAction: onAction)
+        }
     }
 }

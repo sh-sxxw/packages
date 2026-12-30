@@ -19,6 +19,12 @@ public struct SXXWTableRow: Identifiable, Equatable {
     /// Set to false for a read-only value with normal contrast. A switch handles its own activation.
     public let isSelectable: Bool
     public let isDestructive: Bool
+    /// Only grouped choices turn a disclosure into an inline expansion control.
+    struct Disclosure: Equatable {
+        let isExpanded: Bool
+        let accessibilityValue: String?
+    }
+    var disclosure: Disclosure?
 
     public init(id: String, title: String, subtitle: String? = nil, value: String? = nil,
                 image: UIImage? = nil, accessory: SXXWTableAccessory = .none,
@@ -54,6 +60,41 @@ public struct SXXWTableSection: Identifiable, Equatable {
 public enum SXXWTableAction: Equatable {
     case select(id: String)
     case toggle(id: String, isOn: Bool)
+}
+
+/// Set the font before UITableView measures the caption. Changing the system
+/// label in willDisplay can make a wrapped footer overlap the preceding row.
+@MainActor
+private final class TableCaptionView: UITableViewHeaderFooterView {
+    static let reuseID = "SXXWTableCaption"
+    let caption = UILabel()
+
+    override init(reuseIdentifier: String?) {
+        super.init(reuseIdentifier: reuseIdentifier)
+        caption.numberOfLines = 0
+        caption.adjustsFontForContentSizeCategory = true
+        caption.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(caption)
+        let guide = contentView.layoutMarginsGuide
+        NSLayoutConstraint.activate([
+            caption.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
+            caption.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
+            caption.topAnchor.constraint(equalTo: guide.topAnchor),
+            caption.bottomAnchor.constraint(equalTo: guide.bottomAnchor)
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Use init(reuseIdentifier:)") }
+
+    func apply(_ theme: SXXWResolvedTheme, isHeader: Bool) {
+        let inset = try! theme.spacing("s16")
+        let gap = try! theme.spacing("s8")
+        contentView.directionalLayoutMargins = .init(top: gap, leading: inset, bottom: gap, trailing: inset)
+        caption.font = theme.font(isHeader ? .labelLarge : .bodySmall)
+        caption.textColor = theme.color(.contentSecondary)
+        caption.accessibilityTraits = isHeader ? [.staticText, .header] : .staticText
+    }
 }
 
 /// A grouped, self-sizing business list. The host owns data and navigation.
@@ -109,6 +150,7 @@ public final class SXXWTableViewController: UITableViewController {
         SXXWSystemElements.configureGroupedList(tableView)
         tableView.isUserInteractionEnabled = isEnabled
         tableView.register(TableRowCell.self, forCellReuseIdentifier: TableRowCell.reuseID)
+        tableView.register(TableCaptionView.self, forHeaderFooterViewReuseIdentifier: TableCaptionView.reuseID)
         binding.attach(to: tableView, externalSource: { [weak self] in
             guard let self else { return nil }
             if self.parent == nil, let presenter = self.presentingViewController { return presenter.viewIfLoaded }
@@ -161,10 +203,11 @@ public final class SXXWTableViewController: UITableViewController {
     }
 
     public func update(sections: [SXXWTableSection], emptyText: String?) {
-        let changed = self.sections != sections
+        let previous = self.sections
+        let changed = previous != sections
         guard changed || self.emptyText != emptyText else { return }
         if changed { Self.validate(sections) }
-        let sameLayout = self.sections.elementsEqual(sections) { old, new in
+        let sameLayout = previous.elementsEqual(sections) { old, new in
             old.id == new.id && old.header == new.header && old.footer == new.footer &&
                 old.rows.elementsEqual(new.rows) { $0.id == $1.id }
         }
@@ -175,10 +218,33 @@ public final class SXXWTableViewController: UITableViewController {
         updateEmptyState()
         guard changed else { return }
         if sameLayout { refreshVisibleRows(remeasure: true) }
-        else {
+        else if !updateDisclosure(from: previous) {
             rowRevision &+= 1
             tableView.reloadData()
         }
+    }
+
+    /// Keep the disclosure cell and its scroll position when just one group opens or closes.
+    private func updateDisclosure(from previous: [SXXWTableSection]) -> Bool {
+        guard previous.count == sections.count, tableView.window != nil,
+              let index = sections.indices.first(where: { previous[$0] != sections[$0] }),
+              let expanded = sections[index].rows.first?.disclosure?.isExpanded else { return false }
+        let old = previous[index], new = sections[index]
+        guard old.id == new.id, old.header == new.header, old.footer == new.footer,
+              old.rows.first?.id == new.rows.first?.id, old.rows.first?.disclosure?.isExpanded == !expanded,
+              (expanded ? old : new).rows.count == 1,
+              sections.indices.dropFirst(index + 1).allSatisfy({ previous[$0] == sections[$0] }),
+              tableView.numberOfSections == previous.count,
+              tableView.numberOfRows(inSection: index) == old.rows.count else { return false }
+        let paths = (expanded ? new : old).rows.indices.dropFirst().map { IndexPath(row: $0, section: index) }
+        let disclosure = IndexPath(row: 0, section: index)
+        rowRevision &+= 1
+        if let cell = tableView.cellForRow(at: disclosure) as? TableRowCell { configure(cell, at: disclosure) }
+        UIView.performWithoutAnimation {
+            if expanded { tableView.insertRows(at: paths, with: .none) }
+            else { tableView.deleteRows(at: paths, with: .none) }
+        }
+        return true
     }
 
     private func updateEmptyState() {
@@ -200,8 +266,8 @@ public final class SXXWTableViewController: UITableViewController {
         let previous = lastTheme
         lastTheme = resolved
         for section in sections.indices {
-            styleCaption(tableView.headerView(forSection: section), isHeader: true)
-            styleCaption(tableView.footerView(forSection: section), isHeader: false)
+            (tableView.headerView(forSection: section) as? TableCaptionView)?.apply(resolved, isHeader: true)
+            (tableView.footerView(forSection: section) as? TableCaptionView)?.apply(resolved, isHeader: false)
         }
         // A palette-only update shouldn't disturb estimated heights or scroll position.
         let remeasure = previous.map {
@@ -224,13 +290,13 @@ public final class SXXWTableViewController: UITableViewController {
         }
     }
 
-    private func styleCaption(_ view: UIView?, isHeader: Bool) {
-        guard let label = (view as? UITableViewHeaderFooterView)?.textLabel else { return }
-        let resolved = theme.resolve(for: traitCollection)
-        label.font = resolved.font(isHeader ? .labelLarge : .bodySmall)
-        label.textColor = resolved.color(.contentSecondary)
-        label.numberOfLines = 0
-        label.adjustsFontForContentSizeCategory = true
+    private func caption(_ text: String?, isHeader: Bool) -> UIView? {
+        guard let text, !text.isEmpty,
+              let view = tableView.dequeueReusableHeaderFooterView(
+                withIdentifier: TableCaptionView.reuseID) as? TableCaptionView else { return nil }
+        view.caption.text = text
+        view.apply(lastTheme ?? theme.resolve(for: traitCollection), isHeader: isHeader)
+        return view
     }
 
     public override func numberOfSections(in tableView: UITableView) -> Int { sections.count }
@@ -239,20 +305,15 @@ public final class SXXWTableViewController: UITableViewController {
         sections[section].rows.count
     }
 
-    public override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        sections[section].rows.isEmpty ? nil : sections[section].header
+    // Supplying titleForHeader/Footer as well would make UIKit add a second, system-styled label.
+    public override func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
+        let group = sections[section]
+        return group.rows.isEmpty ? nil : caption(group.header, isHeader: true)
     }
 
-    public override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        sections[section].rows.isEmpty ? nil : sections[section].footer
-    }
-
-    public override func tableView(_ tableView: UITableView, willDisplayHeaderView view: UIView, forSection section: Int) {
-        styleCaption(view, isHeader: true)
-    }
-
-    public override func tableView(_ tableView: UITableView, willDisplayFooterView view: UIView, forSection section: Int) {
-        styleCaption(view, isHeader: false)
+    public override func tableView(_ tableView: UITableView, viewForFooterInSection section: Int) -> UIView? {
+        let group = sections[section]
+        return group.rows.isEmpty ? nil : caption(group.footer, isHeader: false)
     }
 
     public override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {

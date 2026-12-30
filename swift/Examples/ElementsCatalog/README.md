@@ -71,6 +71,16 @@ xcrun simctl launch '<DEVICE_ID>' org.sxxw.packages.ElementsCatalog --page input
 
 [SwiftUI 桥接测试](Tests/SwiftUIBridgeTests.swift)中的 `testTableUpdatesInPlaceAndRestoresTheLatestThemeScope` 检查主题来源、禁用、回调替换和释放。[原生交互测试](UITests/ElementsCatalogUITests.swift)中的 `testBusinessTableInBothHosts` 操作两套入口，检查开关、勾选、详情返回和复位，并保留浅深色截图。
 
+### 分组单选列表
+
+仍用 `--page table` 或 `--page table --swiftui`，打开「更新提醒 → 提醒频率」。两套宿主复用[同一组选项](Sources/CatalogDirectory.swift)，UIKit 从 `SXXWGroupedChoice` 获取分组并处理请求，[SwiftUI](Sources/ElementsSwiftUISample.swift) 把展开集合绑定给 `SXXWGroupedChoiceView`。
+
+1. 初始勾选「每日摘要」。展开「更多频率」，「每月摘要」禁用。
+2. 选择「每周摘要」，检查「每日摘要」的勾选已移除。收起再展开，选中项应保持。
+3. 切换明暗，检查箭头、勾选和文字，返回后确认「提醒频率」显示「每周摘要」。
+
+[双宿主交互测试](UITests/ElementsCatalogUITests.swift)的 `testExpandableFrequenciesInBothHosts` 覆盖上述操作并保留截图。[桥接测试](Tests/SwiftUIBridgeTests.swift)的 `testGroupedChoiceUsesLatestBindingAndOnlyCommitsHostSelection` 检查更新后的回调、绑定、继承主题及移除视图后的清理。
+
 ## 字体与布局
 
 本例宿主使用兄弟 ThemeCatalog 已有的完整 Noto Sans SC/OFL 字体与字体选择策略，许可位于 [OFL.txt](../ThemeCatalog/Resources/Fonts/OFL.txt)。资源归 App，SDK 不带字体、不改系统字体、不运行下载。导航 titleView 和示例文字均通过同一个 UIKit 字体解析器，系统字体环境缺字时也能显示示例中文。

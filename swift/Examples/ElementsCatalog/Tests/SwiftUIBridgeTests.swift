@@ -465,6 +465,77 @@ final class SwiftUIBridgeTests: XCTestCase {
     }
 
     #if os(iOS)
+    @MainActor private func findTable(in parent: UIViewController) -> SXXWTableViewController? {
+        if let table = parent as? SXXWTableViewController { return table }
+        return parent.children.lazy.compactMap { self.findTable(in: $0) }.first
+    }
+
+    @MainActor func testGroupedChoiceUsesLatestBindingAndOnlyCommitsHostSelection() async throws {
+        let root = SXXWUIKitTheme(), local = SXXWUIKitTheme()
+        let groups = [
+            SXXWChoiceGroup(id: "options", items: [.init(id: "daily", title: "Daily")]),
+            SXXWChoiceGroup(id: "extra", items: [.init(id: "weekly", title: "Weekly")],
+                            disclosureTitle: "More options")
+        ]
+        var expanded: Set<String> = ["other"]
+        var writes = 0
+        let binding = Binding(get: { expanded }, set: { expanded = $0; writes += 1 })
+        var selections: [String] = []
+        func content(_ selection: String, groupsBinding: Binding<Set<String>>, theme: SXXWUIKitTheme? = nil,
+                     disabled: Bool = false, mounted: Bool = true,
+                     select: @escaping (String) -> Void) -> some View {
+            SXXWThemeScope(theme: root) {
+                if mounted {
+                    SXXWGroupedChoiceView(groups: groups, selection: selection,
+                                          expandedGroupIDs: groupsBinding, theme: theme, onSelect: select)
+                        .disabled(disabled)
+                }
+            }
+        }
+        let host = UIHostingController(rootView: content("daily", groupsBinding: .constant([])) { _ in
+            XCTFail("An outdated callback received the selection")
+        })
+        let window = mount(host)
+        defer { window.isHidden = true; window.rootViewController = nil }
+        let first = IndexPath(row: 0, section: 0)
+        let more = IndexPath(row: 0, section: 1)
+        let weekly = IndexPath(row: 1, section: 1)
+        await requireEventually { self.findTable(in: host)?.tableView.cellForRow(at: more) != nil }
+        let controller = try XCTUnwrap(findTable(in: host))
+        let table = try XCTUnwrap(controller.tableView)
+        XCTAssertTrue(controller.theme === root)
+        XCTAssertEqual(table.cellForRow(at: first)?.accessoryType, .checkmark)
+        let record: (String) -> Void = { selections.append($0) }
+        host.rootView = content("daily", groupsBinding: binding, theme: local, select: record)
+        await requireEventually { controller.theme === local }
+        table.delegate?.tableView?(table, didSelectRowAt: more)
+        XCTAssertEqual(expanded, ["other", "extra"])
+        XCTAssertEqual(writes, 1)
+        XCTAssertTrue(selections.isEmpty)
+
+        host.rootView = content("daily", groupsBinding: binding, select: record)
+        await requireEventually { controller.theme === root && table.cellForRow(at: weekly) != nil }
+        table.delegate?.tableView?(table, didSelectRowAt: weekly)
+        XCTAssertEqual(selections, ["weekly"])
+        XCTAssertEqual(table.cellForRow(at: first)?.accessoryType, .checkmark)
+        host.rootView = content("weekly", groupsBinding: binding, disabled: true, select: record)
+        await requireEventually {
+            !table.isUserInteractionEnabled && table.cellForRow(at: weekly)?.accessoryType == .checkmark
+        }
+        table.delegate?.tableView?(table, didSelectRowAt: more)
+        table.delegate?.tableView?(table, didSelectRowAt: first)
+        XCTAssertEqual(writes, 1)
+        XCTAssertEqual(selections, ["weekly"])
+        host.rootView = content("weekly", groupsBinding: binding, select: record)
+        await requireEventually { table.isUserInteractionEnabled }
+        table.delegate?.tableView?(table, didSelectRowAt: more)
+        XCTAssertEqual(expanded, ["other"])
+        XCTAssertEqual(writes, 2)
+        XCTAssertTrue(findTable(in: host) === controller)
+        host.rootView = content("weekly", groupsBinding: binding, mounted: false, select: record)
+        await requireEventually { self.findTable(in: host) == nil && controller.onAction == nil }
+    }
+
     @MainActor func testTableUpdatesInPlaceAndRestoresTheLatestThemeScope() async throws {
         let first = SXXWUIKitTheme(), second = SXXWUIKitTheme(), local = SXXWUIKitTheme()
         let detail = SXXWTableRow(id: "detail", title: "Details", accessory: .disclosure)
@@ -485,11 +556,6 @@ final class SwiftUIBridgeTests: XCTestCase {
                 }
             }
         }
-        func findTable(in parent: UIViewController) -> SXXWTableViewController? {
-            if let table = parent as? SXXWTableViewController { return table }
-            return parent.children.lazy.compactMap { findTable(in: $0) }.first
-        }
-
         var original: [SXXWTableAction] = [], latest: [SXXWTableAction] = []
         let record: (SXXWTableAction) -> Void = { latest.append($0) }
         let host = UIHostingController(rootView: content(first, initial) { original.append($0) })
@@ -497,7 +563,7 @@ final class SwiftUIBridgeTests: XCTestCase {
         defer { window.isHidden = true; window.rootViewController = nil }
         let top = IndexPath(row: 0, section: 0)
         await requireEventually {
-            findTable(in: host)?.tableView.cellForRow(at: top)?.accessibilityIdentifier == "detail"
+            self.findTable(in: host)?.tableView.cellForRow(at: top)?.accessibilityIdentifier == "detail"
         }
         let controller = try XCTUnwrap(findTable(in: host))
         let table = try XCTUnwrap(controller.tableView)
@@ -539,7 +605,7 @@ final class SwiftUIBridgeTests: XCTestCase {
         XCTAssertTrue(controller.tableView === table)
 
         host.rootView = content(second, on, mounted: false, onAction: record)
-        await requireEventually { findTable(in: host) == nil && controller.onAction == nil }
+        await requireEventually { self.findTable(in: host) == nil && controller.onAction == nil }
     }
     #endif
 

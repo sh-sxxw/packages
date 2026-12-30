@@ -60,7 +60,7 @@ enum CatalogSection: String, CaseIterable {
     }
     var detail: String {
         switch self {
-        case .table: return "调整文章排序，打开更新提醒并选择提醒频率。"
+        case .table: return "调整文章排序，打开更新提醒，在分组单选列表中选择提醒频率。"
         case .radio,.mixedCheckbox,.slider: return "P1受控选择、程序同步、拒绝回读和参考动效。"
         case .datePicker,.dateRangePicker: return "严格纯日期、选择草稿、确认取消和禁用边界。"
         case .monthGrid: return "点按日期或左右滑动翻月，宿主决定是否接受。"
@@ -178,19 +178,30 @@ final class CatalogPreviewCard: SXXWElementView {
 final class CatalogReadingPreferences: ObservableObject {
     @Published var newestFirst = true
     @Published var reminders = false
-    @Published var daily = true
+    @Published var frequency = "reading.daily"
+    @Published var expandedGroups: Set<String> = []
+
+    var frequencyGroups: [SXXWChoiceGroup] {
+        [
+            .init(id: "frequency", header: "发送方式", items: [
+                .init(id: "reading.daily", title: "每日摘要", subtitle: "每天汇总一次新文章"),
+                .init(id: "reading.instant", title: "即时提醒", subtitle: "每篇新文章单独提醒")
+            ]),
+            .init(id: "reading.more", footer: "收起后仍保留选中的频率。", items: [
+                .init(id: "reading.weekly", title: "每周摘要", subtitle: "每周五汇总一周的新文章"),
+                .init(id: "reading.monthly", title: "每月摘要", subtitle: "暂不可用", isEnabled: false)
+            ], disclosureTitle: "更多频率",
+               disclosureAccessibilityValue: expandedGroups.contains("reading.more") ? "已展开" : "已收起")
+        ]
+    }
+
+    var frequencyChoice: SXXWGroupedChoice {
+        SXXWGroupedChoice(groups: frequencyGroups, selection: frequency, expandedGroupIDs: expandedGroups)
+    }
 
     func sections(forFrequency: Bool) -> [SXXWTableSection] {
-        if forFrequency {
-            return [
-                SXXWTableSection(id: "frequency", header: "发送方式", rows: [
-                    SXXWTableRow(id: "reading.daily", title: "每日摘要", subtitle: "每天汇总一次新文章",
-                                 accessory: daily ? .checkmark : .none),
-                    SXXWTableRow(id: "reading.instant", title: "即时提醒", subtitle: "每篇新文章单独提醒",
-                                 accessory: daily ? .none : .checkmark)
-                ])
-            ]
-        }
+        if forFrequency { return frequencyChoice.sections }
+        let frequencyTitle = frequencyGroups.flatMap(\.items).first { $0.id == frequency }?.title
         return [
             SXXWTableSection(id: "sort", header: "文章排序", rows: [
                 SXXWTableRow(id: "reading.newest", title: "最新发布", image: UIImage(systemName: "clock"),
@@ -202,12 +213,12 @@ final class CatalogReadingPreferences: ObservableObject {
                              footer: "打开更新提醒后可调整频率。示例不会发送通知。", rows: [
                 SXXWTableRow(id: "reading.reminders", title: "更新提醒", image: UIImage(systemName: "bell"),
                              accessory: .toggle(reminders)),
-                SXXWTableRow(id: "reading.frequency", title: "提醒频率", value: daily ? "每日摘要" : "即时提醒",
+                SXXWTableRow(id: "reading.frequency", title: "提醒频率", value: frequencyTitle,
                              image: UIImage(systemName: "calendar"), accessory: .disclosure, isEnabled: reminders)
             ]),
             SXXWTableSection(id: "reset", rows: [
                 SXXWTableRow(id: "reading.reset", title: "恢复默认设置",
-                             isEnabled: !newestFirst || reminders || !daily, isDestructive: true)
+                             isEnabled: !newestFirst || reminders || frequency != "reading.daily", isDestructive: true)
             ])
         ]
     }
@@ -275,6 +286,18 @@ private final class CatalogTableController: SXXWThemeViewController {
     }
 
     private func handle(_ action: SXXWTableAction) {
+        if isFrequency {
+            switch preferences.frequencyChoice.action(for: action) {
+            case let .select(id):
+                preferences.frequency = id
+            case let .setExpanded(id, isExpanded):
+                if isExpanded { preferences.expandedGroups.insert(id) }
+                else { preferences.expandedGroups.remove(id) }
+            case nil: return
+            }
+            nativeTable?.update(sections: preferences.frequencyChoice.sections)
+            return
+        }
         switch action {
         case .select("reading.newest"): preferences.newestFirst = true
         case .select("reading.popular"): preferences.newestFirst = false
@@ -283,12 +306,11 @@ private final class CatalogTableController: SXXWThemeViewController {
             let detail = CatalogTableController(theme: theme, usesSwiftUI: usesSwiftUI, editingFrequencyOf: preferences)
             navigationController?.pushViewController(detail, animated: true)
             return
-        case .select("reading.daily"): preferences.daily = true
-        case .select("reading.instant"): preferences.daily = false
         case .select("reading.reset"):
             preferences.newestFirst = true
             preferences.reminders = false
-            preferences.daily = true
+            preferences.frequency = "reading.daily"
+            preferences.expandedGroups = []
         default: return
         }
         nativeTable?.update(sections: preferences.sections(forFrequency: isFrequency))
