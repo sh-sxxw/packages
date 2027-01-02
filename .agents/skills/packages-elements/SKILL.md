@@ -7,6 +7,8 @@ description: 维护 packages 的 Swift、HarmonyOS 或 Flutter 通用控件，�
 
 先核对[App 主题接入](../../../docs/app-theme.md)。沿页面、自有组件、Elements 和内部子控件检查主题来源。复用已有主题角色和控件接口，避免另建默认主题、复制 App 色表或写死品牌值。若配置或解析本身就有偏差，按 [packages-theme](../packages-theme/SKILL.md) 查上游。控件库不读取具体 App 的全局对象。
 
+避免过度防御性编程。类型或控件接口已保证的条件，不在封装层和子控件中重复校验。
+
 1. 选择相关的[基础控件](../../../docs/elements.md)、[P1 控件](../../../docs/elements-p1.md)、[动效](../../../docs/elements-motion.md)或[导航外观](../../../docs/elements-navigation-alignment.md)契约。先区分宿主传入的值、编辑草稿和用户事件。复用当前主题角色，记录与参考样式有差异的平台行为。
 2. 只改涉及的实现。公开 API 或默认行为改变时，同步相应模块说明、示例、变更记录和回归测试。
    - **Swift**　先按[接入示例](../../../swift/ELEMENTS.md#接入与所有权)核对版本。支持继承时默认省略 `theme:`，只在有意覆盖时显式指定。[UIKit](../../../swift/Sources/SXXWElementsUIKit) 控件跟随最近的视图或窗口作用域，检查移动、复用与 `inheritTheme()`。[SwiftUI 封装](../../../swift/Sources/SXXWElementsSwiftUI)读取最近的 `SXXWThemeScope`，复用 UIKit 实现。原生标签和静态样式由宿主刷新。用[桥接测试](../../../swift/Examples/ElementsCatalog/Tests/SwiftUIBridgeTests.swift)核对 Binding、尺寸、回调、更新与拆卸。
