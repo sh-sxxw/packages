@@ -9,6 +9,8 @@
 | 增改 token、明暗色、主题作用域、覆盖与恢复 | [$packages-theme](.agents/skills/packages-theme/SKILL.md) | 三端生成表与源数据一致，受影响的解析、切换和消费路径有验证 |
 | 控件、动效、输入、组件浮层、导航栏与 SwiftUI 桥接 | [$packages-elements](.agents/skills/packages-elements/SKILL.md) | 对照控件契约，分别验证本体行为和宿主交互，记录平台差异 |
 
+避免过度防御性编程。公开接口按契约校验输入，内部信任类型和已验证的值。保留约定的默认行为，不在各层重复校验或为假设场景添加回退。
+
 ## 按受影响平台验证
 
 主题或样式变更先选取使用相同角色的页面、自有组件和 Elements，按[联动验收](docs/app-theme.md#联动验收)验证。仅调整文档时核对示例 API、链接与归属。
